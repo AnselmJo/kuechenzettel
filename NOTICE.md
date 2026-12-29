@@ -15,7 +15,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Bilder, Symbole und Schriften
 
-- Lebensmittelbilder in `src/web/pictures-fluent.ts` und Beispielgesichter in `src/web/demo-faces.ts`: Fluent Emoji, Copyright (c) Microsoft Corporation, MIT-Lizenz
+- Lebensmittelbilder in `src/web/bilder.svg` (erster Teil) und Beispielgesichter in `src/web/demo-faces.ts`: Fluent Emoji, Copyright (c) Microsoft Corporation, MIT-Lizenz
 - Symbole in `src/web/symbols.ts`: Phosphor Icons, Copyright (c) 2023 Phosphor Icons, MIT-Lizenz
 - Schriften Figtree und Oleo Script: SIL Open Font License 1.1
-- Alle Bilder in `src/web/pictures-own.ts` sind eigene Zeichnungen dieses Projekts
+- Die Bilder im zweiten Teil von `src/web/bilder.svg` sind eigene Zeichnungen dieses Projekts

@@ -15,11 +15,11 @@ Sprache der App, Kommentare und Doku: Deutsch. Code-Bezeichner: Englisch.
 ## Aufbau
 
 - `src/core` reine Logik, ohne Netz, Uhr und Zufall. Läuft auf Handy und Server.
-  model.ts (was gespeichert werden darf, auch für den Server), settings.ts (alle Einstellungen), dishes.ts (Gerichte nur mit Name oder Link), diet.ts, lists.ts (mehrere Listen), import.ts (Text erkennen), demand.ts (Bedarf), reconcile.ts (Abgleich mit Bring!), units.ts, names.ts, spec.ts (Untertitel), course.ts (Gänge), stock.ts (übliche Einheiten der Vorräte), bundles.ts (Verlauf gebündelt), export.ts, ai.ts (Anweisungen zum Kopieren), pantry.ts, suggest.ts, season.ts (Kalender), schema-org.ts, sync.ts
+  model.ts (was gespeichert werden darf, auch für den Server), settings.ts (alle Einstellungen), dishes.ts (Gerichte nur mit Name oder Link), plan.ts (Getipptes und Eingefügtes in Woche und Rezepte), diet.ts, lists.ts (mehrere Listen), import.ts (Text erkennen), demand.ts (Bedarf), reconcile.ts (Abgleich mit Bring!), units.ts, names.ts, spec.ts (Untertitel), course.ts (Gänge), stock.ts (übliche Einheiten der Vorräte), bundles.ts (Verlauf gebündelt), export.ts, ai.ts (Anweisungen zum Kopieren), pantry.ts, suggest.ts, season.ts (Kalender), schema-org.ts, sync.ts
 - `src/bring` Zugang zu Bring!: client.ts (inoffiziell), official.ts (offizieller Import), catalog.ts (Artikel mit Symbol)
 - `src/server` worker.ts (Tür, Rechte, Wege), http.ts (Größen, fremde Seiten, Kopfzeilen), guard.ts (Bremse), household.ts (ein Durable Object je Haushalt), person.ts (eins je Person), schema.ts, crypto.ts
-- `src/web` Oberfläche, noch der alte Entwurf in Grün. Vorgabe ist docs/oberflaeche.md. store.ts ist die einzige Datenquelle, Backend ist austauschbar (demo.ts, später live.ts). food.tsx (Bilder und Teller), pictures-*.ts, symbols.ts
-- `docs` oberflaeche.md (gilt vor dem Entwurf), erweitern.md (neue Bereiche),  plan.md, aufgaben.md (Reihenfolge), funktionen.md (Abnahme), bring-transfer.md, architektur.md, formate.md, sicherheit.md
+- `src/web` Oberfläche nach docs/oberflaeche.md. bereiche.ts (Seiten: Week, Recipes, Shopping, Pantry), App.tsx (Rahmen), go.ts (Wege), Dish.tsx (ein Gericht-Blatt für alle), sheets.ts (Blätter, die nach dem Start geladen werden), ui.tsx (Bausteine), shop.ts (Bedarf senden). store.ts ist die einzige Datenquelle, Backend ist austauschbar (demo.ts, später live.ts). food.tsx und bilder.svg (Lebensmittel), symbols.ts
+- `docs` oberflaeche.md (Vorgabe), erweitern.md (neue Bereiche), plan.md, aufgaben.md (Reihenfolge), funktionen.md (Abnahme), bring-transfer.md, architektur.md, formate.md, sicherheit.md
 
 ## Unverhandelbar
 
@@ -39,7 +39,7 @@ Sprache der App, Kommentare und Doku: Deutsch. Code-Bezeichner: Englisch.
 - Eine Aufgabe aus docs/aufgaben.md nach der anderen, danach dort abhaken und committen.
 - Fehler im Kern: erst ein Test, der ihn zeigt, dann die Behebung.
 - Vor jedem Commit `npm run build && npm test`, bei Änderungen am Server auch `npm run test:server`.
-- Oberfläche: ruhig, Textlisten, eine Farbe. Antippen öffnet sofort alles. Symbole nur, wenn sie ohne Erklärung klar sind. Nach jeder Änderung Bildschirmfoto in 360 px, hell und dunkel, ansehen.
+- Oberfläche: ruhig, Textlisten, eine Farbe. Antippen öffnet sofort alles. Symbole nur, wenn sie ohne Erklärung klar sind oder das Wort daneben steht. Nach jeder Änderung Bildschirmfoto in 360 px, hell und dunkel, ansehen.
 - Neues nach docs/erweitern.md, ohne den Server anzufassen.
 - Sofort reagieren: erst lokal ändern, dann senden. Nie auf den Server warten, um etwas anzuzeigen. Ausnahme ist das Senden an Bring!.
 - Text in der App: kurz, Du-Form, ohne Fachwörter. Meldungen sagen, was passiert ist und was hilft.

@@ -12,7 +12,7 @@ export default defineConfig({
       const read = (end: string) => readFileSync(`dist-demo/assets/${files.find((f) => f.endsWith(end))}`, 'utf8')
       const html = `<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><title>Küchenzettel Entwurf</title>
-<meta name="claude:search" content="Klickbarer Entwurf der App Küchenzettel, eines Wochenplaners mit Einkaufsliste. Man plant Gerichte je Tag, fügt Listen, Rezepte oder Wochenpläne als Text ein und schickt zusammengefasste Zutaten an eine nachgestellte Bring!-Liste. Weiß mit kobaltblauem Rand und tomatenrotem Senden-Knopf, für das Handy gebaut.">
+<meta name="claude:search" content="Klickbarer Entwurf der App Küchenzettel, eines Wochenplaners mit Einkaufsliste. Man plant Gerichte je Tag, fügt Listen, Rezepte oder Wochenpläne als Text ein und schickt zusammengefasste Zutaten an eine nachgestellte Bring!-Liste. Ruhige Listen in Weiß und Grün, für das Handy gebaut.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>${read('.css')}</style></head><body><div id="root"></div>
 <script type="module">${read('.js').replaceAll('</script', '<\\/script')}</script></body></html>`
@@ -20,5 +20,5 @@ export default defineConfig({
       rmSync('dist-demo', { recursive: true })
     },
   }],
-  build: { outDir: 'dist-demo', target: 'es2022', modulePreload: false, assetsInlineLimit: 10_000_000 },
+  build: { outDir: 'dist-demo', target: 'es2022', modulePreload: false, assetsInlineLimit: 10_000_000, chunkSizeWarningLimit: 1000, rolldownOptions: { output: { codeSplitting: false } } },
 })

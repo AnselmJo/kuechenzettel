@@ -14,17 +14,14 @@
   --plate: light-dark(#1f7a4d, #268053); /* Flächen mit weißer Schrift */
   --blue: light-dark(#1f7a4d, #7fd6a6); /* Schrift und Symbole in Grün */
   --go: light-dark(#1f7a4d, #268053);
-  --good: light-dark(#1f7a4d, #7fd6a6);
   --warn: light-dark(#8f5400, #f0bf68);
   --bad: light-dark(#b3261e, #ff9a8d);
-  --tint-a: light-dark(#fff0cf, #4a3c17); --tint-b: light-dark(#dff3e3, #1d4530); --tint-c: light-dark(#ffe4dc, #4f2a24);
-  --tint-d: light-dark(#e0eaff, #203469); --tint-e: light-dark(#ece4ff, #3a2c62); --tint-f: light-dark(#dbf2f1, #17454a);
 }
 :root[data-theme="hell"] { color-scheme: light; }
 :root[data-theme="dunkel"] { color-scheme: dark; }
 @theme inline {
   --color-bg: var(--bg); --color-soft: var(--soft); --color-line: var(--line); --color-ink: var(--ink); --color-mute: var(--mute);
-  --color-plate: var(--plate); --color-blue: var(--blue); --color-go: var(--go); --color-good: var(--good); --color-warn: var(--warn); --color-bad: var(--bad);
+  --color-plate: var(--plate); --color-blue: var(--blue); --color-go: var(--go); --color-warn: var(--warn); --color-bad: var(--bad);
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
   --font-sign: "Oleo Script", "Figtree Variable", cursive;
 }
@@ -45,7 +42,6 @@ input, textarea, select { font-size: 17px; color: inherit; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 50px; padding: .5rem 1.1rem; border-radius: 16px; font-weight: 700; background: var(--soft); }
 .btn:disabled { opacity: .6; }
 .btn-go { background: var(--go); color: #fff; }
-.btn-blue { background: var(--plate); color: #fff; }
 /* Wort zum Antippen */
 .link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--blue); }
 /* Eine Zeile in einer Liste */
@@ -65,7 +61,6 @@ input, textarea, select { font-size: 17px; color: inherit; }
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .name { font-weight: 600; font-size: 15px; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
 .amount { font-size: 14px; color: var(--mute); line-height: 1.2; }
-.off { filter: grayscale(1); opacity: .42; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .scroll-x { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; }
 .scroll-x > * { flex: none; }
@@ -79,6 +74,4 @@ dialog::backdrop { background: rgb(8 20 14 / .5); }
   @keyframes up { from { transform: translateY(32px); opacity: 0; } }
   .pop { animation: pop .18s ease-out; }
   @keyframes pop { from { transform: translateY(12px); opacity: 0; } }
-  .turn { animation: turn .8s linear infinite; }
-  @keyframes turn { to { rotate: 360deg; } }
 }

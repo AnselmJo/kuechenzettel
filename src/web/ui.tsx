@@ -3,7 +3,7 @@ import type { Member } from '../core/sync.ts'
 import { SYMBOLS, SYMBOLS_FILLED, type SymbolName } from './symbols.ts'
 
 export const Icon = ({ name, size = 24, fill = false, className = '' }: { name: SymbolName; size?: number; fill?: boolean; className?: string }) => (
-  <svg className={`shrink-0 ${className}`} width={size} height={size} viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" dangerouslySetInnerHTML={{ __html: (fill ? SYMBOLS_FILLED : SYMBOLS)[name] }} />
+  <svg className={`shrink-0 ${className}`} width={size} height={size} viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" dangerouslySetInnerHTML={{ __html: (fill && SYMBOLS_FILLED[name]) || SYMBOLS[name] }} />
 )
 // Knopf nur aus Symbol. label wird vorgelesen und erscheint beim langen Drücken
 export const IconButton = ({ name, label, onClick, fill, soft, className = '', size = 24, pressed }: { name: SymbolName; label: string; onClick: () => void; fill?: boolean; soft?: boolean; className?: string; size?: number; pressed?: boolean }) => (

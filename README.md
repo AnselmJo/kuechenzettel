@@ -4,7 +4,7 @@ Gemeinsame Essens- und Einkaufszentrale für den Haushalt: Woche planen, Zutaten
 
 Kostenlos, quelloffen, ohne Werbung und ohne eingebaute KI. Jeder Haushalt betreibt seine eigene Kopie im Gratis-Tarif von Cloudflare.
 
-> **Stand: Bausatz.** Kern und Server sind fertig und getestet, die Oberfläche läuft mit Beispieldaten und wird als Nächstes nach [docs/oberflaeche.md](docs/oberflaeche.md) vereinfacht. Weiter geht es in [START-HIER.md](START-HIER.md).
+> **Stand: Bausatz.** Kern und Server sind fertig und getestet, die Oberfläche ist nach [docs/oberflaeche.md](docs/oberflaeche.md) gebaut und läuft noch mit Beispieldaten. Weiter geht es in [START-HIER.md](START-HIER.md).
 
 Nicht verbunden mit Bring! Labs AG oder Vorwerk. Der direkte Weg zu Bring! nutzt eine Schnittstelle, die nicht offiziell zugesagt ist. Siehe [docs/sicherheit.md](docs/sicherheit.md).
 

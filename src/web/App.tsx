@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { shown } from './bereiche.ts'
 import { Dish } from './Dish.tsx'
 import type { Go, Placing, Tab } from './go.ts'
-import { History } from './History.tsx'
-import { Lists } from './Lists.tsx'
-import { Paste } from './Paste.tsx'
-import { Season } from './Season.tsx'
-import { Settings } from './Settings.tsx'
 import { store as shared, useStore } from './store.ts'
 import { Icon, IconButton, ToastHost } from './ui.tsx'
+
+// Was nicht zum ersten Bild gehört, kommt direkt danach. Beim Antippen ist es dann schon da
+const sheets = () => import('./sheets.ts')
+const Settings = lazy(async () => ({ default: (await sheets()).Settings })), Lists = lazy(async () => ({ default: (await sheets()).Lists })), Season = lazy(async () => ({ default: (await sheets()).Season }))
+const History = lazy(async () => ({ default: (await sheets()).History })), Paste = lazy(async () => ({ default: (await sheets()).Paste }))
 
 // Aus anderen Apps geteilt (Android: Teilen-Menü, iPhone: Kurzbefehl): /teilen?text=…
 const sharedText = () => {
@@ -23,7 +23,7 @@ export function App() {
   const store = useStore(), areas = shown(store.settings), { theme } = store.settings
   const [tab, setTab] = useState<Tab>(() => (shared.settings.start === 'einkauf' ? 'shopping' : 'week')), [dish, setDish] = useState<{ entry?: string; recipe?: string }>(), [pasting, setPasting] = useState<{ text: string; from?: Tab; list?: string | undefined } | undefined>(() => { const text = sharedText(); return text ? { text } : undefined }), [open, setOpen] = useState<Parameters<Go['open']>[0]>(), [placing, setPlacing] = useState<Placing>(), [typing, setTyping] = useState<string>(), [preview, setPreview] = useState<number>()
   useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
-  useEffect(() => { void shared.loadLists() }, [])
+  useEffect(() => { void shared.loadLists(); sheets().catch(console.error) }, [])
   const page = areas.find((a) => a.id === tab) ?? areas[0]!, Page = page.page
   const go: Go = {
     tab: (t, days) => { setTab(t); setPreview(days); setOpen(undefined); setPlacing(undefined); setTyping(undefined); scrollTo(0, 0) }, dish: setDish, paste: (text = '', list) => setPasting({ text, from: page.id, list }), open: setOpen, placing, preview, typing, type: setTyping,
@@ -46,12 +46,14 @@ export function App() {
           {areas.slice(half, 4).map(button)}
         </div>
       </nav>
+      <Suspense>
       {open === 'settings' && <Settings go={go} onClose={() => setOpen(undefined)} />}
       {open === 'history' && <History onClose={() => setOpen(undefined)} />}
       {open === 'lists' && <Lists onClose={() => setOpen(undefined)} />}
       {open === 'season' && <Season go={go} onClose={() => setOpen(undefined)} />}
       {dish && <Dish key={dish.entry ?? dish.recipe} of={dish} go={go} onClose={() => setDish(undefined)} />}
       {pasting && <Paste {...pasting} go={go} onClose={() => setPasting(undefined)} />}
+      </Suspense>
     </ToastHost>
   )
 }

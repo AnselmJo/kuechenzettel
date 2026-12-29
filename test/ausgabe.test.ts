@@ -6,7 +6,7 @@ import { bought, consumption, expiring, expiryText, missing, shelves } from '../
 import { bundle, type Area, type HistoryRow } from '../src/core/bundles.ts'
 import { guessCourse } from '../src/core/course.ts'
 import { comingSoon, fromStore, inSeason, seasonal } from '../src/core/season.ts'
-import { level, onePack, showStock, step } from '../src/core/stock.ts'
+import { onePack, showStock, step } from '../src/core/stock.ts'
 import { fillEmptyDays } from '../src/core/suggest.ts'
 import type { PantryItem } from '../src/core/types.ts'
 import { formatAmount, makeAmount } from '../src/core/units.ts'
@@ -103,7 +103,6 @@ describe('Vorräte in üblichen Einheiten', () => {
     const go = (d: 1 | -1) => { const { amount, state } = step(item, d); item = { ...item, state, ...(amount ? { amount } : {}) }; if (!amount) delete item.amount; return `${showStock(item)} ${state}` }
     expect([go(1), go(-1), go(-1), go(-1), go(1)]).toEqual(['1 l have', '500 ml low', '0 ml out', '0 ml out', '500 ml low'])
   })
-  it('Ring zeigt den Füllstand', () => expect([level({ name: 'Reis', amount: makeAmount(500, 'g')! }), level({ name: 'Reis' }), level({ name: 'Milch', amount: makeAmount(3, 'l')!, minimum: makeAmount(2, 'l')! })]).toEqual([0.5, 0, 1]))
 })
 
 describe('Gänge', () => {

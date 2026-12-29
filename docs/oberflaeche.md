@@ -1,6 +1,6 @@
 # Oberfläche
 
-**Diese Datei gilt.** Der Entwurf in `src/web` zeigt, dass die Abläufe funktionieren, sieht aber noch anders aus. Wo beide sich widersprechen, gewinnt diese Datei.
+**Diese Datei gilt.** Wo die App ihr widerspricht, gewinnt diese Datei.
 Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 
 ## Grundsätze
@@ -29,7 +29,7 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 
 - **Oben:** links der Titel der Seite, rechts das **Zahnrad** (Einstellungen). Auf jeder Seite gleich. Sonst nichts.
 - **Unten:** Woche, Rezepte, Plus, Einkauf, Vorrat. Symbol mit kleinem Namen darunter.
-- **Plus:** Einfügen für alles. Weiß, von welcher Seite man kommt (`parseImport(text, { from })`): Auf Woche und Rezepte sind bloße Namen Gerichte, im Einkauf Artikel. Darüber steht, was erkannt wurde, ein Tipp ändert es (`as`): „3 Gerichte · doch Einkaufsliste?“
+- **Plus:** Einfügen für alles. Weiß, von welcher Seite man kommt (`parseImport(text, { from })`): Auf Woche und Rezepte sind bloße Namen Gerichte, im Einkauf Artikel. Darüber steht, was erkannt wurde, ein Tipp ändert es (`as`): „3 Gerichte · doch Einkaufsliste?“ Der Knopf sagt, wohin es geht: Namen werden auf der Seite Rezepte zu Rezepten, sonst zu Ideen. Leer bietet das Blatt die Fragen für die eigene KI an
 - Blätter kommen von unten, wegwischen schließt.
 
 ## Woche
@@ -102,7 +102,7 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 - Eine Zeile je Rezept. Foto nur, wenn vorhanden, dann 40 px links. Gibt es kein einziges Foto, bleibt die Spalte weg.
 - Reihenfolge: lange nicht gegessen zuerst, umschaltbar auf A bis Z.
 - **Kein Filter „vegetarisch“**, solange der Haushalt vegetarisch isst. Das ist dann immer so.
-- Auch reine Namen und Links sind Rezepte. „Saison“ öffnet den Kalender mit Monatsleiste, wie im Entwurf, aber als Liste mit kleinen Bildern.
+- Auch reine Namen und Links sind Rezepte. „Saison“ öffnet den Kalender mit Monatsleiste, als Liste mit kleinen Bildern.
 
 ## Einkauf
 
@@ -186,7 +186,3 @@ Angelehnt an die Ruhe und Bedienung von Bring!, aber mit eigenen Farben, Formen 
 ## Maße
 
 Ziele ab 44 px, Eingaben ab 16 px Schrift, geprüft auf 360 und 390 px, hell und dunkel. Bewegung nur als Antwort auf einen Tipp. Jeder Knopf ohne Text braucht ein `aria-label`.
-
-## Was aus dem Entwurf wegfällt
-
-`Plate`, `tint` und die Kartenraster in Week.tsx und Recipes.tsx, `Ring` in Pantry.tsx, die Personen und die Uhr in der Kopfzeile, das Zwischenblatt für den Tag. Mit den Tellern entfallen auch die meisten Bilder, das macht die App spürbar kleiner.

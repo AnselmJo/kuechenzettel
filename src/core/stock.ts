@@ -37,11 +37,6 @@ export function step(item: Pick<PantryItem, 'name' | 'amount' | 'minimum'>, dire
   return { amount, state: stateOf(amount ?? undefined, item.minimum) }
 }
 export const showStock = (item: Pick<PantryItem, 'name' | 'amount'>): string => formatAmount(item.amount ?? { ...onePack(item.name), value: 0 })
-// 0 bis 1 für den Ring: voll ist der Mindestbestand, sonst eine Packung
-export const level = (item: Pick<PantryItem, 'name' | 'amount' | 'minimum'>): number => {
-  const full = item.minimum ?? onePack(item.name)
-  return !item.amount ? 0 : sameKind(item.amount, full) ? Math.min(1, item.amount.value / full.value) : 1
-}
 
 // Rezept sagt "5 Äpfel", im Vorrat liegt 1 kg: mit üblichen Gewichten vergleichbar machen (Gramm oder ml je Einheit)
 const WEIGHTS: [RegExp, string, number][] = [

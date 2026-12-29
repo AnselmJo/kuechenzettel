@@ -1,10 +1,9 @@
-// Bilder: jedes Lebensmittel hat eins, jedes Gericht bekommt daraus seinen Teller.
+// Kleine Bilder: jedes Lebensmittel hat eins, auch in Mehrzahl und mit Zusatz.
 import { nameKey } from '../core/names.ts'
-import type { Recipe } from '../core/types.ts'
-import { FLUENT } from './pictures-fluent.ts'
-import { OWN } from './pictures-own.ts'
+import file from './bilder.svg'
 
-const ALL: Record<string, string> = { ...FLUENT, ...OWN }
+// Alle Bilder liegen in einer Datei neben dem Programm und kommen einmal ins Dokument, <use> zeigt sie von dort
+export const loadPictures = async () => { const box = document.createElement('div'); box.hidden = true; box.innerHTML = await (await fetch(file)).text(); document.body.appendChild(box) }
 
 // Genauer Name zuerst, danach Wortteile von oben nach unten
 const EXACT = new Map(Object.entries({
@@ -27,46 +26,16 @@ const PARTS: [RegExp, string][] = ([
   ['klopapier|toilettenpapier|küchenrolle|taschentücher', 'roll-of-paper'], ['zahnpasta', 'zahnpasta'], ['zahnbürste', 'toothbrush'], ['seife|shampoo|duschgel|creme', 'soap'], ['schwamm|schwämme', 'sponge'], ['spülmittel|reiniger|waschmittel|entkalker', 'reiniger'],
 ] as [string, string][]).map(([re, pic]) => [new RegExp(re, 'i'), pic])
 
-const DISHES: [RegExp, string][] = ([
-  ['reste', 'takeout-box'], ['auswärts|freunden|restaurant|eingeladen', 'clinking-glasses'], ['brotzeit|abendbrot|vesper', 'sandwich'], ['kochfrei|lieferdienst|bestellen', 'couch-and-lamp'], ['pizza|flammkuchen', 'pizza'], ['burger', 'hamburger'], ['taco|burrito|wrap', 'taco'], ['sushi', 'sushi'], ['ramen|asia', 'steaming-bowl'], ['falafel', 'falafel'],
-  ['pfannkuchen|pancake|crêpe', 'pancakes'], ['waffel', 'waffle'], ['tiramisu|kuchen|torte', 'shortcake'], ['eis\\b|eisbecher', 'ice-cream'], ['pudding|panna|crème', 'custard'], ['müsli|porridge|granola', 'bowl-with-spoon'], ['salat', 'green-salad'], ['suppe|eintopf|gulasch|chili', 'pot-of-food'], ['curry|dal\\b', 'curry-rice'], ['risotto|paella|pfanne|shakshuka', 'shallow-pan-of-food'], ['lasagne', 'lasagneplatten'], ['spaghetti|carbonara|bolognese|nudel|pasta', 'spaghetti'],
-] as [string, string][]).map(([re, pic]) => [new RegExp(re, 'i'), pic])
-
 const cache = new Map<string, string | undefined>()
 export function picture(name: string): string | undefined {
   if (!cache.has(name)) cache.set(name, EXACT.get(nameKey(name)) ?? PARTS.find(([re]) => re.test(name))?.[1])
   return cache.get(name)
 }
 
-const Svg = ({ id, size, className = '' }: { id: string; size: number; className?: string }) => <svg className={`shrink-0 ${className}`} width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ALL[id] ?? '' }} />
 
 // Unbekanntes bekommt seinen Anfangsbuchstaben
 export function Pic({ name, size = 40, className }: { name: string; size?: number; className?: string }) {
   const id = picture(name)
-  if (id) return <Svg id={id} size={size} {...(className && { className })} />
+  if (id) return <svg className={`shrink-0 ${className ?? ''}`} width={size} height={size} aria-hidden="true"><use href={`#${id}`} /></svg>
   return <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-full bg-line font-bold text-ink ${className ?? ''}`} style={{ width: size, height: size, fontSize: size * 0.42 }}>{name.trim()[0]?.toUpperCase()}</span>
-}
-
-// ── Teller ──────────────────────────────────────────────────────────────────
-const DULL = new Set(['salt', 'gewuerz', 'oel', 'essig', 'zucker', 'mehl', 'bruehe', 'wasser', 'butter', 'tomatenmark', 'senf']) // sagt nichts über das Gericht
-const TINTS = ['a', 'b', 'c', 'd', 'e', 'f'] as const
-export const tint = (title: string) => `var(--tint-${TINTS[[...title].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 997, 7) % TINTS.length]})`
-
-function toppings(title: string, recipe?: Pick<Recipe, 'ingredients'>): string[] {
-  const dish = DISHES.find(([re]) => re.test(title))?.[1]
-  const all = [...new Set((recipe?.ingredients ?? []).map((i) => picture(i.name)).filter((x): x is string => Boolean(x) && !DULL.has(x!) && x !== dish))]
-  const first = picture(title) // "Grünkohl-Eintopf" zeigt Grünkohl
-  return [...new Set([dish, first && !DULL.has(first) ? first : undefined, ...all].filter((x): x is string => Boolean(x)))].slice(0, 4)
-}
-
-export function Plate({ title, recipe, size = 96 }: { title: string; recipe?: Recipe | undefined; size?: number }) {
-  if (recipe?.imageUrl) return <img src={recipe.imageUrl} alt="" width={size} height={size} loading="lazy" referrerPolicy="no-referrer" className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />
-  const [big, ...rest] = toppings(title, recipe)
-  const small = size < 56 ? [] : rest
-  return (
-    <span aria-hidden="true" className="relative block shrink-0 rounded-full" style={{ width: size, height: size, background: '#fff', boxShadow: `inset 0 0 0 ${Math.max(1.5, size * 0.022)}px #1f7a4d, inset 0 0 0 ${size * 0.09}px #fff, inset 0 0 0 ${size * 0.1}px #d9e0f0` }}>
-      <span className="absolute inset-0 grid place-items-center">{big ? <Svg id={big} size={size * (small.length ? 0.5 : 0.6)} /> : <b style={{ fontSize: size * 0.36, color: '#1f7a4d' }}>{title.trim()[0]?.toUpperCase()}</b>}</span>
-      {small.map((id, i) => { const [x, y] = [[0.66, 0.16], [0.08, 0.2], [0.62, 0.62]][i]!; return <span key={id} className="absolute" style={{ left: size * x!, top: size * y! }}><Svg id={id} size={size * 0.27} /></span> })}
-    </span>
-  )
 }
