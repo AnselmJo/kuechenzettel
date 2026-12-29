@@ -29,10 +29,23 @@ export function parseDishes(text: string): Dish[] {
   return out
 }
 
+const fold = (s: string) => s.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
+
+// Rezepte durchsehen: gesucht wird in Name, Schlagwörtern und Zutaten.
+// Lange nicht Gegessenes steht oben. Es zählt, was gekocht wurde, und was an einem vergangenen Tag im Plan stand
+export type Shelf = 'favorites' | 'quick' | undefined
+export function browse<R extends Recipe & { id: string }>(recipes: R[], plan: PlanEntry[], today: string, { query = '', shelf, byName = false }: { query?: string; shelf?: Shelf; byName?: boolean } = {}): R[] {
+  const words = fold(query).split(/\s+/).filter(Boolean), last = new Map<string, string>()
+  for (const e of plan) if (e.recipeId && e.date && e.date < today && e.date > (last.get(e.recipeId) ?? '')) last.set(e.recipeId, e.date)
+  const eaten = (r: R) => [r.lastCooked ?? '', last.get(r.id) ?? ''].sort()[1]!
+  const fits = (r: R) => (shelf === 'favorites' ? Boolean(r.favorite) : shelf === 'quick' ? (r.minutes ?? 999) <= 30 || Boolean(r.tags?.includes('schnell')) : true)
+  const text = (r: R) => fold([r.title, ...(r.tags ?? []), ...r.ingredients.map((i) => i.name)].join(' '))
+  return recipes.filter((r) => fits(r) && words.every((w) => text(r).includes(w))).sort((a, b) => (byName ? 0 : eaten(a).localeCompare(eaten(b))) || a.title.localeCompare(b.title, 'de'))
+}
+
 export interface Suggested { title: string; recipeId?: string; url?: string; count: number }
 // Beim Tippen: Rezepte und alles, was schon einmal geplant war. Häufiges und lange nicht Gegessenes zuerst
 export function suggest(query: string, recipes: (Recipe & { id: string })[], plan: PlanEntry[], limit = 8): Suggested[] {
-  const fold = (s: string) => s.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
   const q = fold(query.trim()), found = new Map<string, Suggested & { last: string }>()
   for (const r of recipes) if (!r.blocked) found.set(fold(r.title), { title: r.title, recipeId: r.id, ...(r.url && { url: r.url }), count: 0, last: r.lastCooked ?? '' })
   for (const e of plan) {

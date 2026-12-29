@@ -1,6 +1,6 @@
 // Gerichte nur mit Namen oder Link, Ernährung, mehrere Listen, Einstellungen, erlaubte Daten
 import { describe, expect, it } from 'vitest'
-import { parseDishes, readDish, suggest } from '../src/core/dishes.ts'
+import { browse, parseDishes, readDish, suggest } from '../src/core/dishes.ts'
 import { unsuitable } from '../src/core/diet.ts'
 import { buildDemand, sourcesFromPlan } from '../src/core/demand.ts'
 import { parseImport, type ImportOptions } from '../src/core/import.ts'
@@ -55,6 +55,17 @@ describe('Gericht nur mit Name oder Link', () => {
     const count = (x: PlanEntry) => buildDemand({ sources: sourcesFromPlan([x], book, '2026-12-29', '2027-01-04'), catalog }).length
     expect([count(e), count({ ...e, shop: false })]).toEqual([1, 0])
   })
+})
+
+describe('Rezepte durchsehen', () => {
+  const r = (id: string, more: object = {}) => ({ id, title: id, source: 'own' as const, ingredients: [], ...more })
+  const all = [r('Curry', { lastCooked: '2026-12-01' }), r('Dal', { minutes: 30, favorite: true }), r('Auflauf', { lastCooked: '2026-10-01', ingredients: [{ name: 'Möhren' }] }), r('Bowl', { minutes: 40, tags: ['schnell'] })]
+  const plan = [{ id: '1', date: '2026-12-20', title: 'Auflauf', recipeId: 'Auflauf' }, { id: '2', date: '2026-12-31', title: 'Dal', recipeId: 'Dal' }]
+  const ids = (o?: Parameters<typeof browse>[3]) => browse(all, plan, '2026-12-29', o).map((x) => x.id)
+  it('lange nicht gegessen zuerst, Geplantes in der Zukunft zählt nicht', () => expect(ids()).toEqual(['Bowl', 'Dal', 'Curry', 'Auflauf']))
+  it('A bis Z', () => expect(ids({ byName: true })).toEqual(['Auflauf', 'Bowl', 'Curry', 'Dal']))
+  it('sucht auch in Zutaten, Umlaute sind egal', () => expect([ids({ query: 'mohren' }), ids({ query: 'auf möh' }), ids({ query: 'x' })]).toEqual([['Auflauf'], ['Auflauf'], []]))
+  it('Favoriten und Schnelles', () => expect([ids({ shelf: 'favorites' }), ids({ shelf: 'quick' })]).toEqual([['Dal'], ['Bowl', 'Dal']]))
 })
 
 describe('Ernährung', () => {

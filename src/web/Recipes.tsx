@@ -1,46 +1,31 @@
+// Rezepte als Liste: eine Zeile je Rezept, ein Tipp öffnet alles.
 import { useState } from 'react'
-import { isCookidoo } from '../core/import.ts'
-import { seasonal } from '../core/season.ts'
-import type { Recipe } from '../core/types.ts'
-import { Bar, Empty, Icon, type Go } from './alt.tsx'
-import { Plate, tint } from './food.tsx'
-import { SeasonStrip, thisMonth } from './Season.tsx'
-import { useStore } from './store.ts'
-import type { SymbolName } from './symbols.ts'
-import { LinkOut } from './ui.tsx'
-
-type Stored = Recipe & { id: string }
-const FILTER: Record<string, SymbolName> = { Favoriten: 'heart', Saison: 'leaf', schnell: 'lightning', vegetarisch: 'carrot', vegan: 'plant', Kinder: 'baby', günstig: 'piggy-bank' }
-
-// Bild zuerst, Titel darunter, der Rest steckt in den Details
-export function RecipeCard({ recipe: r, onClick }: { recipe: Stored; onClick: () => void }) {
-  const store = useStore(), season = seasonal(r.ingredients, thisMonth()).length > 0
-  return (
-    <div className="relative">
-      <button className="w-full" onClick={onClick}>
-        <span className="grid h-36 place-items-center rounded-[22px]" style={{ background: tint(r.title) }}><Plate title={r.title} recipe={r} size={112} /></span>
-        <span className="name clamp mt-2 px-1 !text-[15px]">{r.title}</span>
-        <span className="mt-0.5 flex items-center gap-2 px-1 text-[13px] text-mute">{r.minutes && <span className="flex items-center gap-1"><Icon name="timer" size={15} />{r.minutes}</span>}{season && <Icon name="leaf" size={15} fill className="text-good" />}</span>
-      </button>
-      <button className="icon absolute top-0 right-0" aria-label="Favorit" aria-pressed={Boolean(r.favorite)} onClick={() => store.do(r.favorite ? 'Favorit entfernt' : 'Favorit', [{ type: 'recipe', id: r.id, patch: { favorite: !r.favorite } }])}><Icon name="heart" size={22} fill={Boolean(r.favorite)} className={r.favorite ? 'text-blue' : 'opacity-40'} /></button>
-      {isCookidoo(r.url) && <LinkOut url={r.url!} title={r.title} />}
-    </div>
-  )
-}
+import { browse, type Shelf } from '../core/dishes.ts'
+import type { Go } from './go.ts'
+import { today, useStore } from './store.ts'
+import { Empty, Icon, LinkOut } from './ui.tsx'
 
 export function Recipes({ go }: { go: Go }) {
-  const store = useStore(), [q, setQ] = useState(''), [filter, setFilter] = useState('')
-  const fits = (r: Stored) => (!filter ? true : filter === 'Favoriten' ? Boolean(r.favorite) : filter === 'Saison' ? seasonal(r.ingredients, thisMonth()).length > 0 : Boolean(r.tags?.includes(filter)))
-  const list = store.recipes.filter((r) => `${r.title} ${r.tags?.join(' ')} ${r.ingredients.map((i) => i.name).join(' ')}`.toLowerCase().includes(q.toLowerCase()) && fits(r)).sort((a, b) => a.title.localeCompare(b.title, 'de'))
+  const store = useStore(), [query, setQuery] = useState(''), [shelf, setShelf] = useState<Shelf>(), [byName, setByName] = useState(false)
+  const list = browse(store.recipes, store.plan, today(), { query, shelf, byName }), photos = store.recipes.some((r) => r.imageUrl)
+  const chip = (id: Shelf, name: string) => <button className="chip" aria-pressed={shelf === id} onClick={() => setShelf(shelf === id ? undefined : id)}>{name}</button>
   return (
-    <>
-      <Bar go={go}><label className="relative w-full"><Icon name="magnifying-glass" size={20} className="absolute top-3 left-3.5 text-mute" /><input id="suche" type="search" className="field !pl-10" aria-label="Rezepte suchen" value={q} onChange={(e) => setQ(e.target.value)} /></label></Bar>
-      <main className="px-4 pb-28">
-        <div className="scroll-x py-2">{Object.entries(FILTER).map(([name, icon]) => <button key={name} className={`flex w-16 flex-col items-center gap-1 text-xs font-medium ${filter === name ? 'text-blue' : 'text-mute'}`} aria-pressed={filter === name} onClick={() => setFilter(filter === name ? '' : name)}><span className={`grid size-13 place-items-center rounded-full ${filter === name ? 'bg-plate text-white' : 'bg-soft text-ink'}`}><Icon name={icon} size={24} fill={filter === name} /></span>{name}</button>)}</div>
-        {!q && !filter && <div className="pt-2"><SeasonStrip go={go} /></div>}
-        <div className="mt-4 grid grid-cols-2 gap-x-2.5 gap-y-5">{list.map((r) => <RecipeCard key={r.id} recipe={r} onClick={() => go.recipe(r.id)} />)}</div>
-        {!list.length && <Empty icon="cooking-pot" text="Nichts gefunden. Über das Plus kannst du Rezepte einfügen." />}
-      </main>
-    </>
+    <main className="px-4 pb-28">
+      <label className="relative block"><Icon name="magnifying-glass" size={20} className="absolute top-3.5 left-3.5 text-mute" /><input type="search" className="field !pl-11" aria-label="Rezepte suchen" placeholder="Suchen" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+      <div className="flex gap-2 pt-3">{chip('favorites', 'Favoriten')}{chip('quick', 'Schnell')}{store.settings.season && <button className="chip" onClick={() => go.open('season')}>Saison</button>}</div>
+      {list.length > 1 && <button className="flex min-h-11 items-center text-[15px] text-mute" onClick={() => setByName(!byName)}>Sortiert:<span className="pl-1.5 font-semibold text-blue">{byName ? 'A bis Z' : 'lange nicht gegessen'}</span></button>}
+      <ul className={`m-0 list-none p-0 ${list.length > 1 ? '' : 'pt-3'}`}>{list.map((r) => (
+        <li key={r.id} className="row !gap-1">
+          <button className="flex min-h-13 min-w-0 flex-1 items-center gap-2 py-1.5 leading-tight" onClick={() => go.dish({ recipe: r.id })}>
+            {photos && (r.imageUrl ? <img src={r.imageUrl} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" className="mr-1 size-10 shrink-0 rounded-lg object-cover" /> : <span className="mr-1 size-10 shrink-0" />)}
+            <span className="min-w-0 flex-1">{r.title}</span>
+            {r.favorite && <><Icon name="heart" size={16} fill className="text-blue" /><span className="sr-only">Favorit</span></>}
+            {r.minutes && <span className="text-sm whitespace-nowrap text-mute tabular-nums">{r.minutes} Min.</span>}
+          </button>
+          {r.url ? <LinkOut url={r.url} title={r.title} /> : <span className="-mr-2.5 w-11" />}
+        </li>
+      ))}</ul>
+      {!list.length && <Empty text={store.recipes.length ? 'Nichts gefunden' : 'Noch keine Rezepte. Über das Plus kannst du welche einfügen.'} />}
+    </main>
   )
 }

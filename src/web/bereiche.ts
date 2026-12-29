@@ -13,7 +13,7 @@ import { Week } from './Week.tsx'
 export interface Bereich { id: Tab; name: string; icon: SymbolName; page: ComponentType<{ go: Go }>; setting?: keyof Settings } // setting: Schalter, der ihn ausblendet
 export const BEREICHE: Bereich[] = [
   { id: 'week', name: 'Woche', icon: 'calendar-blank', page: Week },
-  { id: 'recipes', name: 'Rezepte', icon: 'cooking-pot', page: Alt(Recipes) },
+  { id: 'recipes', name: 'Rezepte', icon: 'cooking-pot', page: Recipes },
   { id: 'shopping', name: 'Einkauf', icon: 'shopping-cart-simple', page: Alt(Shopping) },
   { id: 'pantry', name: 'Vorrat', icon: 'package', page: Alt(Pantry), setting: 'pantry' },
 ]

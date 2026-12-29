@@ -6,7 +6,7 @@ import type { Go, Placing, Tab } from './go.ts'
 import { History } from './History.tsx'
 import { Household } from './Household.tsx'
 import { ImportSheet } from './ImportSheet.tsx'
-import { SeasonSheet } from './Season.tsx'
+import { Season } from './Season.tsx'
 import { store as shared, useStore } from './store.ts'
 import { Icon, IconButton, ToastHost } from './ui.tsx'
 
@@ -47,7 +47,7 @@ export function App() {
       </nav>
       {open === 'settings' && <Household go={oldGo(go)} onClose={() => setOpen(undefined)} />}
       {open === 'history' && <History onClose={() => setOpen(undefined)} />}
-      {open === 'season' && <SeasonSheet go={oldGo(go)} onClose={() => setOpen(undefined)} />}
+      {open === 'season' && <Season go={go} onClose={() => setOpen(undefined)} />}
       {dish && <Dish key={dish.entry ?? dish.recipe} of={dish} go={go} onClose={() => setDish(undefined)} />}
       {pasting !== undefined && <ImportSheet initial={pasting} from={page.id} onClose={() => setPasting(undefined)} go={oldGo(go)} />}
     </AltHost></ToastHost>

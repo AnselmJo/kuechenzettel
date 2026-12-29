@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Go } from './alt.tsx'
 import { Pic } from './food.tsx'
-import { MONTHS, thisMonth } from './Season.tsx'
+import { MONTHS, thisMonth } from './dates.ts'
 import { useStore } from './store.ts'
 import type { SymbolName } from './symbols.ts'
 import { Avatar, Icon, Sheet, Stepper, useToast } from './alt.tsx'
