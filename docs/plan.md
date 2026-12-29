@@ -58,7 +58,7 @@ Ruhige Textlisten in Grün, Antippen öffnet sofort alles. Genau beschrieben in 
 | Kern: erkennen, zusammenführen, Vorräte, Listen, Ernährung, Einstellungen | fertig, 186 Tests |
 | Bring!-Anbindung | mit echtem Konto bestätigt (29.12.2026), Attrappe verhält sich gleich |
 | Server: Haushalt, Live-Abgleich, Senden, Einladung, Sicherung, Rechte, Löschen | fertig, 30 Prüfungen in echter Worker-Umgebung, fast die Hälfte davon Angriffe. **Noch nicht bei Cloudflare gelaufen** |
-| Oberfläche | nach oberflaeche.md gebaut, läuft mit Beispieldaten. **Noch nicht mit dem Server verbunden** (Phase 2) |
+| Oberfläche | nach oberflaeche.md gebaut, mit dem Server verbunden, durchgehend mit zwei Browsern getestet. **Noch nicht bei Cloudflare mit echtem Konto erprobt** (Aufgabe 2.2) |
 | Offline, PDF und Foto, Rezept bearbeiten | offen, siehe aufgaben.md |
 
 ## Größte Risiken

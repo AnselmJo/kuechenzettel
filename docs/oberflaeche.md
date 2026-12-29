@@ -5,12 +5,13 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 
 ## Grundsätze
 
-1. **Ruhig.** Woche und Rezepte sind einfache Textlisten. Keine gezeichneten Teller, keine großen Bilder, keine bunten Karten.
+1. **Ruhig, aber nicht lieblos.** Woche und Rezepte sind Textlisten auf weißen Karten vor warmem Papier. Keine gezeichneten Teller, keine großen Bilder, keine bunten Flächen ohne Bedeutung.
 2. **Antippen öffnet sofort alles.** Kein Zwischenblatt, kein zweites Symbol zum Weiterklicken.
 3. **Ein Name genügt.** Meist wird nur mit Namen und Cookidoo-Links geplant. Zutaten sind ein Zusatz, nie Pflicht, und fehlende werden nicht angemahnt.
 4. **Symbol nur, wenn es ohne Erklärung klar ist.** Sonst steht dort ein Wort oder das Wort daneben: ⏳ „noch 3 Tage“, ∞ „immer da“.
-5. **Eine Farbe.** Grün für alles, was man antippt oder sendet. Rot nur für Löschen und Leeres, Ocker für „läuft bald ab“.
+5. **Eine Farbe.** Grün für alles, was man antippt oder sendet. Rot nur für Löschen, Leeres und „dringend“, Gelb für „läuft bald ab“, Angebot und Jahreszeit.
 6. **Alles hat einen Weg zurück.** Nach jeder Änderung kurz unten: was passiert ist und „Zurück“.
+7. **Jeder kann es bedienen, auch Senioren** (Wunsch vom 30.12.2026). Große Schrift, große Flächen, klare Wörter. Was per Wischen oder langem Drücken geht, hat auch einen sichtbaren Weg: „Entfernen“ im Menü ⋯, im Einkauf die Zeilenansicht mit Knopf je Artikel.
 
 ## Wie viele Tipps
 
@@ -19,7 +20,9 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 | Gericht für einen Tag eintragen | Tag antippen, tippen, Eingabetaste |
 | Ganze Woche eintragen | nach der Eingabetaste springt es zum nächsten freien Tag, Tastatur bleibt offen |
 | Rezept lesen | 1 |
-| Cookidoo öffnen | 1, Pfeil in der Zeile |
+| Cookidoo öffnen | 1, „TM“ in der Zeile |
+| Gericht aus der Woche löschen | lang nach rechts wischen |
+| Ganze Einkaufsliste auf die Bring!-Liste | schreiben oder einfügen, 1 |
 | Zutaten an Bring! | 1 |
 | Artikel auf die Liste | tippen, Eingabetaste |
 | Liste wechseln | 1 |
@@ -30,7 +33,8 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 - **Oben:** links der Titel der Seite, rechts das **Zahnrad** (Einstellungen). Auf jeder Seite gleich. Sonst nichts.
 - **Unten:** Woche, Rezepte, Plus, Einkauf, Vorrat. Symbol mit kleinem Namen darunter.
 - **Plus:** Einfügen für alles. Weiß, von welcher Seite man kommt (`parseImport(text, { from })`): Auf Woche und Rezepte sind bloße Namen Gerichte, im Einkauf Artikel. Darüber steht, was erkannt wurde, ein Tipp ändert es (`as`): „3 Gerichte · doch Einkaufsliste?“ Der Knopf sagt, wohin es geht: Namen werden auf der Seite Rezepte zu Rezepten, sonst zu Ideen. Leer bietet das Blatt die Fragen für die eigene KI an
-- Blätter kommen von unten, wegwischen schließt.
+- Blätter kommen von unten, wegwischen schließt. **Ist die Tastatur offen, reicht das Blatt bis fast an den oberen Rand** und endet genau über der Tastatur.
+- Ohne Verbindung steht oben eine Zeile. Geändert werden darf trotzdem, es geht später genau einmal raus.
 
 ## Woche
 
@@ -39,7 +43,7 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
  ‹        29. Dez – 4. Jan             ›
 
  Di 29   Tomatensuppe
- Mi 30   Linsen-Lasagne                 ↗
+ Mi 30   Linsen-Lasagne                TM
          Feldsalat
  Do 31   Raclette
  Fr 1    Reste
@@ -47,23 +51,27 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
  So 3    Pizza
  Mo 4
 
- Ideen   Kürbis-Curry   Quiche   +      Leere Tage füllen
+ Ideen                         Bearbeiten
+ Kürbis-Curry   Quiche   +
+ Wie wäre es mit …   Leere Tage füllen
 
  [        12 Zutaten an Bring!        ]
 ```
 
-- Heute ist fett mit grünem Tag, vergangene Tage sind grau. Leere Tage sind einfach leer, die ganze Zeile ist antippbar.
-- Leerer Tag: Der Cursor steht direkt in der Zeile. Darunter höchstens fünf Vorschläge (`suggest`). Auch ein eingefügter Link geht (`readDish`): Titel und Zutaten holt der Server im Hintergrund.
+- Eine Karte je Tag. Heute hat einen grünen Tag, vergangene Tage sind grau. Leere Tage zeigen leise „+ Gericht“, die ganze Karte ist antippbar.
+- Leerer Tag: Der Cursor steht direkt in der Zeile. Darunter höchstens fünf Vorschläge (`suggest`). Auch ein eingefügter Link geht (`readDish`): Seitentitel und Zutaten holt der Server im Hintergrund, bis dahin steht dort die Adresse. Das gilt auch beim Einfügen über das Plus. Ein selbst geänderter Name bleibt.
 - Mehrere Gerichte am Tag stehen untereinander, der Gang erscheint als kleines Wort davor nur, wenn er vom Hauptgericht abweicht. Ein weiteres Gericht: im Gericht-Blatt oder über das kleine Plus, das bei angetippter Zeile erscheint.
 - Wer kocht: kleines Profilbild rechts in der Zeile, nur wenn gesetzt.
-- `↗` nur bei Gerichten mit Link, öffnet direkt.
+- Rechts öffnet ein Tipp das Rezept: **„TM“ bei Cookidoo, `↗` bei allen anderen Seiten.** Buchstaben statt Logo, die Marken gehören anderen.
+- **Lang nach rechts wischen löscht**, mit „Zurück“. Kurz wischen federt zurück.
+- **Ideen gehören dem Haushalt:** hinzufügen, löschen, einplanen. Dazu Vorschläge aus eigenen Rezepten, lange nicht Gegessenem und bekannten Gerichten der Jahreszeit (`ideas.ts`), passend zur Ernährung. `✕` schlägt etwas nie wieder vor, abschaltbar in den Einstellungen.
 - Der grüne Knopf erscheint nur, wenn es Zutaten gibt. Ohne Zutaten keine leere Fläche und kein Hinweis.
 - Verschieben: Im Gericht-Blatt „Verschieben“, dann den Tag in der Woche antippen. Ist er belegt, wird getauscht.
 
 ## Gericht (ein Blatt für Woche und Rezepte)
 
 ```
- Linsen-Lasagne                       ♡  ✕
+ Linsen-Lasagne                    ◯  ✕
  105 Min. · mittel · hat Saison: Lauch
 
  [        In Cookidoo öffnen  ↗       ]
@@ -77,10 +85,13 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 
  Notiz …
  ─────────────────────────────────────
- Verschieben   Kocht: ◯◯   Gekocht   ⋯
+ [      Verschieben      ]   ✓   ⋯
 ```
 
 - Öffnet **in voller Höhe mit dem ganzen Rezept**, aus Woche, Ideen, Rezepten und Einkauf gleich.
+- **Der Name ist ein Eingabefeld**, antippen und ändern.
+- **Wer kocht** steht als Bild neben dem Titel, antippen öffnet die Auswahl.
+- `✓` heißt gekocht, noch ein Tipp nimmt es zurück.
 - Nur ein Name: Titel, darunter leise „Link hinzufügen“ und „Zutaten hinzufügen“. Mehr nicht.
 - Kein Foto im Kopf. Hat das Rezept eins, steht es klein (56 px) neben dem Titel.
 - „Nicht einkaufen“ im Menü ⋯ nimmt die Zutaten dieses Gerichts heraus (`shop: false`). Dort auch: Bearbeiten, Duplizieren, Als Text kopieren, Nicht mehr vorschlagen, Entfernen.
@@ -95,7 +106,7 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
  Favoriten   Schnell   Saison
 
  Kürbis-Curry                 30 Min.   ↗
- Linsen-Lasagne          ♥   105 Min.   ↗
+ Linsen-Lasagne          ♥   105 Min.  TM
  Tomatensuppe
 ```
 
@@ -110,7 +121,8 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
  Einkauf                                ⚙
  Zuhause 12   Drogerie 3   Baumarkt   ✎
 
- ＋ Was fehlt?                          📋
+ ＋ Was fehlt?
+ Ganze Liste schreiben
 
  Neu aus der Woche                  8  ›
  [            8 an Bring!             ]
@@ -122,13 +134,15 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 ```
 
 - **Listen** als Reiter oben, ein Tipp wechselt, Zahl der offenen Artikel dahinter. `✎` öffnet „Listen verwalten“.
-- Kacheln mit kleinem Bild (28 px), Name, Menge. Antippen hakt ab, lange drücken öffnet Details: Menge ändern, auf andere Liste verschieben, „Immer auf diese Liste“.
+- Kacheln mit kleinem Bild (28 px), Name, Menge. Antippen hakt ab, lange drücken öffnet Details: Menge, Markierung, auf andere Liste verschieben, „Immer auf diese Liste“. In den Einstellungen auch als Zeilen statt Kacheln, dann mit sichtbarem Knopf für die Details.
+- **Markierungen wie in Bring!:** Dringend, Angebot, Wenn’s passt. Mehrere zugleich, mit „Immer so markieren“ fest je Artikel, beim Schreiben einer Liste für alle auf einmal.
+- **Ganze Liste schreiben:** je Zeile ein Artikel. Was schon auf der Bring!-Liste steht, wird zusammengezählt (`Tomatenmark 1` und `Tomatenmark 1` wird `2`), das steht vorher in der Vorschau.
 - „Neu aus der Woche“ zugeklappt mit Zahl. Aufklappen zeigt die Auswahl mit Haken, den Zeitraum (Start: 7 Tage) und was im Haus ist. Gibt es nichts Neues, ist die Zeile weg.
 - **Der Verlauf ist nur hier.** Gebündelt je Person und Rutsch, wie in `bundles.ts`, zusammen mit dem, was andere direkt in Bring! ändern.
 
 ### Listen verwalten
 
-- Alle eigenen Bring!-Listen mit Schalter „in der App zeigen“, Reihenfolge ziehen, eine ist die Hauptliste für die Wochenzutaten.
+- Alle eigenen Bring!-Listen, **neue sind von selbst dabei**. Schalter zum Ausblenden, Reihenfolge ziehen, eine ist die Hauptliste für die Wochenzutaten.
 - Artikel mit fester Liste: Übersicht zum Ändern. Gesendet wird automatisch auf mehrere Listen verteilt (`splitByList`).
 - Neue Listen legt man in Bring! an, sie erscheinen von selbst. Einen Weg zum Anlegen kennen die Bibliotheken nicht, deshalb kein Knopf dafür.
 
@@ -167,7 +181,7 @@ Eine Seite, Gruppen untereinander. Die Zeilen entstehen aus `settings.ts`, nicht
 2. **Essen:** Ernährung, übliche Portionen, Woche beginnt heute oder montags, Saison
 3. **Einkauf:** Listen verwalten, sofort senden oder erst Vorschau, Gericht im Untertitel, nie einkaufen
 4. **Vorrat:** nutzen oder ausblenden, Ablauf anzeigen, Bilder und Symbole zeigen
-5. **Aussehen:** automatisch, hell, dunkel. Startseite
+5. **Aussehen:** Schrift normal, groß, sehr groß. Automatisch, hell, dunkel. Startseite
 6. **Konto:** Bring! verbunden als …, neu verbinden, trennen, abmelden, überall abmelden
 7. **Daten:** Sicherung laden, einspielen, Konto löschen, Haushalt löschen (mit Eintippen des Namens)
 
@@ -178,11 +192,11 @@ Eine Seite, Gruppen untereinander. Die Zeilen entstehen aus `settings.ts`, nicht
 
 ## Farben und Schrift
 
-Stehen in `src/web/styles.css`, Kontraste sind geprüft: weiße Schrift auf Grün, Grau auf Kachel, hell und dunkel ab 4,5.
-Grundton `#1f7a4d`, Kachel `#eef4ef`, Schrift `#14241b`. Dunkel: `#268053`, `#1a2a21`, `#eaf4ed`.
-Eine Schrift (Figtree). Oleo Script entfällt außer im Namen auf der Anmeldeseite. Titel 28, Zeilen 17, Nebensachen 14.
+Stehen in `src/web/styles.css`, Kontraste sind geprüft: Schrift auf dem Grund ab 7, Schrift auf Farbflächen ab 4,5, hell und dunkel.
+Grün `#1b7046`, Papier `#f6f3ea`, Karte `#ffffff`, Schrift `#17261d`. Dunkel: `#26794f`, `#101612`, `#1a231d`, `#f0f6f1`.
+Eine Schrift (Figtree). Oleo Script entfällt außer im Namen auf der Anmeldeseite. Grundgröße 18, wahlweise 21 oder 24, Nebensachen nie unter 14. Die Schrift wächst, die Abstände bleiben.
 Angelehnt an die Ruhe und Bedienung von Bring!, aber mit eigenen Farben, Formen und Bildern. Keine Bilder, Symbole oder Logos von Bring! oder Cookidoo übernehmen.
 
 ## Maße
 
-Ziele ab 44 px, Eingaben ab 16 px Schrift, geprüft auf 360 und 390 px, hell und dunkel. Bewegung nur als Antwort auf einen Tipp. Jeder Knopf ohne Text braucht ein `aria-label`.
+Ziele ab 44 px, Hauptknöpfe 54 px, Eingaben ab 18 px Schrift, geprüft auf 360 px, hell und dunkel, dazu in der größten Schrift. Bewegung nur als Antwort auf einen Tipp. Jeder Knopf ohne Text braucht ein `aria-label`.

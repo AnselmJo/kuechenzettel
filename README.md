@@ -4,7 +4,7 @@ Gemeinsame Essens- und Einkaufszentrale für den Haushalt: Woche planen, Zutaten
 
 Kostenlos, quelloffen, ohne Werbung und ohne eingebaute KI. Jeder Haushalt betreibt seine eigene Kopie im Gratis-Tarif von Cloudflare.
 
-> **Stand: Bausatz.** Kern und Server sind fertig und getestet, die Oberfläche ist nach [docs/oberflaeche.md](docs/oberflaeche.md) gebaut und läuft noch mit Beispieldaten. Weiter geht es in [START-HIER.md](START-HIER.md).
+> **Stand:** Die App läuft vollständig gegen ein nachgebautes Bring!, mit Anmelden, Einladen, Senden und mehreren Handys. Der Betrieb bei Cloudflare mit echtem Konto wird gerade erprobt. Was noch fehlt, steht in [docs/aufgaben.md](docs/aufgaben.md).
 
 Nicht verbunden mit Bring! Labs AG oder Vorwerk. Der direkte Weg zu Bring! nutzt eine Schnittstelle, die nicht offiziell zugesagt ist. Siehe [docs/sicherheit.md](docs/sicherheit.md).
 
@@ -36,11 +36,13 @@ npm run server           # Fenster 2: Worker auf Port 8787
 npm run dev              # Fenster 3: Oberfläche
 ```
 
+Der Hauscode dafür steht in `.dev.vars`. Ohne Fenster 1 und 2 zeigt die Oberfläche Beispieldaten.
+
 Nur ansehen, auch am Handy im selben WLAN: `npm run dev -- --host` und die Adresse hinter „Network“ am Handy öffnen.
 
 Zum Entwickeln Chrome benutzen, Safari nimmt auf localhost keine abgesicherten Cookies an.
 
-Tests: `npm test`, `npm run test:server`, `npm run tempo`.
+Tests: `npm test`, `npm run test:server`, `npm run test:app` (braucht installiertes Chrome), `npm run tempo`.
 
 ## Mehr
 

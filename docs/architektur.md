@@ -55,8 +55,13 @@ Alles außer GET verlangt die eigene Herkunft. `h` ist der Schlüssel des Hausha
 | GET /api/artikel, /api/rezept?url= | angemeldet | Artikelkatalog, Rezept aus Link |
 | GET /api/bring/listen, /liste?id=, /verlauf?id= | mit Bring!-Zugang | lesen |
 | POST /api/bring/senden, /zuruecknehmen | Mitglied mit Bring!-Zugang | Übergabe |
+| POST /api/bring/aendern, /aendern/zurueck | Mitglied mit Bring!-Zugang | von Hand: abhaken, Menge, Markierung, verschieben, leeren |
 | POST /api/bring/offiziell | Mitglied | Übergabe ohne Bring!-Zugang |
 | GET, PUT /api/bild/:id | Mitglied | Rezeptbilder |
 | GET /t/:haushalt/:token | jeder mit der Adresse | Seite für den offiziellen Import, eine Stunde gültig |
+
+## Auf dem Handy
+
+`store.ts` hält zwei Dinge: den bestätigten Stand und die Warteschlange eigener Änderungen. Angezeigt wird beides zusammen, deshalb reagiert alles sofort. Die Warteschlange liegt auf dem Gerät und überlebt einen Neustart. Jede Änderung hat eine `opId`, der Server nimmt sie genau einmal an und antwortet mit `ok` oder `error`. Bei `error` wird nur diese eine zurückgerollt und gemeldet.
 
 Genaue Ein- und Ausgaben: src/server/worker.ts, Beispiele: scripts/server-test.ts.

@@ -22,6 +22,7 @@ Absolut dicht ist nichts. Hier steht, wovor die App schützt, wie, und was bleib
 | Entferntes Mitglied kommt zurück | Entfernen macht alle Einladungen ungültig und sperrt auch den Weg über die Bring!-Liste, bis der Besitzer neu einlädt | server-test |
 | Einladung landet bei Fremden | gilt 3 Tage und für 5 Beitritte, lässt sich zurückziehen | server-test |
 | Unsinnige oder riesige Daten | alles wird gegen `model.ts` geprüft, unbekannte Felder abgelehnt, Größen begrenzt | gerichte.test, server-test |
+| Handy ändert fremde Listen | jeder Aufruf an Bring! läuft mit dem Zugang der Person, nur Listen, auf denen sie selbst Mitglied ist, und nur Artikel, die gerade noch dastehen | server-test |
 | Server ruft interne Adressen ab | Rezept-Links nur zu öffentlichen Seiten, jede Weiterleitung einzeln geprüft, Größe begrenzt | sicherheit.test |
 | Fremde Bausteine mit Schadcode | wenige Pakete, feste Fassungen, Installationsskripte aus (`.npmrc`), Prüfung bei jedem Hochladen, GitHub-Bausteine auf genaue Fassung festgelegt | pruefen.yml |
 | Alte Fassungen bleiben erreichbar | Vorschau-Adressen bei Cloudflare aus, keine Protokolle | wrangler.jsonc |
@@ -49,7 +50,7 @@ Absolut dicht ist nichts. Hier steht, wovor die App schützt, wie, und was bleib
 
 ## Vor jeder Veröffentlichung
 
-`npm run build && npm test && npm run test:server && npm audit`, dazu in Claude Code `/security-review` auf die Änderungen.
+`npm run build && npm test && npm run test:server && npm run test:app && npm audit`, dazu in Claude Code `/security-review` auf die Änderungen.
 
 ## Schnittstelle von Bring!
 

@@ -19,12 +19,15 @@ Schritt 1 bis 5 laufen ständig im Hintergrund. Deshalb steht die Zahl schon auf
 ## Regeln
 
 - Untertitel: Menge, Zusatz, ganz hinten das Gericht: `400 ml · Lasagne, Curry`. Wird es länger als 60 Zeichen, fallen erst die Gerichte weg.
+- **Steht der Artikel schon mit gleicher Einheit da, wird addiert**, auch wenn ihn jemand anderes eingetragen hat: `1` und `1` wird `2`, `500 g` und `1 kg` wird `1,5 kg` (Wunsch vom 30.12.2026). Eine Zahl wird nur größer, „Zurück“ stellt den alten Text wieder her.
 - Verschiedene Sorten stehen auf einer Kachel: `2 + 1 rot`.
 - Nicht addierbares bleibt getrennt: `200 g + 1 Dose`. Es wird nichts geschätzt.
-- Text anderer bleibt stehen und wird ergänzt: `zum Schlagen + 400 ml`. Würde das länger als 191 Zeichen, bekommt unsere Menge eine eigene Kachel.
+- Anderer Text bleibt wörtlich stehen und wird ergänzt: `zum Schlagen + 400 ml`. Würde das länger als 191 Zeichen, bekommt unsere Menge eine eigene Kachel.
 - Steht ein Artikel mehrfach da, wird nur unsere Kachel geändert.
 - Kommt ein Gericht dazu, wird die eigene Kachel erhöht. Ist sie schon gekauft, kommt nur die Differenz.
 - Fällt ein Gericht weg, wird die eigene Kachel kleiner oder verschwindet. Schon Gekauftes bleibt unberührt.
+- Markierungen gehen nach den Artikeln raus. Nimmt Bring! nur sie nicht an, gilt die Übergabe als gesendet und die App sagt es dazu.
+- Von Hand (abhaken, Menge, Markierung, verschieben, leeren): `changeLists` in household.ts. Liest erst frisch, ändert nur, was noch dasteht, und merkt sich den Rückweg. Klappt beim Verschieben die zweite Hälfte nicht, wird die erste zurückgenommen.
 - Eingetippte oder eingefügte Listen werden nie wegen Vorrat oder Grundzutat gefiltert.
 - Mehrfach gesendete Knopfdrücke (gleiche sendId) zählen einmal. Senden zwei Handys gleichzeitig, gewinnt eins, das andere rechnet neu.
 
@@ -35,6 +38,7 @@ Schritt 1 bis 5 laufen ständig im Hintergrund. Deshalb steht die Zahl schon auf
 - Zugang gilt sieben Tage und wird still verlängert. In derselben Sekunde verlängert, kann der neue Schlüssel dem alten gleichen, das ist kein Fehler.
 - Eine neue Kennung ergibt eine neue Kachel, auch wenn der Artikel schon dasteht. Die eigene Kennung bleibt erhalten.
 - Ein Untertitel fasst 191 Zeichen, mehr fällt ohne Meldung weg (`SPEC_MAX` in spec.ts).
+- **Markierungen** (aus dem Quelltext von bring-api gelernt, noch nicht am echten Konto bestätigt): gelesen unter `attributes` mit `type: PURCHASE_CONDITIONS` und `content: {urgent, discounted, convenient}`, geschrieben mit eigener Änderung `ATTRIBUTE_UPDATE`. Der Artikel muss dafür schon auf der Liste stehen.
 - Ohne `itemId` antwortet Bring! mit 400, auch beim Löschen.
 - Bring! antwortet auf Schreiben ohne Einzelbestätigung. Wir verbuchen bei Erfolgsmeldung. Meldet der Vorabtest fehlende Artikel, zusätzlich nachlesen (`missingAfterSend`).
 
@@ -66,4 +70,5 @@ Gegen die Attrappe hängt die Dauer fast nur an der Antwortzeit. Das echte Bring
 
 ## Noch offen
 
-Zugriff von Cloudflare aus (Aufgabe 2.2).
+- Zugriff von Cloudflare aus (Aufgabe 2.2).
+- Markierungen am echten Konto: `npm run vorabtest` prüft sie jetzt mit.

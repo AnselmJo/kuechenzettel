@@ -28,20 +28,32 @@ Vorgabe ist oberflaeche.md. Nach jeder Aufgabe Bildschirmfotos in 360 px, hell u
   Fertig, wenn die App unter 350 KB JavaScript liegt und `npm run build` keine Warnung zeigt.
   Gemessen: 347 KB beim Start, davon 220 KB React. Fünf seltene Blätter (23 KB) kommen direkt danach, Beispieldaten (17 KB) fallen mit 2.4 weg.
 
+## Rückmeldung zu Phase 1 (30.12.2026)
+
+Alles in oberflaeche.md nachgetragen.
+
+- [x] **Woche:** „TM“ für Cookidoo, Seitentitel statt Adresse, Person neben dem Titel, Häkchen statt „Gekocht“, Name direkt änderbar, lang wischen löscht.
+- [x] **Einkauf:** neue Listen von selbst dabei, Markierungen (dringend, Angebot, wenn’s passt) mit fester Vorgabe je Artikel und für alle auf einmal, geschriebene Liste wird mit der Bring!-Liste zusammengezählt.
+- [x] **Ideen je Haushalt:** hinzufügen, löschen, automatische Vorschläge.
+- [x] **Lesbarkeit:** größere Schrift in drei Stufen, stärkere Kontraste, Karten, Bilder und Farben überarbeitet.
+- [x] **Blätter bei offener Tastatur** bis fast an den oberen Rand. Mit nachgestellter Tastatur gemessen, am echten Handy noch ansehen.
+- [ ] **Markierungen am echten Konto bestätigen** (Nutzer): `npm run vorabtest`.
+- [ ] **Andere Lebensmittelbilder:** bisher kein besseres freies Paket gefunden, die von Bring! dürfen wir nicht nehmen.
+
 ## Phase 2: Echt verbinden
 
 - [ ] **2.1 GitHub:** erst privat anlegen, Prüf-Ablauf grün, prüfen dass keine Zugangsdaten im Verlauf sind, dann öffentlich.
 - [ ] **2.2 Cloudflare** (Nutzer): Konto ohne Zahlungsdaten, Zwei-Faktor an, veröffentlichen, `SECRET` und `HAUSCODE` setzen (README).
   Fertig, wenn die Anmeldung von dort klappt. Blockt Bring! Anfragen von Cloudflare, ist Plan B dran (Aufgabe 5.4).
-- [ ] **2.3 Anmelden und Haushalt:** Hauscode oder Einladung, Bring!, Liste, Ernährung. Einladungsseite `/einladung#…`. Das Geheimnis nach dem Lesen aus der Adresse entfernen.
-- [ ] **2.4 live.ts:** `Backend` aus store.ts gegen den Server, `/live` verbinden, bei Abbruch mit `since` neu verbinden. Bei `gone` lokale Daten löschen und zur Anmeldung.
+- [x] **2.3 Anmelden und Haushalt:** Hauscode oder Einladung, Bring!, Liste, Ernährung. Einladungsseite `/einladung#…`. Das Geheimnis nach dem Lesen aus der Adresse entfernen.
+- [x] **2.4 live.ts:** `Backend` aus store.ts gegen den Server, `/live` verbinden, bei Abbruch mit `since` neu verbinden. Bei `gone` lokale Daten löschen und zur Anmeldung.
   Fertig, wenn zwei Browser dieselbe Woche sehen und Änderungen sofort erscheinen.
-- [ ] **2.5 Warteschlange:** `push` hält Änderungen mit opId, bis der Server sie bestätigt. `error` mit opId: verwerfen, zurückrollen, melden. Nicht endlos wiederholen.
+- [x] **2.5 Warteschlange:** `push` hält Änderungen mit opId, bis der Server sie bestätigt. `error` mit opId: verwerfen, zurückrollen, melden. Nicht endlos wiederholen.
   Fertig, wenn Änderungen aus dem Funkloch genau einmal ankommen.
-- [ ] **2.6 Senden:** anbinden, Artikelkatalog laden. Antwort 412 (anderes Handy war schneller): Stand holen, neu rechnen, einmal von selbst wiederholen. 409: Blatt „Bring! neu verbinden“, danach geht es ohne neue Eingabe weiter.
-- [ ] **2.7 Abhaken, Liste leeren, Verschieben zwischen Listen** auf der echten Liste. Dafür fehlt im Server ein Weg, der wie `send` arbeitet: nacheinander, mit Rückweg, nur bekannte Kennungen.
-- [ ] **2.8 Link im Hintergrund:** Titel und Zutaten nachladen. Klappt es nicht, bleibt still der Link.
-- [ ] **2.9 Durchgehender Test** im Browser gegen `wrangler dev` und Attrappe: anmelden, planen, senden, zurück, zweites Handy. Als `npm run test:app`.
+- [x] **2.6 Senden:** anbinden, Artikelkatalog laden. Antwort 412 (anderes Handy war schneller): Stand holen, neu rechnen, einmal von selbst wiederholen. 409: Blatt „Bring! neu verbinden“, danach geht es ohne neue Eingabe weiter.
+- [x] **2.7 Abhaken, Liste leeren, Verschieben zwischen Listen** auf der echten Liste. Dafür fehlt im Server ein Weg, der wie `send` arbeitet: nacheinander, mit Rückweg, nur bekannte Kennungen.
+- [x] **2.8 Link im Hintergrund:** Titel und Zutaten nachladen. Klappt es nicht, bleibt still der Link.
+- [x] **2.9 Durchgehender Test** im Browser gegen `wrangler dev` und Attrappe: anmelden, planen, senden, zurück, zweites Handy. Als `npm run test:app`.
 
 Halt: ab hier eine Woche im Alltag benutzen, dann weiter.
 

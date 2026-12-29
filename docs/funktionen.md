@@ -10,12 +10,13 @@ Alles gehört zu Version 1. **Kern ja** heißt: Logik oder Server fertig und get
 | Ganze Woche in einem Zug | Eingabetaste springt zum nächsten freien Tag | – | 1.2 |
 | Vorschläge beim Tippen | Rezepte und alles schon einmal Geplante | ja | 1.2 |
 | Nur ein Cookidoo-Link | Titel und Zutaten kommen von selbst, sonst bleibt der Link | ja | 1.2, 2.8 |
-| Direkt in Cookidoo öffnen | ein Tipp auf den Pfeil | ja | 1.2, 3.3 |
+| Direkt in Cookidoo öffnen | ein Tipp auf „TM“, bei anderen Seiten auf den Pfeil | ja | 1.2, 3.3 |
+| Aus der Woche löschen | lang nach rechts wischen oder im Menü, rückgängig | ja | Rückmeldung |
 | Antippen öffnet das ganze Rezept | ein Tipp, kein Zwischenblatt | – | 1.3 |
 | Mehrere Wochen voraus, beginnt heute oder montags | blättern, heute hervorgehoben | ja | 1.2 |
 | Verschieben und tauschen | belegter Tag tauscht, Gang bleibt | ja | 1.3 |
 | Mehrere Gerichte am Tag mit Gängen | Frühstück, Vorspeise, Hauptgericht, Beilage, Nachspeise | ja | 1.2 |
-| Ideen | ohne Tag merken, später einplanen | ja | 1.2 |
+| Ideen je Haushalt | hinzufügen, löschen, einplanen, dazu Vorschläge nach Rezepten und Jahreszeit | ja | 1.2, Rückmeldung |
 | Leere Tage füllen | erst Ideen, dann lange nicht Gekochtes, rückgängig | ja | 1.2 |
 | Wer kocht, Portionen, Notiz | je Gericht | ja | 1.3 |
 | Als gekocht markieren | „zuletzt gekocht“ und Vorräte werden angepasst | ja | 1.3 |
@@ -49,7 +50,9 @@ Alles gehört zu Version 1. **Kern ja** heißt: Logik oder Server fertig und get
 | Grundzutaten weglassen | einstellbar | ja | 1.8 |
 | **Mehrere Listen** | Reiter, Auswahl, Reihenfolge, Hauptliste | ja | 1.5, 1.6 |
 | Artikel mit fester Liste | Zahnpasta landet immer in der Drogerie | ja | 1.6 |
-| Zwischen Listen verschieben, abhaken, leeren | rückgängig | nein | 2.7 |
+| Zwischen Listen verschieben, abhaken, leeren | rückgängig | ja | 2.7 |
+| Markierungen: dringend, Angebot, wenn’s passt | gehen an Bring! mit, fest je Artikel oder für alle auf einmal | ja, am echten Konto offen | Rückmeldung |
+| Geschriebene Liste mit der Bring!-Liste zusammenzählen | Tomatenmark 1 und 1 wird 2 | ja | Rückmeldung |
 | Einlesen und ausgeben | Text für KI, Abhakliste, CSV, JSON, alles wieder einfügbar | ja | 1.5 |
 | Verlauf, gebündelt, nur hier | ein Rutsch, ein Eintrag, dazu Änderungen direkt in Bring! | ja | 1.5, 4.3 |
 | Offizieller Import als Ersatz | für Gäste ohne Bring! | ja | 4.4 |
@@ -90,6 +93,7 @@ Alles gehört zu Version 1. **Kern ja** heißt: Logik oder Server fertig und get
 | Sicherung laden und einspielen | nur der Besitzer spielt ein | ja | 1.8 |
 | Offline lesen und ändern | Start im Flugmodus | nein | 3.1 |
 | Hell und dunkel | automatisch oder fest | ja | 1.8 |
+| Schrift normal, groß, sehr groß | nichts läuft über, alles bleibt bedienbar | ja | Rückmeldung |
 
 ## Bewusst nicht dabei
 
