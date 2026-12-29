@@ -104,12 +104,14 @@ export function fillDemo(store: Store): Backend {
       store.records.set(`sent/${id}`, { type: 'sent', id, version: 0, data: (u.before as Record<string, unknown> | null) ?? { rows: [], written: [] }, deleted: false })
       store.changed()
     },
+    examples: EXAMPLES,
     async readRecipe() { throw new Error('Im Entwurf lassen sich keine fremden Seiten öffnen.') },
   }
 }
 
-export const EXAMPLES: Record<string, string> = {
-  Liste: 'Hi, kannst du noch mitbringen:\nMilch 2x\nBrot oder Brötchen?\nEier 6 Bio\nKlopapier 10er Pack\n200 ml Sahne (laktosefrei)\nSalz und Pfeffer',
+const EXAMPLES: Record<string, string> = {
+  Gerichte: 'Tomatensuppe\nRezept: Kürbis-Curry\nNachspeise: Tiramisu',
+  Liste: 'Hi, kannst du noch mitbringen:\nMilch 2x\nBrot oder Brötchen?\nEier 6 Bio\n200 ml Sahne (laktosefrei)\nSalz und Pfeffer\n# Drogerie\nKlopapier 10er Pack',
   Rezept: 'Rezept: Tomatensuppe\nPortionen: 4\nZeit: 25 Min.\nKategorien: schnell, vegetarisch\nZutaten:\n2 Dosen Tomaten, stückig\n1 Zwiebel, gehackt\n1 ½ EL Olivenöl\n100 ml Sahne\nSalz und Pfeffer\nZubereitung:\n1. Zwiebel anschwitzen.\n2. Tomaten zugeben, 15 Minuten köcheln, pürieren.',
   Woche: 'Samstag:\nVorspeise: Kürbissuppe\nHauptgericht: Raclette\nNachspeise: Tiramisu\nSonntag: Pizza\nMontag: [Linsen-Lasagne](https://cookidoo.de/recipes/recipe/de-DE/r403192)\nDienstag: Reste',
   Link: 'https://cookidoo.de/recipes/recipe/de-DE/r403192',

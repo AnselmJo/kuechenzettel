@@ -1,5 +1,6 @@
 // Ausgeben, was eine KI, eine Tabelle oder ein Mensch gut lesen kann.
 // Alles davon liest das Importfeld auch wieder ein.
+import { courseName, type Course } from './course.ts'
 import type { BringItem, Ingredient, PantryItem, Recipe } from './types.ts'
 import { formatAmount } from './units.ts'
 
@@ -25,7 +26,7 @@ export const exportRecipe = (r: Recipe) => [
 
 const DAY = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag']
 export const dayName = (iso: string) => DAY[new Date(`${iso}T12:00:00Z`).getUTCDay()]!
-export const exportWeek = (days: { date: string; title: string; url?: string }[]) => days.map((d) => `${dayName(d.date)}, ${d.date.slice(8)}.${d.date.slice(5, 7)}.: ${d.url ? `[${d.title}](${d.url})` : d.title}`).join('\n')
+export const exportWeek = (days: { date: string; title: string; url?: string; course?: Course }[]) => days.map((d) => `${dayName(d.date)}, ${d.date.slice(8)}.${d.date.slice(5, 7)}.: ${d.course && d.course !== 'main' ? `${courseName(d.course)}: ` : ''}${d.url ? `[${d.title}](${d.url})` : d.title}`).join('\n')
 
 const STATE = { have: 'da', low: 'knapp', out: 'leer' }
 export const exportPantry = (items: PantryItem[]) => items.map((p) => `${p.name} | ${[p.amount && formatAmount(p.amount), STATE[p.state], p.expires && `haltbar bis ${p.expires.slice(8)}.${p.expires.slice(5, 7)}.${p.expires.slice(0, 4)}`].filter(Boolean).join(', ')}`).join('\n')

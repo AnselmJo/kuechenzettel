@@ -13,10 +13,8 @@ type Records = Change['records']
 export const linkTitle = (url: string) => (isCookidoo(url) ? 'Cookidoo-Rezept' : new URL(url).hostname.replace(/^www\./, ''))
 
 // Nur Felder, die der Server kennt (model.ts), ohne Leeres
-export function recipeRecord({ id: _id, ...r }: Recipe, id: string, by: string): Records[number] {
-  const patch = { ...r, title: r.title.slice(0, 200), ingredients: r.ingredients.map((i) => toIngredient(i as ParsedItem)), by }
-  return { type: 'recipe', id, patch: JSON.parse(JSON.stringify(patch)) as Record<string, unknown> }
-}
+const recipePatch = (r: Omit<Recipe, 'id' | 'title' | 'source'>) => JSON.parse(JSON.stringify({ ...r, ingredients: r.ingredients.map((i) => toIngredient(i as ParsedItem)) })) as Record<string, unknown>
+export const recipeRecord = ({ id: _id, title, source, ...r }: Recipe, id: string, by: string): Records[number] => ({ type: 'recipe', id, patch: { title: title.slice(0, 200), source, ...recipePatch(r), by } })
 
 // Erst über den Link, dann über den Namen. Gleicher Name mit anderem Link ist ein anderes Rezept
 export function knownRecipe(dish: NewDish, recipes: Stored[]): Stored | undefined {
@@ -24,17 +22,40 @@ export function knownRecipe(dish: NewDish, recipes: Stored[]): Stored | undefine
   return recipes.find((r) => r.id === dish.recipeId) ?? (url ? recipes.find((r) => r.url && normalizeUrl(r.url) === url) : undefined) ?? recipes.find((r) => title && r.title.toLowerCase() === title && (!url || !r.url))
 }
 
-// date null = Idee. taken: Gänge, die es an dem Tag schon gibt
-export function planDish(dish: NewDish, date: string | null, taken: (Course | undefined)[], { recipes, servings, by, newId }: PlanContext): { title: string; records: Records } {
-  const known = knownRecipe(dish, recipes), url = dish.url && normalizeUrl(dish.url)
+// Das Rezept zum Gericht: ein bekanntes, ein neues oder keins. Fehlendes wird ergänzt, Vorhandenes nie überschrieben
+function recipeFor(dish: NewDish, { recipes, by, newId }: PlanContext, always = false): { title: string; id?: string; recipe?: Recipe | undefined; records: Records } {
+  const url = dish.url && normalizeUrl(dish.url), found = knownRecipe(dish, recipes)
+  const known = always && dish.recipe?.ingredients.length && found?.ingredients?.length ? undefined : found // In den Rezepten steht ein zweites mit Zutaten daneben
   const title = (dish.title || known?.title || (url ? linkTitle(url) : '')).slice(0, 120)
-  const fresh: Recipe | undefined = known ? undefined : dish.recipe ? { ...dish.recipe, ...(url && { url }) } : url ? { title, source: isCookidoo(url) ? 'cookidoo' : 'web', url, ingredients: [] } : undefined
-  const recipeId = known?.id ?? (fresh && newId())
-  const course = dish.course ?? known?.course ?? fresh?.course ?? (date ? guessCourse(title, known?.tags, taken) : undefined)
-  return { title, records: [
-    ...(fresh ? [recipeRecord(fresh, recipeId!, by)] : known && url && !known.url ? [{ type: 'recipe', id: known.id, patch: { url } }] : []),
-    { type: 'plan', id: newId(), patch: { title, date, ...(course && { course }), ...(recipeId && { recipeId, servings }), by } },
-  ] }
+  if (known) {
+    const patch: Record<string, unknown> = { ...(url && !known.url && { url }) }
+    if (dish.recipe?.ingredients.length && !known.ingredients?.length) { const { title: _title, source: _source, url: _url, ...rest } = dish.recipe; Object.assign(patch, recipePatch(rest)) }
+    return { title, id: known.id, recipe: known, records: Object.keys(patch).length ? [{ type: 'recipe', id: known.id, patch }] : [] }
+  }
+  if (!url && !dish.recipe && !always) return { title, records: [] }
+  const recipe: Recipe = { title, source: isCookidoo(url) ? 'cookidoo' : url ? 'web' : 'own', ...(dish.course && { course: dish.course }), ...dish.recipe, ...(url && { url }), ingredients: dish.recipe?.ingredients ?? [] }, id = newId()
+  return { title, id, recipe, records: [recipeRecord(recipe, id, by)] }
+}
+
+// date null = Idee. taken: Gänge, die es an dem Tag schon gibt
+export function planDish(dish: NewDish, date: string | null, taken: (Course | undefined)[], context: PlanContext): { title: string; records: Records } {
+  const { title, id, recipe, records } = recipeFor(dish, context), course = dish.course ?? recipe?.course ?? (date ? guessCourse(title, recipe?.tags, taken) : undefined)
+  return { title, records: [...records, { type: 'plan', id: context.newId(), patch: { title, date, ...(course && { course }), ...(id && { recipeId: id, servings: context.servings }), by: context.by } }] }
+}
+
+// Mehrere auf einmal, aus dem Einfügen. Ohne Tag werden es Ideen
+export function addDishes(dishes: (NewDish & { date?: string })[], to: 'week' | 'recipes', plan: PlanEntry[], context: PlanContext): Records {
+  const recipes = [...context.recipes], days = plan.map(({ date, course }) => ({ date, course }))
+  return dishes.flatMap((dish) => {
+    const date = dish.date ?? null, now = { ...context, recipes }
+    const { records } = to === 'recipes' ? recipeFor(dish, now, true) : planDish(dish, date, days.filter((d) => date && d.date === date).map((d) => d.course), now)
+    for (const { type, id, patch } of records) {
+      if (type === 'plan') { days.push({ date, course: patch!.course as Course | undefined }); continue }
+      const at = recipes.findIndex((r) => r.id === id), next = { ...recipes[at], ...patch, id } as Stored
+      if (at < 0) recipes.push(next); else recipes[at] = next
+    }
+    return records
+  })
 }
 
 export const weekDays = (today: string, page: number, start: 'heute' | 'montag' | string): string[] => {

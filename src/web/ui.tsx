@@ -99,4 +99,12 @@ export const Stepper = ({ value, onChange, label, min = 1, max = 99 }: { value: 
 export const Switch = ({ on, onChange, label, disabled = false }: { on: boolean; onChange: (on: boolean) => void; label: string; disabled?: boolean }) => <input type="checkbox" role="switch" className="switch" aria-label={label} checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
 export const Heading = ({ children }: { children: ReactNode }) => <h2 className="m-0 pt-6 pb-1 text-sm font-bold text-mute">{children}</h2>
 export const Empty = ({ text }: { text: string }) => <p className="m-0 py-10 text-center text-mute">{text}</p>
-export const copy = async (text: string) => { try { await navigator.clipboard.writeText(text); return true } catch { return false } }
+// Ohne HTTPS (Vorschau im WLAN) fehlt navigator.clipboard, dann der alte Weg. Das Feld muss im offenen Blatt liegen, sonst bekommt es keinen Cursor
+export const copy = async (text: string) => {
+  try { await navigator.clipboard.writeText(text); return true } catch { /* anders versuchen */ }
+  const field = document.createElement('textarea'), focus = document.activeElement as HTMLElement | null
+  field.value = text; field.readOnly = true; field.style.cssText = 'position:fixed;top:0;opacity:0'
+  ;([...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body).appendChild(field)
+  field.focus({ preventScroll: true }); field.setSelectionRange(0, text.length)
+  try { return document.execCommand('copy') } catch { return false } finally { field.remove(); focus?.focus({ preventScroll: true }) }
+}

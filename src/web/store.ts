@@ -25,7 +25,8 @@ export interface Backend {
   change(job: ListJob): Promise<number>
   send(job: SendJob): Promise<number>
   undoSend(listUuid: string, sendId: string): Promise<void>
-  readRecipe(url: string): Promise<Recipe>
+  readRecipe(url: string): Promise<Recipe> // für 2.8: Titel und Zutaten im Hintergrund nachladen
+  examples?: Record<string, string> // nur im Entwurf: Texte zum Ausprobieren
   push(change: Change): void
 }
 

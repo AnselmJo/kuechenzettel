@@ -1,0 +1,120 @@
+// Einfügen: ein Feld für alles. Darunter steht, was erkannt wurde, ein Tipp ändert es.
+import { useMemo, useState } from 'react'
+import { prompts } from '../core/ai.ts'
+import { courseName } from '../core/course.ts'
+import type { Need } from '../core/demand.ts'
+import type { Diet } from '../core/diet.ts'
+import { exportPantry, exportWeek } from '../core/export.ts'
+import { addDays, isCookidoo, parseImport, parseLine, toIngredient, type ImportOptions, type ImportResult } from '../core/import.ts'
+import { addDishes, knownRecipe, linkTitle, weekDays, type NewDish } from '../core/plan.ts'
+import type { ParsedItem } from '../core/types.ts'
+import { formatAmount } from '../core/units.ts'
+import { shortDate, shortDay } from './dates.ts'
+import type { Go, Tab } from './go.ts'
+import { needsForItems, useSend } from './shop.ts'
+import { newId, today, useStore } from './store.ts'
+import { copy, Heading, Icon, IconButton, LinkOut, Sheet, useToast } from './ui.tsx'
+
+const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`
+const found = (r: ImportResult): string => {
+  switch (r.kind) {
+    case 'list': return `${r.lists.flatMap((l) => l.items).length} Artikel`
+    case 'dishes': return many(r.dishes.length, 'Gericht', 'Gerichte')
+    case 'links': return many(r.links.length, 'Link zu einem Rezept', 'Links zu Rezepten')
+    case 'recipes': return many(r.recipes.length, 'Rezept', 'Rezepte')
+    case 'week': return `Woche mit ${many(r.days.length, 'Gericht', 'Gerichten')}${r.extra ? ` und ${many(r.extra.length, 'Rezept', 'Rezepten')}` : ''}`
+    case 'empty': return 'Nichts erkannt. Am besten je Zeile ein Artikel oder Gericht.'
+  }
+}
+
+// from: die offene Seite. Fehlt sie, kommt der Text aus einer anderen App
+export function Paste({ text: initial, from, list, go, onClose }: { text: string; from?: Tab; list?: string | undefined; go: Go; onClose: () => void }) {
+  const store = useStore(), toast = useToast(), send = useSend(), s = store.settings
+  const [text, setText] = useState(initial), [as, setAs] = useState<ImportOptions['as']>(), [skip, setSkip] = useState<string[]>([]), [fixes, setFixes] = useState<Record<string, string>>({}), [weeks, setWeeks] = useState(0), [busy, setBusy] = useState(false)
+  const result = useMemo(() => parseImport(text, { today: today(), ...(from && { from }), ...(as && { as }) }), [text, from, as])
+  const fill = (t: string) => { setText(t); if (!t) { setAs(undefined); setSkip([]); setFixes({}); setWeeks(0) } }
+  const finish = (label: string, records: ReturnType<typeof addDishes>, tab: Tab) => {
+    if (records.length) { const seq = store.do(label, records); toast({ text: label, undo: () => store.undo(seq) }) } else toast({ text: 'Das gibt es schon' })
+    onClose(); go.tab(tab)
+  }
+
+  // ── Einkaufsliste ──
+  const listOf = (name?: string) => store.lists.find((l) => l.name.toLowerCase() === name?.toLowerCase())
+  const groups = result.kind !== 'list' ? [] : result.lists.map((l) => ({ to: listOf(l.target), name: l.target, rows: l.items.map((i) => { const key = `${i.raw}|${i.name}`, fix = fixes[key]; return { key, line: fix ?? i.raw, item: fix === undefined ? i : parseLine(fix), on: !skip.includes(key) } }) }))
+  const chosen = groups.flatMap((g) => g.rows).filter((r) => r.on && r.item).length
+  const shop = async () => {
+    const wish = new Map<Need, string>(), needs = groups.flatMap((g) => { const made = needsForItems(g.rows.flatMap((r) => (r.on && r.item ? [toIngredient(r.item)] : []))); if (g.to) for (const n of made) wish.set(n, g.to.listUuid); return made })
+    setBusy(true); if (await send(needs, [], list, (n) => wish.get(n))) onClose(); setBusy(false)
+  }
+
+  // ── Gerichte ──
+  const dishes: (NewDish & { date?: string })[] = result.kind === 'dishes' ? result.dishes : result.kind === 'links' ? result.links.map((url) => ({ title: result.title ?? '', url })) : result.kind === 'recipes' ? result.recipes.map((recipe) => ({ title: recipe.title, recipe, ...(recipe.url && { url: recipe.url }) }))
+    : result.kind === 'week' ? result.days.map((d) => ({ ...d, date: addDays(d.date, weeks * 7) })) : []
+  const to = result.kind === 'week' || (result.kind === 'dishes' ? from !== 'recipes' : result.kind === 'links' && from === 'week') ? 'week' : 'recipes', first = dishes[0]
+  const name = (d: NewDish) => d.title || knownRecipe(d, store.recipes)?.title || (d.url ? linkTitle(d.url) : '')
+  const only = result.kind === 'links' && to === 'recipes' && dishes.length === 1 ? knownRecipe(first!, store.recipes) : undefined // Bekanntes gleich öffnen
+  const take = () => {
+    if (only) { onClose(); return go.dish({ recipe: only.id }) }
+    const context = { recipes: store.recipes, servings: s.servings, by: store.backend.me.id, newId }, records = addDishes(dishes, to, store.plan, context)
+    if (result.kind !== 'week') return finish(dishes.length === 1 ? `${name(first!)} ${to === 'week' ? 'gemerkt' : 'gespeichert'}` : `${dishes.length} ${to === 'week' ? 'Ideen gemerkt' : 'Rezepte gespeichert'}`, records, to)
+    // extra: Rezepte aus demselben Text ohne passenden Tag
+    finish(`${many(dishes.length, 'Gericht', 'Gerichte')} ab ${shortDate(first!.date!)}`, [...records, ...addDishes((result.extra ?? []).map((recipe) => ({ title: recipe.title, recipe })), 'recipes', [], context)], 'week')
+  }
+
+  const button = result.kind === 'list' ? <button className="btn btn-go w-full" disabled={busy || !chosen} onClick={() => void shop()}>{busy ? 'Wird gesendet …' : `${chosen} an Bring!`}</button>
+    : first && <button className="btn btn-go w-full" onClick={take}>{only ? 'Öffnen' : result.kind === 'week' ? 'In die Woche' : to === 'week' ? 'Zu den Ideen' : 'Zu den Rezepten'}</button>
+  const other = result.kind === 'list' ? 'dishes' : result.kind === 'dishes' ? 'list' : undefined
+  return (
+    <Sheet label="Einfügen" onClose={onClose} footer={button}>
+      <textarea aria-label="Text oder Link einfügen" className="field block resize-none !py-3" rows={text ? 3 : 4} placeholder="Gerichte, Einkaufsliste, Rezept, Woche oder Link" value={text} onChange={(e) => fill(e.target.value)} />
+      {text.trim() ? <p className="m-0 flex min-h-13 flex-wrap items-center gap-x-1.5" role="status"><b>{found(result)}</b>{other && <><span className="text-mute" aria-hidden="true">·</span><button className="link" onClick={() => setAs(other)}>doch {other === 'list' ? 'Einkaufsliste' : 'Gerichte'}?</button></>}</p> : <Empty from={from} fill={fill} />}
+
+      {groups.map((g, k) => <section key={k}>{(g.to || g.name) && <h3 className="m-0 pt-3 pb-1 text-sm font-bold text-mute">{g.to?.name ?? `${g.name}, kommt auf ${store.lists.find((l) => l.listUuid === (list ?? store.main))?.name ?? 'die Hauptliste'}`}</h3>}
+        {g.rows.map((r, i) => <Line key={i} line={r.line} item={r.item} on={r.on} onToggle={() => setSkip(r.on ? [...skip, r.key] : skip.filter((x) => x !== r.key))} onFix={(line) => setFixes({ ...fixes, [r.key]: line })} />)}</section>)}
+
+      {result.kind === 'week' && <div className="flex items-center justify-between border-t border-line"><IconButton name="caret-left" label="Eine Woche früher" size={20} className="-ml-2.5" onClick={() => setWeeks(weeks - 1)} /><span className="tabular-nums">ab {shortDate(first!.date!)}</span><IconButton name="caret-right" label="Eine Woche später" size={20} className="-mr-2.5" onClick={() => setWeeks(weeks + 1)} /></div>}
+      {dishes.map((d, k) => { const r = d.recipe, known = to === 'recipes' && knownRecipe(d, store.recipes), facts = r && [r.minutes && `${r.minutes} Min.`, r.servings && many(r.servings, 'Portion', 'Portionen'), r.ingredients.map((i) => [i.amount && formatAmount(i.amount), i.name].filter(Boolean).join(' ')).join(', ')].filter(Boolean).join(' · '); return (
+        <div key={k} className="row">
+          {d.date && <span className="w-14 shrink-0 self-start pt-3.5 text-mute tabular-nums">{d.date === dishes[k - 1]?.date ? '' : shortDay(d.date)}</span>}
+          <span className="min-w-0 flex-1 py-2 leading-tight">{d.course && d.course !== 'main' && <span className="mr-1.5 text-sm text-mute">{courseName(d.course)}</span>}{name(d)}
+            {(facts || known || (d.url && !isCookidoo(d.url))) && <span className={`mt-0.5 text-sm text-mute ${result.kind === 'week' ? 'block truncate' : 'block'}`}>{facts || (known ? 'gibt es schon' : new URL(d.url!).hostname)}</span>}</span>
+          {d.url && <LinkOut url={d.url} title={name(d)} />}
+        </div>) })}
+    </Sheet>
+  )
+}
+
+// Eine erkannte Zeile. Antippen korrigiert sie, Leeres fällt weg
+function Line({ line, item, on, onToggle, onFix }: { line: string; item: ParsedItem | undefined; on: boolean; onToggle: () => void; onFix: (line: string) => void }) {
+  const [edit, setEdit] = useState(false)
+  if (!item && !edit) return null
+  const save = (text: string) => { setEdit(false); onFix(text.trim()) }
+  if (edit || !item) return <form className="row py-1" onSubmit={(e) => { e.preventDefault(); save(e.currentTarget.querySelector('input')!.value) }}><input className="field" aria-label="Zeile ändern" autoFocus autoComplete="off" enterKeyHint="done" defaultValue={line} onBlur={(e) => save(e.target.value)} /></form>
+  return (
+    <div className="row">
+      <input type="checkbox" className="check" aria-label={item.name} checked={on} onChange={onToggle} />
+      <button className={`flex min-h-12 min-w-0 flex-1 items-center gap-3 ${on ? '' : 'text-mute'}`} aria-label={`${item.name} ändern`} onClick={() => setEdit(true)}>
+        <span className="min-w-0 flex-1 py-1.5 leading-tight">{item.name}{item.check && <span className="block text-sm text-warn">{item.check}</span>}</span>
+        <span className="max-w-[45%] text-right text-[15px] text-mute">{[item.amount && formatAmount(item.amount), item.note].filter(Boolean).join(', ')}</span>
+      </button>
+    </div>
+  )
+}
+
+// Noch nichts eingefügt: Fragen für die KI, von der Woche aus auch der Weg hinaus
+function Empty({ from, fill }: { from: Tab | undefined; fill: (text: string) => void }) {
+  const store = useStore(), toast = useToast(), { servings, weekStart } = store.settings, diet = store.settings.diet as Diet
+  const days = weekDays(today(), 0, weekStart), week = store.plan.filter((e) => e.date && days.includes(e.date)).sort((a, b) => a.date!.localeCompare(b.date!)), stock = store.pantry.filter((p) => p.state !== 'out')
+  const row = (label: string, text: string, said: string) => <button key={label} className="row" onClick={async () => toast({ text: (await copy(text)) ? said : 'Kopieren hat nicht geklappt' })}><span className="flex-1">{label}</span><Icon name="copy" size={20} className="text-blue" /></button>
+  const ask = (label: string, prompt: string) => row(label, prompt, 'Kopiert. Jetzt in deine KI einfügen, die Antwort dann hier')
+  return <>
+    <Heading>Frage für deine KI kopieren</Heading>
+    {ask('Woche, nur Namen', prompts.ideas('', 7, diet))}
+    {ask('Woche mit Rezepten', prompts.week('', 7, servings, diet))}
+    {ask('Rezept aus Text oder Foto', prompts.recipe)}
+    {ask('Einkaufsliste aus Text oder Foto', prompts.list)}
+    {store.settings.pantry && stock.length > 0 && ask('Kochen mit Vorräten', prompts.pantry(exportPantry(stock), servings, diet))}
+    {from === 'week' && week.length > 0 && <><Heading>Weitergeben</Heading>{row('Diese Woche als Text kopieren', exportWeek(week.map((e) => { const url = e.recipeId && store.recipeMap.get(e.recipeId)?.url; return { date: e.date!, title: e.title, ...(e.course && { course: e.course }), ...(url && { url }) } })), 'Woche kopiert')}</>}
+    {store.backend.examples && <><Heading>Im Entwurf ausprobieren</Heading><div className="flex flex-wrap gap-2 pt-1">{Object.entries(store.backend.examples).map(([name, t]) => <button key={name} className="chip" onClick={() => fill(t)}>{name}</button>)}</div></>}
+  </>
+}

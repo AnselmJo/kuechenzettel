@@ -31,6 +31,8 @@ describe('Ausgeben und wieder einlesen', () => {
     expect(r).toMatchObject({ kind: 'recipes', recipes: [{ title: 'Dal', servings: 4, minutes: 30, tags: ['vegan'], steps: ['Kochen.'] }] })
     const days = [{ date: '2026-12-29', title: 'Dal', url: 'https://cookidoo.de/recipes/recipe/de-DE/r1' }, { date: '2026-12-30', title: 'Reste' }]
     expect(parseImport(exportWeek(days), { today: '2026-12-29' })).toEqual({ kind: 'week', days })
+    const menu = [{ date: '2026-12-31', title: 'Kürbissuppe', course: 'starter' as const }, { date: '2026-12-31', title: 'Raclette' }, { date: '2027-01-01', title: 'Eis', course: 'dessert' as const }]
+    expect(parseImport(exportWeek(menu), { today: '2026-12-29' })).toEqual({ kind: 'week', days: menu })
   })
   it('die Beispiele in den KI-Anweisungen passen zum eigenen Leser', () => {
     const list = parseImport(prompts.list.split('Beispiel:')[1]!.split('Fasse gleiche')[0]!, { today: '2026-12-29' })

@@ -30,6 +30,8 @@ describe('feste Listen', () => {
     expect(one).toEqual({ Milch: 'x', Zwiebeln: 'laden' })
     expect([fixedList(one, 'Zwiebel'), fixedList(one, 'Brot'), fixedList(assignTo(one, 'Zwiebel', undefined), 'Zwiebeln')]).toEqual(['laden', undefined, undefined])
     expect(splitByList([{ itemId: 'Zwiebel' }], 'zuhause', one, ['zuhause', 'laden'])).toEqual([{ listUuid: 'laden', items: [{ itemId: 'Zwiebel' }] }])
+    // Steht im eingefügten Text „# Zuhause“ darüber, gilt das
+    expect(splitByList([{ itemId: 'Zwiebel' }], 'laden', one, ['zuhause', 'laden'], undefined, () => 'zuhause')).toEqual([{ listUuid: 'zuhause', items: [{ itemId: 'Zwiebel' }] }])
   })
 })
 

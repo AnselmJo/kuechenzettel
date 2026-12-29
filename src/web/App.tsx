@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
-import { oldGo, ToastHost as AltHost } from './alt.tsx'
 import { shown } from './bereiche.ts'
 import { Dish } from './Dish.tsx'
 import type { Go, Placing, Tab } from './go.ts'
 import { History } from './History.tsx'
-import { ImportSheet } from './ImportSheet.tsx'
 import { Lists } from './Lists.tsx'
+import { Paste } from './Paste.tsx'
 import { Season } from './Season.tsx'
 import { Settings } from './Settings.tsx'
 import { store as shared, useStore } from './store.ts'
@@ -22,12 +21,12 @@ const sharedText = () => {
 
 export function App() {
   const store = useStore(), areas = shown(store.settings), { theme } = store.settings
-  const [tab, setTab] = useState<Tab>(() => (shared.settings.start === 'einkauf' ? 'shopping' : 'week')), [dish, setDish] = useState<{ entry?: string; recipe?: string }>(), [pasting, setPasting] = useState<string | undefined>(sharedText), [open, setOpen] = useState<Parameters<Go['open']>[0]>(), [placing, setPlacing] = useState<Placing>(), [typing, setTyping] = useState<string>(), [preview, setPreview] = useState<number>()
+  const [tab, setTab] = useState<Tab>(() => (shared.settings.start === 'einkauf' ? 'shopping' : 'week')), [dish, setDish] = useState<{ entry?: string; recipe?: string }>(), [pasting, setPasting] = useState<{ text: string; from?: Tab; list?: string | undefined } | undefined>(() => { const text = sharedText(); return text ? { text } : undefined }), [open, setOpen] = useState<Parameters<Go['open']>[0]>(), [placing, setPlacing] = useState<Placing>(), [typing, setTyping] = useState<string>(), [preview, setPreview] = useState<number>()
   useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
   useEffect(() => { void shared.loadLists() }, [])
   const page = areas.find((a) => a.id === tab) ?? areas[0]!, Page = page.page
   const go: Go = {
-    tab: (t, days) => { setTab(t); setPreview(days); setOpen(undefined); setPlacing(undefined); setTyping(undefined); scrollTo(0, 0) }, dish: setDish, paste: (text = '') => setPasting(text), open: setOpen, placing, preview, typing, type: setTyping,
+    tab: (t, days) => { setTab(t); setPreview(days); setOpen(undefined); setPlacing(undefined); setTyping(undefined); scrollTo(0, 0) }, dish: setDish, paste: (text = '', list) => setPasting({ text, from: page.id, list }), open: setOpen, placing, preview, typing, type: setTyping,
     place: (what) => { setPlacing(what); setTyping(undefined); setDish(undefined); if (what) { setTab('week'); setOpen(undefined); scrollTo(0, 0) } },
   }
   const button = ({ id, name, icon }: (typeof areas)[number]) => (
@@ -35,7 +34,7 @@ export function App() {
   )
   const half = Math.ceil(Math.min(areas.length, 4) / 2)
   return (
-    <ToastHost><AltHost>
+    <ToastHost>
       <div className="app">
         <header className="flex min-h-15 items-center justify-between pt-2 pr-2 pl-4"><h1 className="m-0 text-[28px] leading-none font-extrabold">{page.name}</h1><IconButton name="gear-six" label="Einstellungen" className="text-mute" onClick={() => setOpen('settings')} /></header>
         <Page go={go} />
@@ -52,7 +51,7 @@ export function App() {
       {open === 'lists' && <Lists onClose={() => setOpen(undefined)} />}
       {open === 'season' && <Season go={go} onClose={() => setOpen(undefined)} />}
       {dish && <Dish key={dish.entry ?? dish.recipe} of={dish} go={go} onClose={() => setDish(undefined)} />}
-      {pasting !== undefined && <ImportSheet initial={pasting} from={page.id} onClose={() => setPasting(undefined)} go={oldGo(go)} />}
-    </AltHost></ToastHost>
+      {pasting && <Paste {...pasting} go={go} onClose={() => setPasting(undefined)} />}
+    </ToastHost>
   )
 }

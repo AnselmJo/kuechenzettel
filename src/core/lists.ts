@@ -30,11 +30,11 @@ export function bookedLists(needs: Pick<Need, 'itemId' | 'parts'>[], removed: st
   return out
 }
 
-// known: Listen, die diese Person wirklich hat
-export function splitByList<T extends { itemId: string }>(items: T[], target: string, assign: Assign, known: string[], booked = new Map<string, string>()): { listUuid: string; items: T[] }[] {
+// known: Listen, die diese Person wirklich hat. wish: im Text ausdrücklich genannte Liste
+export function splitByList<T extends { itemId: string }>(items: T[], target: string, assign: Assign, known: string[], booked = new Map<string, string>(), wish?: (item: T) => string | undefined): { listUuid: string; items: T[] }[] {
   const out = new Map<string, T[]>(), fixed = new Map(Object.entries(assign).map(([name, list]) => [nameKey(name), list]))
   for (const item of items) {
-    const key = nameKey(item.itemId), list = [booked.get(key), fixed.get(key)].find((id) => id && known.includes(id)) ?? target
+    const key = nameKey(item.itemId), list = [wish?.(item), booked.get(key), fixed.get(key)].find((id) => id && known.includes(id)) ?? target
     out.set(list, [...(out.get(list) ?? []), item])
   }
   return [...out].map(([listUuid, items]) => ({ listUuid, items }))

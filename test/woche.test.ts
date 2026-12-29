@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseImport } from '../src/core/import.ts'
 import { problemWith } from '../src/core/model.ts'
-import { knownRecipe, moveDishes, nextFree, planDish, recipeRecord, weekDays, type PlanContext, type Stored } from '../src/core/plan.ts'
+import { addDishes, knownRecipe, moveDishes, nextFree, planDish, recipeRecord, weekDays, type PlanContext, type Stored } from '../src/core/plan.ts'
 import { readDish } from '../src/core/dishes.ts'
 import type { PlanEntry } from '../src/core/types.ts'
 
@@ -53,5 +53,36 @@ describe('Tage', () => {
     expect(moveDishes(['a'], DAY, plan)).toEqual([{ type: 'plan', id: 'a', patch: { date: DAY } }, { type: 'plan', id: 'b', patch: { date: '2026-12-29' } }])
     expect(moveDishes(['a'], '2027-01-01', plan)).toHaveLength(1)
     expect(moveDishes(['a'], '2026-12-29', plan)).toEqual([])
+  })
+})
+
+describe('Eingefügtes übernehmen', () => {
+  const dal = { title: 'Dal', source: 'ai' as const, servings: 4, ingredients: [{ name: 'Linsen' }] }
+  const add = (dishes: Parameters<typeof addDishes>[0], to: 'week' | 'recipes', recipes: Partial<Stored>[] = [], plan: PlanEntry[] = []) => addDishes(dishes, to, plan, context(recipes))
+  it('Gänge zählen mit, was schon am Tag steht, auch aus derselben Einfügung', () => {
+    const got = add([{ title: 'Raclette', date: DAY }, { title: 'Feldsalat', date: DAY }, { title: 'Pizza', date: '2026-12-31' }], 'week', [], [{ id: 'x', date: '2026-12-31', title: 'Reste' }])
+    expect(got.map((r) => r.patch!.course)).toEqual(['main', 'starter', 'side'])
+  })
+  it('derselbe Link zweimal ergibt ein Rezept', () => {
+    const got = add([{ title: 'Lasagne', url: LINK, date: DAY }, { title: 'Lasagne', url: LINK, date: '2026-12-31' }], 'week')
+    expect(got.map((r) => r.type)).toEqual(['recipe', 'plan', 'plan'])
+    expect(got[2]!.patch!.recipeId).toBe(got[0]!.id)
+  })
+  it('in den Rezepten genügt ein Name, Bekanntes kommt nicht doppelt', () => {
+    expect(add([{ title: 'Quiche' }, { title: 'pizza' }, { title: '', url: LINK }], 'recipes', [{ id: 'p', title: 'Pizza', ingredients: [] }])).toEqual([
+      { type: 'recipe', id: 'n1', patch: { title: 'Quiche', source: 'own', ingredients: [], by: 'a' } },
+      { type: 'recipe', id: 'n2', patch: { title: 'Cookidoo-Rezept', source: 'cookidoo', url: LINK, ingredients: [], by: 'a' } },
+    ])
+  })
+  it('ein Rezept ohne Zutaten wird ergänzt, eins mit Zutaten nie überschrieben', () => {
+    const bare = add([{ title: 'Dal', recipe: dal }], 'recipes', [{ id: 'd', title: 'Dal', url: LINK, source: 'cookidoo', ingredients: [], servings: 2 }])
+    expect(bare).toEqual([{ type: 'recipe', id: 'd', patch: { ingredients: [{ name: 'Linsen' }], servings: 4 } }])
+    expect(add([{ title: 'Dal', recipe: dal, date: DAY }], 'week', [{ id: 'd', title: 'Dal', ingredients: [] }])).toMatchObject([{ type: 'recipe', id: 'd', patch: { ingredients: [{ name: 'Linsen' }] } }, { type: 'plan', patch: { recipeId: 'd' } }])
+    expect(add([{ title: 'Dal', recipe: dal }], 'recipes', [{ id: 'd', title: 'Dal', ingredients: [{ name: 'Speck' }] }])).toMatchObject([{ type: 'recipe', id: 'n1', patch: { title: 'Dal' } }])
+  })
+  it('der Server nimmt alles davon an', () => {
+    const week = parseImport('Samstag:\nVorspeise: Suppe\nRaclette\nSonntag: [Lasagne](' + LINK + ')', { today: DAY })
+    if (week.kind !== 'week') throw new Error(week.kind)
+    for (const to of ['week', 'recipes'] as const) expect(problemWith(add(week.days, to))).toBeUndefined()
   })
 })

@@ -34,8 +34,8 @@ export function Shopping({ go }: { go: Go }) {
       </div>
 
       <form className="flex items-center gap-1 pt-3" onSubmit={(e) => { e.preventDefault(); void add() }}>
-        <label className="relative min-w-0 flex-1"><Icon name="plus" size={20} className="absolute top-3.5 left-3.5 text-blue" /><input className="field !pl-11" placeholder="Was fehlt?" aria-label="Artikel hinzufügen" autoComplete="off" enterKeyHint="send" value={text} onChange={(e) => setText(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text').trim(); if (/\n|https?:/.test(t)) { e.preventDefault(); go.paste(t) } }} /></label>
-        {typed ? <button className="icon -mr-2.5 text-blue" aria-label={`${typed.name} hinzufügen`}><Icon name="paper-plane-tilt" fill /></button> : <IconButton name="clipboard-text" label="Ganze Liste einfügen" className="-mr-2.5 text-mute" onClick={() => go.paste()} />}
+        <label className="relative min-w-0 flex-1"><Icon name="plus" size={20} className="absolute top-3.5 left-3.5 text-blue" /><input className="field !pl-11" placeholder="Was fehlt?" aria-label="Artikel hinzufügen" autoComplete="off" enterKeyHint="send" value={text} onChange={(e) => setText(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text').trim(); if (/\n|https?:/.test(t)) { e.preventDefault(); go.paste(t, id) } }} /></label>
+        {typed ? <button className="icon -mr-2.5 text-blue" aria-label={`${typed.name} hinzufügen`}><Icon name="paper-plane-tilt" fill /></button> : <IconButton name="clipboard-text" label="Ganze Liste einfügen" className="-mr-2.5 text-mute" onClick={() => go.paste('', id)} />}
       </form>
       <FromWeek key={go.preview} preview={go.preview} />
 

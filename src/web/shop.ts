@@ -27,12 +27,12 @@ const listName = (id: string) => store.lists.find((l) => l.listUuid === id)?.nam
 // Verteilt auf die Listen, je Liste eine Übergabe. „Zurück“ nimmt alle zurück
 export function useSend() {
   const toast = useToast()
-  return useCallback(async (needs: Need[], removed: string[] = [], target = store.main): Promise<boolean> => {
+  return useCallback(async (needs: Need[], removed: string[] = [], target = store.main, wish?: (n: Need) => string | undefined): Promise<boolean> => {
     const done = needs.filter((n) => n.checked)
     if (!done.length) return false
     if (!store.lists.length) await store.loadLists()
     if (!store.lists.length) { toast({ text: store.trouble || 'In Bring! gibt es noch keine Liste.', tone: 'bad' }); return false }
-    const jobs = splitByList(done, target, store.settings.assign, store.lists.map((l) => l.listUuid), bookedLists(done, removed, store.sentRows))
+    const jobs = splitByList(done, target, store.settings.assign, store.lists.map((l) => l.listUuid), bookedLists(done, removed, store.sentRows), wish)
     const sent: { seq: number; text: string }[] = [], failed: string[] = []
     await Promise.all(jobs.map(async ({ listUuid, items }) => {
       const text = `${items.length === 1 ? items[0]!.name : items.length} auf ${listName(listUuid)}`

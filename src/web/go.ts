@@ -7,7 +7,7 @@ export interface Go {
   tab: (t: Tab, preview?: number) => void // preview: im Einkauf die Auswahl gleich aufklappen, für so viele Tage
   preview?: number | undefined
   dish: (of: { entry?: string; recipe?: string }) => void
-  paste: (text?: string) => void
+  paste: (text?: string, list?: string) => void // list: diese Liste ist gerade offen
   open: (sheet: 'season' | 'history' | 'settings' | 'lists' | undefined) => void
   place: (what: Placing | undefined) => void
   placing?: Placing | undefined
