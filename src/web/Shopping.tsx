@@ -10,7 +10,7 @@ import { needsForItems, needsForRange, specOf, useSend } from './shop.ts'
 import { today, useStore } from './store.ts'
 import type { SymbolName } from './symbols.ts'
 import { copy, Empty, Icon, IconButton, Sheet, useToast } from './alt.tsx'
-import { dayLabel } from './Week.tsx'
+import { dayLabel } from './dates.ts'
 
 const REASON: Partial<Record<Need['state'], [SymbolName, string]>> = { pantry: ['package', 'im Haus'], staple: ['prohibit', 'Grundzutat'], sent: ['check', 'schon gesendet'] }
 

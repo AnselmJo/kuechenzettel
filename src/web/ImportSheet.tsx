@@ -6,13 +6,14 @@ import { addDays, isCookidoo, parseImport, parseLine, toIngredient, type ImportR
 import type { ParsedItem, Recipe } from '../core/types.ts'
 import { formatAmount } from '../core/units.ts'
 import type { Go, Tab } from './alt.tsx'
+import { LinkOut } from './ui.tsx'
 import { EXAMPLES } from './demo.ts'
 import { Pic, Plate, tint } from './food.tsx'
 import { needsForItems, useSend } from './shop.ts'
 import { newId, today, useStore } from './store.ts'
 import type { SymbolName } from './symbols.ts'
 import { copy, Icon, IconButton, Sheet, useToast } from './alt.tsx'
-import { CookidooLink, dayLabel } from './Week.tsx'
+import { dayLabel } from './dates.ts'
 
 const KIND: Record<ImportResult['kind'], [SymbolName, string]> = { empty: ['clipboard-text', ''], links: ['link', 'Rezept-Link'], list: ['basket', 'Einkaufsliste'], dishes: ['lightbulb', 'Gerichte'], recipes: ['cooking-pot', 'Rezept'], week: ['calendar-blank', 'Wochenplan'] }
 
@@ -83,8 +84,8 @@ export function ImportSheet({ initial = '', from, onClose, go }: { initial?: str
         </div>) })}</div></div>)}
       {result.kind === 'recipes' && result.recipes.map((r) => <div key={r.title} className="mt-3 rounded-[22px] p-4" style={{ background: tint(r.title) }}><div className="flex items-center gap-3"><Plate title={r.title} recipe={r} size={84} /><span><b className="block text-lg leading-tight">{r.title}</b><span className="mt-1 flex gap-3 opacity-75">{r.minutes && <span className="flex items-center gap-1"><Icon name="timer" size={18} />{r.minutes}</span>}{r.servings && <span className="flex items-center gap-1"><Icon name="users" size={18} />{r.servings}</span>}</span></span></div><div className="mt-3 flex flex-wrap gap-x-3 gap-y-2">{r.ingredients.map((i, k) => <span key={k} className="flex items-center gap-1 text-sm"><Pic name={i.name} size={24} />{i.amount ? formatAmount(i.amount) : i.name}</span>)}</div></div>)}
       {result.kind === 'week' && <><div className="mt-2 flex items-center justify-center gap-1"><IconButton name="caret-left" label="Eine Woche früher" onClick={() => setWeeks(weeks - 1)} /><b className="min-w-36 text-center">ab {dayLabel(addDays(result.days[0]!.date, weeks * 7))}</b><IconButton name="caret-right" label="Eine Woche später" onClick={() => setWeeks(weeks + 1)} /></div>
-        {result.days.map((d, k) => { const known = store.recipes.find((r) => (d.url && r.url === d.url) || r.title.toLowerCase() === d.title.toLowerCase()); return <div key={k} className="flex min-h-15 items-center gap-3 border-t border-line"><b className="w-7 text-mute">{d.date === result.days[k - 1]?.date ? '' : dayLabel(d.date).slice(0, 2)}</b><Plate title={d.title} recipe={known ?? d.recipe} size={44} /><span className="flex-1 leading-tight font-semibold">{d.title}</span>{d.url && isCookidoo(d.url) && <CookidooLink url={d.url} />}</div> })}</>}
-      {result.kind === 'dishes' && result.dishes.map((d, k) => <div key={k} className="flex min-h-13 items-center gap-3 border-t border-line font-semibold"><span className="flex-1">{d.title || d.url}</span>{d.url && isCookidoo(d.url) && <CookidooLink url={d.url} />}</div>)}
+        {result.days.map((d, k) => { const known = store.recipes.find((r) => (d.url && r.url === d.url) || r.title.toLowerCase() === d.title.toLowerCase()); return <div key={k} className="flex min-h-15 items-center gap-3 border-t border-line"><b className="w-7 text-mute">{d.date === result.days[k - 1]?.date ? '' : dayLabel(d.date).slice(0, 2)}</b><Plate title={d.title} recipe={known ?? d.recipe} size={44} /><span className="flex-1 leading-tight font-semibold">{d.title}</span>{d.url && isCookidoo(d.url) && <LinkOut url={d.url} title={d.title} />}</div> })}</>}
+      {result.kind === 'dishes' && result.dishes.map((d, k) => <div key={k} className="flex min-h-13 items-center gap-3 border-t border-line font-semibold"><span className="flex-1">{d.title || d.url}</span>{d.url && isCookidoo(d.url) && <LinkOut url={d.url} title={d.title} />}</div>)}
       {result.kind === 'links' && result.links.map((l) => { const known = store.recipes.find((r) => r.url === l); return <div key={l} className="mt-3 flex items-center gap-3 rounded-[22px] bg-soft p-3"><Plate title={known?.title ?? result.title ?? 'Rezept'} recipe={known} size={64} /><span className="min-w-0 flex-1"><b className="block">{known?.title ?? result.title ?? 'Neues Rezept'}</b><span className="block truncate text-sm text-mute">{l.replace(/^https?:\/\//, '')}</span></span></div> })}
       {fix && <Sheet label="Korrigieren" title={fix.item.check ?? 'Ändern'} onClose={() => setFixing(undefined)}><form onSubmit={(e) => { e.preventDefault(); const v = String(new FormData(e.currentTarget).get('zeile') ?? ''); setFixes((f) => ({ ...f, [fix.key]: v })); setFixing(undefined) }}><input id="zeile" name="zeile" className="field" defaultValue={fixes[fix.key] ?? fix.item.raw} aria-label="Zeile" autoComplete="off" enterKeyHint="done" /><button className="btn btn-blue mt-3 w-full"><Icon name="check" />Fertig</button></form></Sheet>}
     </Sheet>

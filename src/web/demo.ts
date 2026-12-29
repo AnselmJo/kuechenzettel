@@ -1,6 +1,7 @@
 // Beispieldaten und eine nachgestellte Bring!-Liste für den klickbaren Entwurf.
 import { bookSent } from '../core/demand.ts'
 import { addDays, parseRecipe, toIngredient } from '../core/import.ts'
+import { problemWith } from '../core/model.ts'
 import { reconcile } from '../core/reconcile.ts'
 import { stateOf } from '../core/stock.ts'
 import type { BringChange, BringItem, Recipe } from '../core/types.ts'
@@ -14,7 +15,7 @@ const R = (id: string, source: Recipe['source'], text: string, more: Partial<Rec
 }
 const cookidoo = (n: string) => ({ url: `https://cookidoo.de/recipes/recipe/de-DE/${n}` })
 
-const recipes = [
+const recipes: [string, Recipe][] = [
   R('lasagne', 'cookidoo', 'Linsen-Lasagne\nPortionen: 6\nZeit: 105 Min\nSchwierigkeit: mittel\nKategorien: Kinder\nZutaten:\nParmesan in Stücken | 130 g\nMöhren in Stücken (2 cm) | 200 g\nKnoblauchzehe | 1\nZwiebel (ca. 60 g), halbiert | 1\nOlivenöl | 50 g\nRote Linsen | 250 g\nstückige Tomaten (400 g) | 1 Dose\nSalz | 2 TL\nTomatenmark | 100 g\nMilch | 650 g\nButter | 50 g\nMehl | 60 g\nLasagneplatten | 250 g', { ...cookidoo('r403192'), rating: 5, lastCooked: '2026-12-06', favorite: true }),
   R('dal', 'ai', 'Linsen-Dal mit Spinat\nPortionen: 4\nZeit: 30 Min\nSchwierigkeit: einfach\nKategorien: vegan, schnell, günstig\nZutaten:\nRote Linsen | 250 g\nKokosmilch | 1 Dose\nZwiebeln | 2\nKnoblauchzehen | 2\nIngwer | 20 g\nSpinat | 200 g\nCurrypulver | 2 TL\nReis | 300 g\nZubereitung:\n1. Zwiebeln, Knoblauch und Ingwer anbraten.\n2. Linsen, Kokosmilch und 400 ml Wasser zugeben, 15 Minuten köcheln.\n3. Spinat unterheben und mit Reis servieren.', { rating: 4 }),
   R('ofen', 'web', 'Ofengemüse mit Feta\nPortionen: 4\nZeit: 45 Min\nSchwierigkeit: einfach\nKategorien: vegetarisch, günstig\nZutaten:\nKartoffeln, festkochend | 600 g\nKürbis | 1\nrote Zwiebeln | 2\nFeta | 200 g\nOlivenöl | 4 EL\nRosmarin | 2 Zweige\nZubereitung:\n1. Gemüse schneiden und mit Öl mischen.\n2. 35 Minuten bei 200 Grad backen, Feta zum Schluss darüber.', { url: 'https://example.org/ofengemuese' }),
@@ -25,6 +26,8 @@ const recipes = [
   R('kuchen', 'own', 'Apfelkuchen\nPortionen: 8\nZeit: 70 Min\nSchwierigkeit: mittel\nKategorien: vegetarisch\nZutaten:\nÄpfel | 4\nMehl | 250 g\nButter | 150 g\nZucker | 120 g\nEier | 3\nZimt | 1 TL', { course: 'dessert', favorite: true }),
   R('feldsalat', 'ai', 'Feldsalat mit Walnüssen\nPortionen: 4\nZeit: 10 Min\nSchwierigkeit: einfach\nKategorien: vegan, schnell\nZutaten:\nFeldsalat | 150 g\nWalnüsse | 50 g\nÄpfel | 1\nEssig | 2 EL\nOlivenöl | 3 EL', { course: 'side' }),
   R('wirsing', 'cookidoo', 'Wirsing-Pasta\nPortionen: 4\nZeit: 30 Min\nSchwierigkeit: einfach\nKategorien: schnell\nZutaten:\nWirsing | 400 g\nNudeln | 400 g\nRäuchertofu | 120 g\nSahne | 200 g\nMuskat', cookidoo('r100003')),
+  ['kuerbiscurry', { title: 'Kürbis-Curry', source: 'cookidoo', ingredients: [], ...cookidoo('r100004') }], // nur ein Link
+  ['quiche', { title: 'Quiche', source: 'own', ingredients: [] }], // nur ein Name
   R('lachs', 'web', 'Rosenkohl-Gratin\nPortionen: 2\nZeit: 30 Min\nSchwierigkeit: einfach\nKategorien: schnell\nZutaten:\nGouda | 150 g\nRosenkohl | 400 g\nZitrone | 1\nKartoffeln | 400 g', { url: 'https://example.org/lachs' }),
 ]
 
@@ -44,6 +47,7 @@ export function fillDemo(store: Store): Backend {
   plan('p8', 5, 'Essen bei Freunden')
   plan('p9', 6, 'Grünkohl-Eintopf', { recipeId: 'gruenkohl', servings: 4, cook: 'a' })
   plan('i1', null, 'Wirsing-Pasta', { recipeId: 'wirsing', servings: 4 })
+  plan('i3', null, 'Kürbis-Curry', { recipeId: 'kuerbiscurry' })
   plan('i2', null, 'Pfannkuchen', { recipeId: 'pfann', servings: 4 })
   const stock: [string, number, string, object?][] = [
     ['Reis', 750, 'g', { minimum: makeAmount(500, 'g') }], ['Parmesan', 80, 'g', { expires: day(3) }], ['Milch', 500, 'ml', { minimum: makeAmount(2, 'l') }], ['Butter', 250, 'g'], ['Eier', 6, '', { minimum: makeAmount(6) }],
@@ -78,7 +82,8 @@ export function fillDemo(store: Store): Backend {
 
   return {
     me: { id: 'a', name: 'Alex' },
-    push() { /* im Entwurf gibt es keinen Server */ },
+    // Im Entwurf gibt es keinen Server. Was er ablehnen würde, soll trotzdem sofort auffallen
+    push(change) { const wrong = problemWith(JSON.parse(JSON.stringify(change.records))); if (wrong && change.records[0]?.type !== 'sent') console.error(`Der Server würde ablehnen: ${wrong}`, change) },
     async lists() { return [{ listUuid: 'liste-1', name: 'Zuhause' }, { listUuid: 'liste-2', name: 'Drogerie' }] },
     async readList(id) { return bring.get(id) ?? [] },
     async clearList(id) { const old = bring.get(id) ?? []; bring.set(id, []); store.changed(); return async () => { bring.set(id, old); store.changed() } },

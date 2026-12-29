@@ -7,13 +7,14 @@ import { seasonal } from '../core/season.ts'
 import type { Recipe } from '../core/types.ts'
 import { formatAmount, scaleAmount } from '../core/units.ts'
 import { Bar, type Go } from './alt.tsx'
+import { LinkOut } from './ui.tsx'
 import { Pic, Plate, tint } from './food.tsx'
 import { SeasonStrip, thisMonth } from './Season.tsx'
 import { needsForItems, useSend } from './shop.ts'
 import { newId, today, useStore } from './store.ts'
 import type { SymbolName } from './symbols.ts'
 import { copy, Empty, Icon, IconButton, Sheet, Stepper, useToast } from './alt.tsx'
-import { CookidooLink, dayLabel } from './Week.tsx'
+import { dayLabel } from './dates.ts'
 
 type Stored = Recipe & { id: string }
 const FILTER: Record<string, SymbolName> = { Favoriten: 'heart', Saison: 'leaf', schnell: 'lightning', vegetarisch: 'carrot', vegan: 'plant', Kinder: 'baby', günstig: 'piggy-bank' }
@@ -30,7 +31,7 @@ export function RecipeCard({ recipe: r, onClick }: { recipe: Stored; onClick: ()
         <span className="mt-0.5 flex items-center gap-2 px-1 text-[13px] text-mute">{r.minutes && <span className="flex items-center gap-1"><Icon name="timer" size={15} />{r.minutes}</span>}{season && <Icon name="leaf" size={15} fill className="text-good" />}</span>
       </button>
       <button className="icon absolute top-0 right-0" aria-label="Favorit" aria-pressed={Boolean(r.favorite)} onClick={() => store.do(r.favorite ? 'Favorit entfernt' : 'Favorit', [{ type: 'recipe', id: r.id, patch: { favorite: !r.favorite } }])}><Icon name="heart" size={22} fill={Boolean(r.favorite)} className={r.favorite ? 'text-blue' : 'opacity-40'} /></button>
-      {isCookidoo(r.url) && <CookidooLink url={r.url!} className="absolute top-24 right-0.5" />}
+      {isCookidoo(r.url) && <LinkOut url={r.url!} title={r.title} />}
     </div>
   )
 }
@@ -63,7 +64,7 @@ export function RecipeSheet({ id, go, onClose }: { id: string; go: Go; onClose: 
   return (
     <Sheet label={r.title} bare onClose={onClose} actions={<><IconButton name="heart" label="Favorit" soft fill={Boolean(r.favorite)} pressed={Boolean(r.favorite)} className={r.favorite ? 'text-blue' : ''} onClick={() => set('Favorit', { favorite: !r.favorite })} /><IconButton name="dots-three" label="Mehr" soft pressed={open === 'more'} onClick={() => flip('more')} /></>}
       footer={<div className="flex gap-2"><button className="btn btn-blue flex-1" onClick={() => flip('plan')}><Icon name="calendar-plus" fill />Planen</button><button className="btn btn-go flex-1" onClick={shop}><Icon name="basket" fill />Bring!</button></div>}>
-      <div className="relative grid place-items-center pt-16 pb-7" style={{ background: tint(r.title) }}><Plate title={r.title} recipe={r} size={196} />{isCookidoo(r.url) && <CookidooLink url={r.url!} className="absolute right-4 bottom-3" />}</div>
+      <div className="relative grid place-items-center pt-16 pb-7" style={{ background: tint(r.title) }}><Plate title={r.title} recipe={r} size={196} />{isCookidoo(r.url) && <LinkOut url={r.url!} title={r.title} />}</div>
       <div className="px-5 pt-4">
         {open === 'more' && <div className="mb-4 flex justify-around rounded-full bg-soft py-1">
           <IconButton name="copy" label="Duplizieren" onClick={() => { store.do(`${r.title} dupliziert`, [{ type: 'recipe', id: newId(), patch: { ...r, id: null, title: `${r.title} (Kopie)`, source: 'own', url: null } }]); toast({ icon: 'copy', text: 'Kopie angelegt' }); setOpen(undefined) }} />

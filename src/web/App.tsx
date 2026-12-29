@@ -21,16 +21,17 @@ const sharedText = () => {
 
 export function App() {
   const store = useStore(), areas = shown(store.settings), { theme } = store.settings
-  const [tab, setTab] = useState<Tab>(() => (shared.settings.start === 'einkauf' ? 'shopping' : 'week')), [dish, setDish] = useState<{ entry?: string; recipe?: string }>(), [pasting, setPasting] = useState<string | undefined>(sharedText), [open, setOpen] = useState<Parameters<Go['open']>[0]>(), [placing, setPlacing] = useState<Placing>()
+  const [tab, setTab] = useState<Tab>(() => (shared.settings.start === 'einkauf' ? 'shopping' : 'week')), [dish, setDish] = useState<{ entry?: string; recipe?: string }>(), [pasting, setPasting] = useState<string | undefined>(sharedText), [open, setOpen] = useState<Parameters<Go['open']>[0]>(), [placing, setPlacing] = useState<Placing>(), [typing, setTyping] = useState<string>()
   useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
   const page = areas.find((a) => a.id === tab) ?? areas[0]!, Page = page.page
   const go: Go = {
-    tab: (t) => { setTab(t); setOpen(undefined); setPlacing(undefined); scrollTo(0, 0) }, dish: setDish, paste: (text = '') => setPasting(text), open: setOpen, placing, type: () => {},
-    place: (what) => { setPlacing(what); setDish(undefined); if (what) { setTab('week'); setOpen(undefined); scrollTo(0, 0) } },
+    tab: (t) => { setTab(t); setOpen(undefined); setPlacing(undefined); setTyping(undefined); scrollTo(0, 0) }, dish: setDish, paste: (text = '') => setPasting(text), open: setOpen, placing, typing, type: setTyping,
+    place: (what) => { setPlacing(what); setTyping(undefined); setDish(undefined); if (what) { setTab('week'); setOpen(undefined); scrollTo(0, 0) } },
   }
   const button = ({ id, name, icon }: (typeof areas)[number]) => (
     <button key={id} className={`grid h-15 content-center justify-items-center gap-0.5 text-xs font-semibold ${page.id === id ? 'text-blue' : 'text-mute'}`} aria-current={page.id === id ? 'page' : undefined} onClick={() => go.tab(id)}><Icon name={icon} size={26} fill={page.id === id} />{name}</button>
   )
+  const dishRecipe = dish?.recipe ?? store.plan.find((e) => e.id === dish?.entry)?.recipeId
   const half = Math.ceil(Math.min(areas.length, 4) / 2)
   return (
     <ToastHost><AltHost>
@@ -48,7 +49,7 @@ export function App() {
       {open === 'settings' && <Household go={oldGo(go)} onClose={() => setOpen(undefined)} />}
       {open === 'history' && <History onClose={() => setOpen(undefined)} />}
       {open === 'season' && <SeasonSheet go={oldGo(go)} onClose={() => setOpen(undefined)} />}
-      {dish?.recipe && <RecipeSheet key={dish.recipe} id={dish.recipe} go={oldGo(go)} onClose={() => setDish(undefined)} />}
+      {dishRecipe && <RecipeSheet key={dishRecipe} id={dishRecipe} go={oldGo(go)} onClose={() => setDish(undefined)} />}
       {pasting !== undefined && <ImportSheet initial={pasting} from={page.id} onClose={() => setPasting(undefined)} go={oldGo(go)} />}
     </AltHost></ToastHost>
   )
