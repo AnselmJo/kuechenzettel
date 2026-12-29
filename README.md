@@ -36,6 +36,8 @@ npm run server           # Fenster 2: Worker auf Port 8787
 npm run dev              # Fenster 3: Oberfläche
 ```
 
+Nur ansehen, auch am Handy im selben WLAN: `npm run dev -- --host` und die Adresse hinter „Network“ am Handy öffnen.
+
 Zum Entwickeln Chrome benutzen, Safari nimmt auf localhost keine abgesicherten Cookies an.
 
 Tests: `npm test`, `npm run test:server`, `npm run tempo`.

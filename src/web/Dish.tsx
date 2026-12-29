@@ -63,7 +63,7 @@ export function Dish({ of, go, onClose }: { of: { entry?: string; recipe?: strin
     {item(e ? 'Entfernen' : 'Rezept löschen', remove, true)}
   </div>
   const more = <IconButton name="dots-three" label="Mehr" pressed={open === 'menu'} className="-mr-2.5" onClick={() => flip('menu')} />
-  const cook = e?.date && store.members.length > 1 && <span className="flex items-center text-[15px] text-mute" role="group" aria-label="Wer kocht?">Kocht:<span className="flex">{store.members.map((m) => <button key={m.id} className="grid h-11 w-9 place-items-center" aria-label={`${m.name} kocht`} aria-pressed={e.cook === m.id} onClick={() => setEntry('Koch gewählt', { cook: e.cook === m.id ? null : m.id })}><span className={`rounded-full p-0.5 ${e.cook === m.id ? 'bg-plate' : 'opacity-45'}`}><Avatar who={m} size={26} /></span></button>)}</span></span>
+  const cook = e?.date && store.members.length > 1 && <span className="flex items-center text-sm text-mute" role="group" aria-label="Wer kocht?">Kocht:<span className="-mr-1.5 -ml-1 flex -space-x-1.5">{store.members.map((m) => <button key={m.id} className="grid size-11 place-items-center" aria-label={`${m.name} kocht`} aria-pressed={e.cook === m.id} onClick={() => setEntry('Koch gewählt', { cook: e.cook === m.id ? null : m.id })}><span className={`rounded-full p-0.5 ${e.cook === m.id ? 'bg-plate' : 'opacity-45'}`}><Avatar who={m} size={26} /></span></button>)}</span></span>
   const wide = store.members.length > 2 // Ab drei Personen passt „Kocht“ nicht mehr in dieselbe Zeile
   const footer = <>{menu}{wide && cook}{e?.date ? (
     <div className="flex items-center justify-between gap-x-1">
@@ -104,7 +104,7 @@ export function Dish({ of, go, onClose }: { of: { entry?: string; recipe?: strin
       {!bare && <div className="mt-5 border-t border-line pt-1">
         {e && r?.notes && <p className="m-0 pt-3 whitespace-pre-wrap">{r.notes}</p>}
         <Note key={e?.id ?? r!.id} value={(e ? e.note : r!.notes) ?? ''} label={e ? 'Notiz für diesen Tag' : 'Notiz'} onSave={(text) => (e ? setEntry('Notiz geändert', { note: text || null }) : setRecipe('Notiz geändert', { notes: text || null }))} />
-        {r && <><div className="flex items-center justify-between border-t border-line"><span>Bewertung</span><span className="-mr-2 flex" role="group" aria-label="Bewertung">{[1, 2, 3, 4, 5].map((n) => <button key={n} className={`grid h-11 w-9 place-items-center ${n <= (r.rating ?? 0) ? 'text-blue' : 'text-line'}`} aria-label={`${n} von 5`} aria-pressed={n === r.rating} onClick={() => setRecipe('Bewertung geändert', { rating: n === r.rating ? null : n })}><Icon name="star" size={22} fill /></button>)}</span></div>
+        {r && <><div className="flex items-center justify-between border-t border-line"><span>Bewertung</span><span className="-mr-2.5 flex" role="group" aria-label="Bewertung">{[1, 2, 3, 4, 5].map((n) => <button key={n} className={`grid size-11 place-items-center ${n <= (r.rating ?? 0) ? 'text-blue' : 'text-line'}`} aria-label={`${n} von 5`} aria-pressed={n === r.rating} onClick={() => setRecipe('Bewertung geändert', { rating: n === r.rating ? null : n })}><Icon name="star" size={22} fill /></button>)}</span></div>
           <p className="m-0 border-t border-line pt-3 text-sm text-mute">{[SOURCE[r.source], r.lastCooked && `zuletzt gekocht am ${shortDate(r.lastCooked)}`].filter(Boolean).join(' · ')}</p></>}
       </div>}
     </Sheet>
