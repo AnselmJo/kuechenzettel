@@ -2,9 +2,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { startFakeBring, type FakeBring } from '../scripts/bring-attrappe.ts'
 import { Bring, BringError, missingAfterSend, type BringSession } from '../src/bring/client.ts'
 import { deeplink, importPage, officialLine } from '../src/bring/official.ts'
-import { buildDemand } from '../src/core/demand.ts'
-import { parseImport } from '../src/core/import.ts'
-import { reconcile } from '../src/core/reconcile.ts'
+import { buildDemand, type Need } from '../src/core/demand.ts'
+import { parseImport, parseList } from '../src/core/import.ts'
+import { reconcile, type Written } from '../src/core/reconcile.ts'
 import type { BringChange } from '../src/core/types.ts'
 import { catalog } from './helpers.ts'
 
@@ -125,6 +125,40 @@ describe('von der KI-Antwort bis zur Liste und zurück', () => {
     await bring.send(LIST, [{ ...add('Zahnpasta'), operation: 'REMOVE' }])
     expect([fake.lists.get(LIST)!.purchase.length, fake.lists.get('liste-2')!.purchase.length]).toEqual([0, 1])
   })
+})
+
+// Beides im Vorabtest vom 29.12.2026 am echten Konto beobachtet
+describe('Eigenheiten von Bring!', () => {
+  const need = (dish: string, line: string) => buildDemand({ sources: [{ id: dish, dish, ingredients: parseList(line)[0]!.items }], catalog })
+  const run = async (needs: Need[], written: Written[] = []) => { const plan = reconcile({ needs, purchase: (await bring.read(LIST)).purchase, written }); await bring.send(LIST, plan.changes); return plan }
+  const specs = async () => (await bring.read(LIST)).purchase.map((i) => i.specification)
+
+  it('zwei Kacheln mit demselben Artikel: die eigene wächst, die fremde bleibt', async () => {
+    const first = await run(need('Dal', 'Milch | 1 l'))
+    fake.lists.get(LIST)!.purchase.unshift({ uuid: 'fremd', itemId: 'Milch', specification: 'für Oma' })
+    const second = await run(need('Pudding', 'Milch | 500 ml'), first.written)
+    expect(await specs()).toEqual(['für Oma', '1½ l · Dal, Pudding'])
+    expect([second.added, second.updated]).toEqual([0, 1])
+  })
+  it('zu langer eigener Untertitel wird so gekürzt, dass die Kachel erkannt bleibt', async () => {
+    const long = need('Dal', `Milch | 1 l, ${'laktosefrei und regional '.repeat(12)}`)
+    const { written } = await run(long)
+    expect((await specs())[0]).toBe(written[0]!.spec)
+    await run(need('Pudding', 'Milch | 500 ml'), written)
+    expect(await specs()).toHaveLength(1)
+    expect((await specs())[0]).toMatch(/^1½ l/)
+  })
+  it('langer fremder Text: unsere Menge bekommt eine eigene Kachel, statt abgeschnitten zu werden', async () => {
+    const theirs = 'x'.repeat(188)
+    fake.lists.get(LIST)!.purchase = [{ uuid: 'fremd', itemId: 'Milch', specification: theirs }]
+    const { written, undo } = await run(need('Dal', 'Milch | 1 l'))
+    expect(await specs()).toEqual([theirs, '1 l · Dal'])
+    await run(need('Pudding', 'Milch | 1 l'), written)
+    expect(await specs()).toEqual([theirs, '2 l · Dal, Pudding'])
+    await bring.send(LIST, undo)
+    expect(await specs()).toEqual([theirs])
+  })
+  it('Fertiggerichte und Sammelbegriffe treffen ihr Symbol', () => expect(['Obst & Gemüse', 'Thai Essen', 'Sämereien'].map((n) => catalog.find(n).itemId)).toEqual(['Früchte & Gemüse', 'Thai To Go', 'Samen']))
 })
 
 describe('Personen und Aktivitäten aus Bring!', () => {

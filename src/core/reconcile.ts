@@ -4,7 +4,7 @@ import type { Amount, BringChange, BringItem } from './types.ts'
 import type { Need } from './demand.ts'
 import { nameKey } from './names.ts'
 import { sumAmounts } from './units.ts'
-import { buildSpec, SPEC_LIMIT } from './spec.ts'
+import { buildSpec, SPEC_LIMIT, SPEC_MAX } from './spec.ts'
 
 // Was wir zuletzt auf diese Liste geschrieben haben und dort noch offen ist
 export interface Written {
@@ -53,8 +53,9 @@ function wanted(need: Need): Parts {
 
 export function reconcile({ needs, purchase, written = [], showDishes = true, limit = SPEC_LIMIT, newId = () => crypto.randomUUID() }: ReconcileInput): ReconcileResult {
   const out: ReconcileResult = { changes: [], undo: [], written: [], added: 0, updated: 0, removed: 0, untouched: 0 }
-  const onList = new Map<string, BringItem>()
-  for (const item of purchase) if (!onList.has(nameKey(item.itemId))) onList.set(nameKey(item.itemId), item)
+  // Bring! erlaubt mehrere Kacheln mit demselben Artikel. Steht unsere dabei, zählt die, sonst die erste
+  const noted = new Map(written.map((w) => [nameKey(w.itemId), w.spec])), onList = new Map<string, BringItem>()
+  for (const item of purchase) { const key = nameKey(item.itemId); if (!onList.has(key) || (item.specification === noted.get(key) && onList.get(key)!.specification !== item.specification)) onList.set(key, item) }
   // Vermerke für Artikel, die abgehakt oder gelöscht wurden, sind erledigt
   const book = new Map(written.filter((w) => onList.get(nameKey(w.itemId))?.specification === w.spec).map((w) => [nameKey(w.itemId), w]))
 
@@ -65,17 +66,17 @@ export function reconcile({ needs, purchase, written = [], showDishes = true, li
     const add = wanted(need)
     const dishes = showDishes ? need.dishes : []
 
-    if (!existing) {
+    const create = () => {
       const parts = mergeParts(add, [])
-      if (add.some((p) => p.amounts.length) && !parts.some((p) => p.amounts.length)) continue // nur weniger, aber schon gekauft
+      if (add.some((p) => p.amounts.length) && !parts.some((p) => p.amounts.length)) return // nur weniger, aber schon gekauft
       const spec = specOf(parts, need.notes, dishes, limit)
       const uuid = newId()
       out.changes.push({ itemId: need.itemId, spec, uuid, operation: 'TO_PURCHASE' })
       out.undo.push({ itemId: need.itemId, spec, uuid, operation: 'REMOVE' })
       book.set(key, { itemId: need.itemId, spec, parts, notes: need.notes, dishes })
       out.added++
-      continue
     }
+    if (!existing) { create(); continue }
 
     const back: BringChange = { itemId: existing.itemId, spec: existing.specification, ...(existing.uuid && { uuid: existing.uuid }), operation: 'TO_PURCHASE' }
     if (mine) {
@@ -105,6 +106,7 @@ export function reconcile({ needs, purchase, written = [], showDishes = true, li
     const theirs = existing.specification.trim()
     const spec = !theirs ? specOf(mergeParts(add, []), need.notes, dishes, limit) : !ours || theirs.includes(ours) ? theirs : `${theirs} + ${ours}`
     if (spec === theirs) { out.untouched++; continue }
+    if (spec.length > SPEC_MAX) { create(); continue } // passt nicht mehr dahinter: eigene Kachel, damit keine Menge verloren geht
     out.changes.push({ ...back, spec })
     out.undo.push(back)
     out.updated++

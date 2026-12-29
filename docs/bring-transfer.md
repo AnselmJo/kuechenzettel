@@ -21,7 +21,8 @@ Schritt 1 bis 5 laufen ständig im Hintergrund. Deshalb steht die Zahl schon auf
 - Untertitel: Menge, Zusatz, ganz hinten das Gericht: `400 ml · Lasagne, Curry`. Wird es länger als 60 Zeichen, fallen erst die Gerichte weg.
 - Verschiedene Sorten stehen auf einer Kachel: `2 + 1 rot`.
 - Nicht addierbares bleibt getrennt: `200 g + 1 Dose`. Es wird nichts geschätzt.
-- Text anderer bleibt stehen und wird ergänzt: `zum Schlagen + 400 ml`.
+- Text anderer bleibt stehen und wird ergänzt: `zum Schlagen + 400 ml`. Würde das länger als 191 Zeichen, bekommt unsere Menge eine eigene Kachel.
+- Steht ein Artikel mehrfach da, wird nur unsere Kachel geändert.
 - Kommt ein Gericht dazu, wird die eigene Kachel erhöht. Ist sie schon gekauft, kommt nur die Differenz.
 - Fällt ein Gericht weg, wird die eigene Kachel kleiner oder verschwindet. Schon Gekauftes bleibt unberührt.
 - Eingetippte oder eingefügte Listen werden nie wegen Vorrat oder Grundzutat gefiltert.
@@ -32,13 +33,16 @@ Schritt 1 bis 5 laufen ständig im Hintergrund. Deshalb steht die Zahl schon auf
 - **Das Antwortformat hängt von der gemeldeten App ab** (Kopfzeile `X-BRING-CLIENT`). Mit `android` stehen die Artikel unter `items` mit `itemId` und `uuid`, mit `webApp` flach mit `name` und ohne Kennung. Wir melden `android` wie bring-api und lesen zur Sicherheit beide. Kommt etwas Drittes, bricht die App laut ab, statt doppelt zu senden.
 - Artikel heißen intern schweizerisch: Sahne ist `Rahm`. Nur der interne Name bringt das Symbol. Die Liste lädt der Server täglich, ein Grundstock liegt bei.
 - Zugang gilt sieben Tage und wird still verlängert. In derselben Sekunde verlängert, kann der neue Schlüssel dem alten gleichen, das ist kein Fehler.
+- Eine neue Kennung ergibt eine neue Kachel, auch wenn der Artikel schon dasteht. Die eigene Kennung bleibt erhalten.
+- Ein Untertitel fasst 191 Zeichen, mehr fällt ohne Meldung weg (`SPEC_MAX` in spec.ts).
 - Ohne `itemId` antwortet Bring! mit 400, auch beim Löschen.
 - Bring! antwortet auf Schreiben ohne Einzelbestätigung. Wir verbuchen bei Erfolgsmeldung. Meldet der Vorabtest fehlende Artikel, zusätzlich nachlesen (`missingAfterSend`).
 
 ## Bestätigt mit echtem Konto (29.12.2026)
 
 Anmelden 0,5 s, Listen lesen 0,12 s, Mitglieder, Profilbild, Artikelkatalog (366 Artikel), Cookidoo direkt und über Brings Leser mit je 22 Zutaten.
-Geschrieben wurde auch, nur nicht wiedererkannt (Format, siehe oben). Mit dem alten Fehler liefert die angepasste Attrappe genau das Protokoll des echten Laufs.
+Eigene Einträge erkennen, ändern, abhaken und entfernen, Sonderzeichen, letzte Änderungen der Liste lesen.
+Senden: 10 Artikel 0,2 s, 50 Artikel 0,7 s, 100 Artikel 1,4 s, 200 Artikel 2,7 s in zwei Anfragen.
 
 ## Gemessen
 
@@ -52,7 +56,7 @@ Gegen die Attrappe auf einem Entwicklungsrechner.
 | 100 Artikel einzeln, 80 ms je Anfrage | 8,2 s |
 | Änderung bis zum zweiten Handy, ohne Netzlaufzeit | 6 ms |
 
-Die Dauer hängt also fast nur an Bring! und kaum an der Zahl der Artikel.
+Gegen die Attrappe hängt die Dauer fast nur an der Antwortzeit. Das echte Bring! braucht dagegen je Artikel rund 14 ms, siehe oben. Eine Woche mit 20 Artikeln bleibt unter einer Sekunde.
 
 ## Ziele für echte Handys
 
@@ -60,6 +64,6 @@ Die Dauer hängt also fast nur an Bring! und kaum an der Zahl der Artikel.
 - Tipp bis Meldung im Mobilfunk: meist unter 1 s, nie ohne Anzeige
 - Start der App bis zur Woche: unter 1 s, aus dem Speicher
 
-## Offen bis zum zweiten Vorabtest
+## Noch offen
 
-Eigene Einträge erkennen, ändern und entfernen, Verhalten bei doppelten Artikeln, längster Untertitel, größte Menge je Anfrage. Später: Zugriff von Cloudflare aus.
+Zugriff von Cloudflare aus (Aufgabe 2.2).

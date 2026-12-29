@@ -22,6 +22,8 @@ const USERS: Record<string, { uuid: string; publicUuid: string; name: string }> 
   'zwei@example.org': { uuid: 'user-2', publicUuid: 'pub-2', name: 'Kim' },
 }
 
+const STORED = 191 // so viele Zeichen eines Untertitels behält Bring!, der Rest fällt still weg (Vorabtest 29.12.2026)
+
 export async function startFakeBring(port = 0): Promise<FakeBring> {
   const tokens = new Map<string, string>() // Zugangstoken -> Nutzer
   const refresh = new Map<string, string>()
@@ -91,8 +93,10 @@ export async function startFakeBring(port = 0): Promise<FakeBring> {
         const old = list.purchase.find(same)
         list.recently = list.recently.filter((i) => !same(i) && !(c.operation === 'TO_PURCHASE' && i.itemId === c.itemId))
         if (c.operation === 'TO_PURCHASE') {
-          if (old) old.specification = c.spec
-          else list.purchase.push({ uuid: c.uuid ?? randomUUID(), itemId: c.itemId, specification: c.spec })
+          // Neue Kennung heißt neue Kachel, auch wenn der Artikel schon dasteht
+          const specification = c.spec.slice(0, STORED)
+          if (old) old.specification = specification
+          else list.purchase.push({ uuid: c.uuid ?? randomUUID(), itemId: c.itemId, specification })
         } else {
           list.purchase = list.purchase.filter((i) => !same(i))
           if (c.operation === 'TO_RECENTLY' && old) list.recently.unshift(old)

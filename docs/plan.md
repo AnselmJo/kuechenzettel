@@ -55,8 +55,8 @@ Ruhige Textlisten in Grün, Antippen öffnet sofort alles. Genau beschrieben in 
 
 | Teil | Stand |
 |---|---|
-| Kern: erkennen, zusammenführen, Vorräte, Listen, Ernährung, Einstellungen | fertig, 151 Tests |
-| Bring!-Anbindung | mit echtem Konto teils bestätigt, Formatfehler behoben, **zweiter Vorabtest offen** |
+| Kern: erkennen, zusammenführen, Vorräte, Listen, Ernährung, Einstellungen | fertig, 155 Tests |
+| Bring!-Anbindung | mit echtem Konto bestätigt (29.12.2026), Attrappe verhält sich gleich |
 | Server: Haushalt, Live-Abgleich, Senden, Einladung, Sicherung, Rechte, Löschen | fertig, 30 Prüfungen in echter Worker-Umgebung, fast die Hälfte davon Angriffe. **Noch nicht bei Cloudflare gelaufen** |
 | Oberfläche | läuft mit Beispieldaten, **muss nach oberflaeche.md umgebaut werden** |
 | Offline, PDF und Foto, Rezept bearbeiten | offen, siehe aufgaben.md |
@@ -64,6 +64,6 @@ Ruhige Textlisten in Grün, Antippen öffnet sofort alles. Genau beschrieben in 
 ## Größte Risiken
 
 1. **Bring! ändert oder sperrt die inoffizielle Schnittstelle.** Sie ist nicht zugesagt und womöglich nach den Nutzungsbedingungen nicht erlaubt. Abfederung: offizieller Import als Ersatz, Export als Text, alles an einer Stelle (src/bring/client.ts).
-2. **Bring! verhält sich anders als die Attrappe.** Ist einmal passiert und behoben. Deshalb der zweite Vorabtest vor allem anderen.
+2. **Bring! verhält sich anders als die Attrappe.** Ist zweimal aufgefallen und behoben. Der Vorabtest lässt sich jederzeit wiederholen.
 3. **Bring! blockt Anfragen von Cloudflare.** Klärt Aufgabe 2.2. Ausweg: Plan B mit eigenem Anschluss.
 4. **Cookidoo sperrt das Auslesen vom Server.** Vom Mac aus klappt es. Sonst bleiben Titel und Link, Zutaten kommen als Text oder über Brings eigenen Leser.

@@ -5,13 +5,10 @@ Der Reihe nach. „Fertig, wenn“ ist die Abnahme. Danach abhaken und committen
 ## Phase 0: Bring! bestätigen
 
 - [x] **0.1 Erster Vorabtest** (29.12.2026): Anmelden, Listen, Mitglieder, Profilbild, Artikelkatalog und Cookidoo funktionieren mit echtem Konto. Eigene Einträge wurden nicht wiedererkannt, weil Bring! je nach gemeldeter App ein anderes Format schickt. Behoben, die Attrappe verhält sich jetzt genauso (bring-transfer.md).
-- [ ] **0.2 Zweiter Vorabtest** (Nutzer): `npm run vorabtest`. Reste vom ersten Lauf räumt er selbst weg.
-  Fertig, wenn alles ✓ ist. Sonst: Attrappe an das echte Verhalten anpassen, Test ergänzen, dann den Code korrigieren. Achten auf:
-  - eigene Kennung bleibt erhalten? Sonst in reconcile.ts über itemId zuordnen
-  - gleicher Artikel mit neuer Kennung: eine oder zwei Kacheln
-  - Länge des Untertitels, daraus die Grenze in spec.ts
-  - 200 Artikel auf einmal, sonst `BATCH` in client.ts senken
-  - genannte fehlende Artikel in catalog-fallback.ts ergänzen
+- [x] **0.2 Zweiter Vorabtest** (29.12.2026): alles ✓. Eigene Kennung bleibt erhalten, 200 Artikel gehen in zwei Anfragen, `BATCH` bleibt bei 100. Zwei Beobachtungen führten zu Fehlern im Abgleich, beide behoben und mit Test:
+  - Derselbe Artikel kann zweimal auf der Liste stehen. Bisher zählte nur die erste Kachel, die eigene wurde dann übersehen
+  - Bring! behält 191 Zeichen je Untertitel. Längere kürzen wir selbst, und an langen fremden Text wird nichts mehr angehängt, das abgeschnitten würde
+  - Sieben Artikel im Grundstock ergänzt
 
 ## Phase 1: Oberfläche vereinfachen (noch mit Beispieldaten)
 
