@@ -1,34 +1,33 @@
-// Verlauf: ein Rutsch, ein Eintrag. Wer (Bild), was (Bilder), wann. Tippen zeigt die Namen.
-import { useEffect, useState } from 'react'
-import type { Area, Bundle } from '../core/bundles.ts'
-import { Pic, Plate } from './food.tsx'
-import { store as shared, useStore } from './store.ts'
-import type { SymbolName } from './symbols.ts'
-import { Avatar, Empty, Icon, IconButton, Sheet } from './alt.tsx'
+// Verlauf: ein Rutsch, ein Eintrag. Wer, was, wann, und der Weg zurück.
+import type { Area } from '../core/bundles.ts'
+import { ago } from './dates.ts'
+import { useStore } from './store.ts'
+import { Avatar, Empty, reason, Sheet, useToast } from './ui.tsx'
 
-const AREA: Record<Area, [SymbolName, string]> = { bring: ['shopping-cart-simple', 'Einkauf'], plan: ['calendar-blank', 'Woche'], recipe: ['cooking-pot', 'Rezepte'], pantry: ['package', 'Vorräte'], other: ['gear-six', 'Haushalt'] }
-const ago = (at: number) => { const m = Math.round((Date.now() - at) / 60_000); return m < 1 ? 'jetzt' : m < 60 ? `${m} Min.` : m < 1440 ? `${Math.round(m / 60)} Std.` : m < 2880 ? 'gestern' : `${Math.round(m / 1440)} Tage` }
+const AREA: Record<Area, string> = { bring: 'Einkauf', list: 'Einkauf', plan: 'Woche', recipe: 'Rezepte', pantry: 'Vorrat', other: 'Einstellungen' }
+
+const few = (items: string[]) => (items.length > 6 ? `${items.slice(0, 5).join(', ')} und ${items.length - 5} weitere` : items.join(', '))
 
 export function History({ onClose }: { onClose: () => void }) {
-  const store = useStore(), [open, setOpen] = useState<number>()
-  useEffect(() => () => { shared.seen = shared.history[0]?.seq ?? 0; shared.changed() }, []) // beim Schließen gilt alles als gesehen
-  const thing = (b: Bundle, name: string, size: number) => (b.area === 'plan' || b.area === 'recipe' ? <Plate title={name} recipe={store.recipes.find((r) => r.title === name)} size={size} /> : <Pic name={name} size={size} />)
+  const store = useStore(), toast = useToast()
+  const back = async (seqs: number[]) => { try { await store.undo(...seqs) } catch (error) { toast({ text: reason(error), tone: 'bad' }) } }
   return (
-    <Sheet label="Verlauf" title={<Icon name="clock-counter-clockwise" size={28} />} onClose={onClose}>
-      {store.bundles.map((b) => (
-        <section key={b.key} className={`border-b border-line py-3 ${b.undone ? 'off' : ''}`}>
-          <div className="flex items-center gap-3">
-            <button className="flex min-h-13 min-w-0 flex-1 items-center gap-3" aria-expanded={open === b.key} aria-label={`${store.member(b.by)?.name}: ${b.items.join(', ')}`} onClick={() => setOpen(open === b.key ? undefined : b.key)}>
-              <span className="relative"><Avatar who={store.member(b.by)} size={44} /><span className="absolute -right-1 -bottom-1 grid size-5.5 place-items-center rounded-full bg-bg text-blue"><Icon name={AREA[b.area][0]} size={16} fill /></span></span>
-              <span className="flex min-w-0 flex-1 items-center gap-1">{b.items.slice(0, 4).map((i) => <span key={i}>{thing(b, i, 34)}</span>)}{b.items.length > 4 && <b className="pl-1 text-mute">+{b.items.length - 4}</b>}{!b.items.length && <span className="font-medium">{b.rows[0]!.label}</span>}</span>
-              <span className="shrink-0 text-sm text-mute">{ago(b.at)}</span>
-            </button>
-            {b.canUndo && !b.undone && <IconButton name="arrow-u-up-left" label="Rückgängig" soft onClick={() => b.rows.filter((r) => r.canUndo).forEach((r) => store.undo(r.seq))} />}
-          </div>
-          {open === b.key && <div className="pt-3"><p className="mt-0 mb-2 text-mute">{store.member(b.by)?.name}, {AREA[b.area][1]}</p><div className="tiles">{b.items.map((i) => <div key={i} className="tile">{thing(b, i, 48)}<span className="name clamp">{i}</span></div>)}</div></div>}
-        </section>
-      ))}
-      {!store.bundles.length && <Empty icon="clock-counter-clockwise" text="Noch nichts passiert." />}
+    <Sheet tall label="Verlauf" onClose={onClose}>
+      <ul className="m-0 list-none p-0">{store.bundles.map((b) => {
+        const who = store.member(b.by), one = b.rows.length === 1, what = one || !b.items.length ? b.rows[0]!.label : few(b.items)
+        return (
+          <li key={b.key} className="row !items-start py-3">
+            <Avatar who={who} size={32} />
+            <div className="min-w-0 flex-1 leading-snug">
+              <span className={`${b.undone ? 'text-mute line-through' : ''}`}>{what}</span>
+              {one && b.items.length > 1 && <span className="block text-[15px] text-mute">{few(b.items)}</span>}
+              <span className="block text-sm text-mute">{[who?.name, !one && b.area === 'bring' ? 'an Bring! gesendet' : !one && b.area === 'list' ? 'abgehakt oder geändert' : AREA[b.area], ago(b.at)].filter(Boolean).join(' · ')}</span>
+            </div>
+            {b.undone ? <span className="text-sm text-mute">zurückgenommen</span> : b.canUndo && <button className="link -my-2.5 shrink-0" onClick={() => void back(b.rows.filter((r) => r.canUndo).map((r) => r.seq))}>Zurück</button>}
+          </li>
+        )
+      })}</ul>
+      {!store.bundles.length && <Empty text="Noch nichts passiert" />}
     </Sheet>
   )
 }

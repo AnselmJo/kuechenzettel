@@ -1,96 +1,123 @@
-import { useEffect, useMemo, useState } from 'react'
+// Einkauf: die Listen aus Bring!, oben was aus der Woche noch dazukommt.
+import { useState } from 'react'
 import type { Need } from '../core/demand.ts'
 import { exportLists, listFromBring, type ListFormat } from '../core/export.ts'
-import { addDays, parseLine, toIngredient, weekdayOf } from '../core/import.ts'
+import { addDays, parseLine, toIngredient } from '../core/import.ts'
+import { assignTo, fixedList, moveItem, tickOff, visibleLists, type List } from '../core/lists.ts'
+import { shortSpec } from '../core/spec.ts'
 import type { BringItem } from '../core/types.ts'
 import { formatAmount } from '../core/units.ts'
-import { Bar, type Go } from './alt.tsx'
-import { Pic, Plate } from './food.tsx'
+import { Pic } from './food.tsx'
+import type { Go } from './go.ts'
 import { needsForItems, needsForRange, specOf, useSend } from './shop.ts'
-import { today, useStore } from './store.ts'
-import type { SymbolName } from './symbols.ts'
-import { copy, Empty, Icon, IconButton, Sheet, useToast } from './alt.tsx'
-import { dayLabel } from './dates.ts'
-
-const REASON: Partial<Record<Need['state'], [SymbolName, string]>> = { pantry: ['package', 'im Haus'], staple: ['prohibit', 'Grundzutat'], sent: ['check', 'schon gesendet'] }
-
-// Tippen zeigt Details, der Haken in der Ecke wählt ab
-export function NeedTile({ need: n, onToggle, onOpen }: { need: Need; onToggle: () => void; onOpen: () => void }) {
-  return (
-    <div className="relative">
-      <button className={`tile ${n.checked ? '' : 'off'}`} aria-label={`${n.name} ${specOf(n)}`} onClick={onOpen}><Pic name={n.name} size={46} /><span className="name clamp">{n.name}</span><span className="amount clamp">{specOf(n)}</span></button>
-      <button className="absolute -top-0.5 -right-0.5 grid size-11 place-items-center" aria-label={`${n.name} ${n.checked ? 'weglassen' : 'dazunehmen'}`} aria-pressed={n.checked} onClick={onToggle}><span className={`grid size-6 place-items-center rounded-full ${n.checked ? 'bg-plate text-white' : 'border-2 border-line bg-bg text-mute'}`}><Icon name={n.checked ? 'check' : 'plus'} size={14} /></span></button>
-    </div>
-  )
-}
+import { newId, today, useStore } from './store.ts'
+import { copy, Empty, Icon, IconButton, reason, Sheet, Stepper, Switch, usePress, useToast } from './ui.tsx'
 
 export function Shopping({ go }: { go: Go }) {
-  const store = useStore(), send = useSend(), toast = useToast()
-  const all = Array.from({ length: 14 }, (_, i) => addDays(today(), i))
-  const [span, setSpan] = useState<[string, string]>([all[0]!, all[6]!]), [first, setFirst] = useState<string>(), [flips, setFlips] = useState<Record<string, boolean>>({})
-  const [lists, setLists] = useState<{ listUuid: string; name: string }[]>([]), [shown, setShown] = useState(''), [bring, setBring] = useState<BringItem[]>([])
-  const [text, setText] = useState(''), [busy, setBusy] = useState(false), [open, setOpen] = useState<'lists' | 'days' | 'home' | 'export'>(), [need, setNeed] = useState<string>(), [item, setItem] = useState<BringItem>()
-  const current = shown || store.settings.main, name = lists.find((l) => l.listUuid === current)?.name ?? ''
-  useEffect(() => { void store.backend.lists().then(setLists) }, [])
-  useEffect(() => { void store.backend.readList(current).then(setBring) }, [store.version, current])
-  const { needs, removed } = useMemo(() => needsForRange(...span), [store.version, span])
-  const view = needs.map((n) => ({ ...n, checked: flips[n.itemId] ?? n.checked }))
-  const main = view.filter((n) => !REASON[n.state]), rest = view.filter((n) => REASON[n.state] && n.state !== 'sent'), back = rest.filter((n) => n.checked)
-  const count = view.filter((n) => n.checked).length, detail = view.find((n) => n.itemId === need)
-  const toggle = (n: Need) => setFlips((f) => ({ ...f, [n.itemId]: !n.checked }))
+  const store = useStore(), toast = useToast(), send = useSend(), lists = visibleLists(store.lists, store.settings.lists, store.main)
+  const [chosen, setChosen] = useState(store.main), [text, setText] = useState(''), [open, setOpen] = useState<'share' | 'more'>(), [detail, setDetail] = useState<BringItem>()
+  const list = lists.find((l) => l.listUuid === chosen) ?? lists.find((l) => l.listUuid === store.main) ?? lists[0], id = list?.listUuid ?? '', items = store.items.get(id), { written } = store.sent(id)
   const typed = text.trim() ? parseLine(text) : undefined
-  const add = async () => { if (!typed) return; setText(''); await send(needsForItems([toIngredient(typed)]), [], current) }
-  const whole = span[0] === all[0] && span[1] === all[6]
+  const add = async () => { if (!typed) return; setText(''); if (!(await send(needsForItems([toIngredient(typed)]), [], id))) setText((now) => now || text) } // nichts Getipptes verlieren
+  const change = async (label: string, names: string[], changed: BringItem[]) => {
+    const done = store.change({ label, items: names, parts: [{ listUuid: id, changes: changed.map(tickOff) }] })
+    toast({ text: label, undo: async () => store.undo(await done) })
+    try { await done } catch (error) { toast({ text: reason(error), tone: 'bad' }) }
+  }
+  const tick = (i: BringItem) => { const name = store.catalog.label(i.itemId); void change(`${name} abgehakt`, [name], [i]) }
 
   return (
-    <>
-      <Bar go={go}><button className="flex min-h-11 items-center gap-1.5 text-lg font-extrabold" aria-haspopup="dialog" aria-label={`Liste ${name}, wechseln`} onClick={() => setOpen('lists')}>{name}<Icon name="caret-down" size={16} /></button></Bar>
-      <main className="px-4 pb-44">
-        <form className="flex items-center gap-2 pt-1 pb-3" onSubmit={(e) => { e.preventDefault(); void add() }}>
-          <input id="artikel" className="field" placeholder="Was fehlt?" aria-label="Artikel hinzufügen" autoComplete="off" enterKeyHint="send" value={text} onChange={(e) => setText(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text'); if (/\n|https?:/.test(t)) { e.preventDefault(); go.paste(t) } }} />
-          <IconButton name="clipboard-text" label="Ganze Liste einfügen" soft onClick={() => go.paste()} />
-        </form>
-        {typed && <button className="mb-3 flex min-h-14 w-full items-center gap-3 rounded-full bg-soft px-3 pr-4" onClick={() => void add()}><Pic name={typed.name} size={36} /><b className="min-w-0 flex-1 truncate">{typed.name}</b><span className="text-mute">{typed.amount && formatAmount(typed.amount)}</span><Icon name="plus" className="text-blue" /></button>}
+    <main className="px-4 pb-28">
+      <div className="flex items-center border-b border-line">
+        <div className="scroll-x min-w-0 flex-1 !mx-0 !gap-5 !px-0" role="tablist" aria-label="Listen">{lists.map((l) => { const on = l.listUuid === id, count = store.items.get(l.listUuid)?.length; return <button key={l.listUuid} role="tab" aria-selected={on} className={`-mb-px min-h-12 border-b-[3px] font-semibold ${on ? 'border-blue text-blue' : 'border-transparent text-mute'}`} onClick={() => { setChosen(l.listUuid); void store.loadList(l.listUuid) }}>{l.name}{count ? <span className="pl-1.5 text-sm font-normal tabular-nums">{count}</span> : ''}</button> })}</div>
+        <IconButton name="note-pencil" label="Listen verwalten" size={22} className="-mr-2.5 text-mute" onClick={() => go.open('lists')} />
+      </div>
 
-        <div className="flex items-center justify-between pb-2">
-          <button className="flex min-h-11 items-center gap-2 font-bold" aria-label="Tage wählen" onClick={() => { setFirst(undefined); setOpen('days') }}><Icon name="calendar-blank" className="text-blue" fill />{whole ? '7 Tage' : span[0] === span[1] ? dayLabel(span[0]) : `${Number(span[0].slice(8))}. – ${Number(span[1].slice(8))}.`}<Icon name="caret-down" size={14} /></button>
-          {rest.length > 0 && <button className="flex min-h-11 items-center gap-1.5 text-mute" aria-label={`${rest.length} sind im Haus`} onClick={() => setOpen('home')}><Icon name="package" size={20} /><span className="flex opacity-60">{rest.slice(0, 3).map((n) => <Pic key={n.itemId} name={n.name} size={22} />)}</span><b>{rest.length}</b></button>}
-        </div>
-        {main.length + back.length > 0 ? <div className="tiles">{[...main, ...back].map((n) => <NeedTile key={n.itemId} need={n} onToggle={() => toggle(n)} onOpen={() => setNeed(n.itemId)} />)}</div> : <p className="my-1 flex items-center justify-center gap-2 rounded-[18px] bg-soft py-5 font-semibold text-good"><Icon name="check" />Alles auf Bring!</p>}
+      <form className="flex items-center gap-1 pt-3" onSubmit={(e) => { e.preventDefault(); void add() }}>
+        <label className="relative min-w-0 flex-1"><Icon name="plus" size={20} className="absolute top-3.5 left-3.5 text-blue" /><input className="field !pl-11" placeholder="Was fehlt?" aria-label="Artikel hinzufügen" autoComplete="off" enterKeyHint="send" value={text} onChange={(e) => setText(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text').trim(); if (/\n|https?:/.test(t)) { e.preventDefault(); go.paste(t) } }} /></label>
+        {typed ? <button className="icon -mr-2.5 text-blue" aria-label={`${typed.name} hinzufügen`}><Icon name="paper-plane-tilt" fill /></button> : <IconButton name="clipboard-text" label="Ganze Liste einfügen" className="-mr-2.5 text-mute" onClick={() => go.paste()} />}
+      </form>
+      <FromWeek key={go.preview} preview={go.preview} />
 
-        <div className="mt-8 flex items-center justify-between"><h2 className="m-0 flex items-center gap-2 text-base font-bold"><Icon name="shopping-cart-simple" className="text-blue" fill />Bring! <span className="text-mute">{bring.length || ''}</span></h2>
-          <span className="flex">{bring.length > 0 && <><IconButton name="export" label="Exportieren" onClick={() => setOpen('export')} /><IconButton name="trash" label="Liste leeren" className="-mr-2" onClick={async () => { const old = bring.map((i) => store.catalog.label(i.itemId)), undo = await store.backend.clearList(current); toast({ icon: 'trash', items: old, undo: () => void undo() }) }} /></>}</span></div>
-        {bring.length ? <div className="tiles pt-1">{[...bring].reverse().map((i) => <button key={i.uuid} className="tile" style={{ background: 'var(--tint-d)' }} aria-label={`${store.catalog.label(i.itemId)} ${i.specification}`} onClick={() => setItem(i)}><Pic name={store.catalog.label(i.itemId)} size={46} /><span className="name clamp">{store.catalog.label(i.itemId)}</span><span className="amount clamp">{i.specification.split(' · ')[0]}</span></button>)}</div> : <Empty icon="basket" text="Leer." />}
-      </main>
-      {count > 0 && <div className="fix pointer-events-none bottom-[84px] z-10 flex justify-center"><button className="btn btn-go pointer-events-auto !min-h-14 !px-6 text-lg shadow-lg" disabled={busy} aria-label={`${count} an Bring! senden`} onClick={async () => { setBusy(true); if (await send(view, removed)) setFlips({}); setBusy(false) }}><Icon name={busy ? 'arrows-clockwise' : 'basket'} size={26} fill className={busy ? 'turn' : ''} /><span className="tabular-nums">{count}</span><Icon name="caret-right" size={16} />Bring!</button></div>}
+      {store.trouble && <p className="m-0 flex items-center justify-between gap-3 pt-4 text-bad" role="alert"><span>{store.trouble}</span><button className="link shrink-0" onClick={() => void store.loadLists()}>Nochmal</button></p>}
+      {items && items.length > 0 ? <div className="tiles pt-4">{[...items].reverse().map((i) => <Tile key={i.uuid ?? i.itemId} name={store.catalog.label(i.itemId)} spec={shortSpec(i.specification, written.find((w) => w.spec === i.specification && w.itemId === i.itemId)?.dishes)} onTap={() => tick(i)} onLong={() => setDetail(i)} />)}</div> : !store.trouble && <Empty text={items ? `${list?.name ?? 'Die Liste'} ist leer` : 'Wird geladen …'} />}
+      <div className="flex items-center justify-end gap-5 pt-2">
+        <button className="link" onClick={() => go.open('history')}>Verlauf</button>
+        {items && items.length > 0 && <><button className="link" onClick={() => setOpen('share')}>Teilen</button><IconButton name="dots-three" label="Mehr" className="-mr-2.5" onClick={() => setOpen('more')} /></>}
+      </div>
 
-      {detail && <Sheet label={detail.name} title={detail.name} onClose={() => setNeed(undefined)}>
-        <div className="grid place-items-center gap-2 py-2"><Pic name={detail.name} size={112} /><b className="text-2xl">{specOf(detail) || 'ohne Menge'}</b>{REASON[detail.state] ? <span className="text-mute">{detail.hint ?? REASON[detail.state]![1]}</span> : detail.hint && <span className="text-mute">{detail.hint}</span>}</div>
-        <div className="flex flex-wrap justify-center gap-4 py-4">{detail.dishes.map((d) => <span key={d} className="flex w-24 flex-col items-center gap-1 text-center"><Plate title={d} recipe={store.recipes.find((r) => r.title === d)} size={64} /><span className="clamp text-xs leading-tight font-medium">{d}</span></span>)}</div>
-        <button className={`btn w-full ${detail.checked ? '' : 'btn-blue'}`} onClick={() => { toggle(detail); setNeed(undefined) }}><Icon name={detail.checked ? 'x' : 'plus'} />{detail.checked ? 'Weglassen' : 'Mitnehmen'}</button>
-      </Sheet>}
-      {item && <Sheet label="Auf Bring!" title={store.catalog.label(item.itemId)} onClose={() => setItem(undefined)}>
-        <div className="grid place-items-center gap-2 py-2 pb-5"><Pic name={store.catalog.label(item.itemId)} size={112} /><b className="text-center text-xl">{item.specification || 'ohne Menge'}</b></div>
-        <button className="btn btn-blue w-full" onClick={async () => { const undo = await store.backend.tick(current, item); toast({ items: [store.catalog.label(item.itemId)], undo: () => void undo() }); setItem(undefined) }}><Icon name="check" />Gekauft</button>
-      </Sheet>}
-      {open === 'home' && <Sheet label="Im Haus" title={<Icon name="package" size={28} />} onClose={() => setOpen(undefined)}><div className="tiles">{rest.map((n) => <div key={n.itemId}><NeedTile need={n} onToggle={() => toggle(n)} onOpen={() => toggle(n)} /><span className="mt-1 flex items-center justify-center gap-1 text-xs text-mute"><Icon name={REASON[n.state]![0]} size={14} />{REASON[n.state]![1]}</span></div>)}</div></Sheet>}
-      {open === 'lists' && <Sheet label="Listen" title={<Icon name="shopping-cart-simple" size={28} />} onClose={() => setOpen(undefined)}><div className="grid grid-cols-2 gap-2.5">{lists.map((l) => <button key={l.listUuid} className={`tile justify-center ${l.listUuid === current ? 'bg-plate text-white' : ''}`} aria-pressed={l.listUuid === current} onClick={() => { setShown(l.listUuid); setOpen(undefined) }}><Icon name={/droge/i.test(l.name) ? 'storefront' : 'basket'} size={32} fill /><span className="name">{l.name}</span></button>)}</div></Sheet>}
-      {open === 'days' && <Sheet label="Tage wählen" title={<Icon name="calendar-blank" size={28} />} onClose={() => setOpen(undefined)} footer={<button className="btn btn-blue w-full" onClick={() => { setFirst(undefined); setOpen(undefined) }}><Icon name="check" />Fertig</button>}>
-        <div className="grid grid-cols-4 gap-2">{all.map((d) => { const e = store.plan.find((x) => x.date === d && (x.course ?? 'main') === 'main') ?? store.plan.find((x) => x.date === d), on = d >= span[0] && d <= span[1]; return <button key={d} className={`flex flex-col items-center gap-1.5 rounded-[18px] py-2.5 ${on ? 'bg-plate text-white' : 'bg-soft'}`} aria-pressed={on} aria-label={dayLabel(d)} onClick={() => { setFlips({}); if (first) { setSpan(first < d ? [first, d] : [d, first]); setFirst(undefined) } else { setSpan([d, d]); setFirst(d) } }}><b className="text-sm">{['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][weekdayOf(d)]} {Number(d.slice(8))}.</b>{e ? <Plate title={e.title} recipe={e.recipeId ? store.recipeMap.get(e.recipeId) : undefined} size={40} /> : <span className="size-10" />}</button> })}</div>
-      </Sheet>}
-      {open === 'export' && <ExportSheet items={bring} name={name} onClose={() => setOpen(undefined)} />}
-    </>
+      {detail && <Details item={detail} from={list!} lists={lists} onClose={() => setDetail(undefined)} />}
+      {open === 'share' && <Share list={list!} items={items ?? []} onClose={() => setOpen(undefined)} />}
+      {open === 'more' && <Sheet label={list!.name} onClose={() => setOpen(undefined)}><button className="row text-bad" onClick={() => { setOpen(undefined); void change(`${list!.name} geleert`, items!.map((i) => store.catalog.label(i.itemId)), items!) }}>Liste leeren</button></Sheet>}
+    </main>
   )
 }
 
-function ExportSheet({ items, name, onClose }: { items: BringItem[]; name: string; onClose: () => void }) {
-  const store = useStore(), toast = useToast(), [format, setFormat] = useState<ListFormat>('text')
-  const text = exportLists([listFromBring(name, items, store.catalog.label)], format)
-  const formats: [ListFormat, SymbolName, string][] = [['text', 'sparkle', 'KI'], ['markdown', 'list-checks', 'Abhaken'], ['csv', 'table', 'Tabelle'], ['json', 'code', 'JSON']]
+function Tile({ name, spec, onTap, onLong }: { name: string; spec: string; onTap: () => void; onLong: () => void }) {
+  return <button className="tile" aria-label={`${name}${spec && `, ${spec}`}, abhaken. Lange drücken für mehr`} {...usePress(onTap, onLong)}><Pic name={name} size={28} /><span className="name clamp">{name}</span>{spec && <span className="amount clamp">{spec}</span>}</button>
+}
+
+// Was die Woche noch braucht: zugeklappt nur eine Zahl, aufgeklappt mit Haken und Zeitraum
+const HOME: Need['state'][] = ['pantry', 'staple']
+function FromWeek({ preview }: { preview?: number | undefined }) {
+  const send = useSend(), [days, setDays] = useState(Math.max(7, preview ?? 0)), [open, setOpen] = useState(preview !== undefined), [flips, setFlips] = useState<Record<string, boolean>>({}), [busy, setBusy] = useState(false)
+  useStore()
+  const { needs, removed } = needsForRange(today(), addDays(today(), days - 1)), view = needs.filter((n) => n.state !== 'sent').map((n) => ({ ...n, checked: flips[n.itemId] ?? n.checked }))
+  const fresh = view.filter((n) => !HOME.includes(n.state)), home = view.filter((n) => HOME.includes(n.state)), count = view.filter((n) => n.checked).length
+  if (!fresh.length && !open) return null
+  const row = (n: Need) => (
+    <label key={n.itemId} className="row cursor-pointer">
+      <input type="checkbox" className="check" checked={n.checked} onChange={() => setFlips({ ...flips, [n.itemId]: !n.checked })} />
+      <span className={`min-w-0 flex-1 py-1.5 leading-tight ${n.checked ? '' : 'text-mute'}`}>{n.name}<span className="block truncate text-sm text-mute">{[n.hint, n.dishes.join(', ')].filter(Boolean).join(' · ')}</span></span>
+      <span className="max-w-[45%] text-right text-[15px] text-mute">{n.state === 'less' ? n.delta.flatMap((d) => d.amounts).map((a) => formatAmount({ ...a, value: Math.abs(a.value) })).join(' + ') : specOf(n)}</span>
+    </label>
+  )
   return (
-    <Sheet label="Exportieren" title={<Icon name="export" size={28} />} onClose={onClose} footer={<button className="btn btn-blue w-full" onClick={async () => toast({ icon: 'copy', text: (await copy(text)) ? 'Kopiert' : 'Bitte von Hand markieren' })}><Icon name="copy" />Kopieren</button>}>
-      <div className="grid grid-cols-4 gap-2">{formats.map(([k, icon, label]) => <button key={k} className={`flex flex-col items-center gap-1 rounded-[18px] py-3 text-xs font-semibold ${format === k ? 'bg-plate text-white' : 'bg-soft'}`} aria-pressed={format === k} onClick={() => setFormat(k)}><Icon name={icon} size={26} />{label}</button>)}</div>
-      <pre className="mt-3 mb-0 max-h-72 overflow-auto rounded-2xl bg-soft p-4 text-sm whitespace-pre-wrap">{text}</pre>
+    <section aria-label="Neu aus der Woche">
+      <button className="mt-2 flex min-h-12 w-full items-center gap-2" aria-expanded={open} onClick={() => setOpen(!open)}><span className="flex-1 font-semibold">Neu aus der Woche</span><span className="text-mute tabular-nums">{fresh.length || ''}</span><Icon name={open ? 'caret-down' : 'caret-right'} size={18} className="text-mute" /></button>
+      {open && <div className="pb-3">
+        <div className="flex items-center justify-between border-t border-line"><span className="text-mute">Tage ab heute</span><Stepper label="Tage" value={days} max={28} onChange={setDays} /></div>
+        {fresh.map(row)}
+        {!fresh.length && <p className="m-0 border-t border-line py-3 text-mute">Alles gesendet</p>}
+        {home.length > 0 && <><h3 className="m-0 border-t border-line pt-4 pb-1 text-sm font-bold text-mute">Wohl im Haus</h3>{home.map(row)}</>}
+      </div>}
+      {count > 0 && <button className="btn btn-go w-full" disabled={busy} onClick={async () => { setBusy(true); if (await send(view, removed)) { setFlips({}); setOpen(false) } setBusy(false) }}>{busy ? 'Wird gesendet …' : `${count} an Bring!`}</button>}
+    </section>
+  )
+}
+
+// Lange gedrückt: alles zu einem Artikel, ein Knopf übernimmt es
+function Details({ item, from, lists, onClose }: { item: BringItem; from: List; lists: List[]; onClose: () => void }) {
+  const store = useStore(), toast = useToast(), name = store.catalog.label(item.itemId), { assign } = store.settings, fixed = fixedList(assign, item.itemId)
+  const [spec, setSpec] = useState(item.specification), [to, setTo] = useState(from.listUuid), [touched, setAlways] = useState<boolean>(), always = touched ?? fixed === to // Die feste Liste ändert nur, wer den Schalter antippt
+  const save = async () => {
+    const text = spec.trim(), goal = lists.find((l) => l.listUuid === to)!, moved = to !== from.listUuid, wish = touched ? to : touched === false && fixed === to ? undefined : fixed, seqs: number[] = []
+    onClose()
+    const label = moved ? `${name} auf ${goal.name}` : `${name} geändert`
+    if (wish !== fixed) seqs.push(store.do(wish ? `${name} immer auf ${goal.name}` : `${name} ohne feste Liste`, [{ type: 'setting', id: 'app', patch: { assign: assignTo(assign, item.itemId, wish) } }], { items: [name] }))
+    if (!moved && text === item.specification) { if (seqs.length) toast({ text: wish ? `${name} immer auf ${goal.name}` : `${name} ohne feste Liste`, undo: () => store.undo(...seqs) }); return }
+    const done = store.change({ label, items: [name], parts: moved ? moveItem(item, text, from.listUuid, to, store.items.get(to) ?? [], newId) : [{ listUuid: to, changes: [{ itemId: item.itemId, spec: text, ...(item.uuid && { uuid: item.uuid }), operation: 'TO_PURCHASE' }] }] })
+    toast({ text: label, undo: async () => store.undo(...seqs, await done) })
+    try { await done } catch (error) { await store.undo(...seqs); toast({ text: reason(error), tone: 'bad' }) }
+  }
+  return (
+    <Sheet label={name} title={<span className="flex items-center gap-3"><Pic name={name} size={36} />{name}</span>} onClose={onClose} footer={<button className="btn btn-go w-full" onClick={() => void save()}>Fertig</button>}>
+      <label className="block pt-1 pb-1 text-[15px] text-mute" htmlFor="menge">Menge und Zusatz</label>
+      <input id="menge" className="field" maxLength={191} enterKeyHint="done" placeholder="zum Beispiel 2 l, laktosefrei" value={spec} onChange={(e) => setSpec(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void save() }} />
+      {lists.length > 1 && <><p className="m-0 pt-5 pb-2 text-[15px] text-mute">Liste</p><div className="flex flex-wrap gap-2" role="group" aria-label="Liste">{lists.map((l) => <button key={l.listUuid} className="chip" aria-pressed={to === l.listUuid} onClick={() => { setTo(l.listUuid); setAlways(touched || undefined) }}>{l.name}</button>)}</div>
+        <div className="flex min-h-13 items-center justify-between pt-3"><span>Immer auf diese Liste</span><Switch label="Immer auf diese Liste" on={always} onChange={setAlways} /></div></>}
+    </Sheet>
+  )
+}
+
+const FORMATS: [ListFormat, string][] = [['text', 'Text'], ['markdown', 'Abhakliste'], ['csv', 'Tabelle'], ['json', 'JSON']]
+function Share({ list, items, onClose }: { list: List; items: BringItem[]; onClose: () => void }) {
+  const store = useStore(), toast = useToast(), [format, setFormat] = useState<ListFormat>('text'), text = exportLists([listFromBring(list.name, items, store.catalog.label)], format)
+  const share = 'share' in navigator ? () => navigator.share({ title: list.name, text }).then(onClose, () => { /* abgebrochen */ }) : undefined
+  return (
+    <Sheet label={`${list.name} teilen`} onClose={onClose} footer={<div className="flex gap-2"><button className={`btn flex-1 ${share ? '' : 'btn-go'}`} onClick={async () => { const ok = await copy(text); toast({ text: ok ? 'Kopiert' : 'Kopieren hat nicht geklappt' }); if (ok) onClose() }}>Kopieren</button>{share && <button className="btn btn-go flex-1" onClick={() => void share()}>Teilen</button>}</div>}>
+      <div className="flex flex-wrap gap-2">{FORMATS.map(([id, name]) => <button key={id} className="chip" aria-pressed={format === id} onClick={() => setFormat(id)}>{name}</button>)}</div>
+      <pre className="mt-3 mb-0 max-h-72 overflow-auto rounded-2xl bg-soft p-4 font-sans text-[15px] whitespace-pre-wrap">{text}</pre>
     </Sheet>
   )
 }

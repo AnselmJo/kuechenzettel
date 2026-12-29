@@ -6,7 +6,7 @@ import { readDish, suggest, type Suggested } from '../core/dishes.ts'
 import { moveDishes, nextFree, planDish, weekDays, type NewDish } from '../core/plan.ts'
 import { fillEmptyDays } from '../core/suggest.ts'
 import type { PlanEntry } from '../core/types.ts'
-import { dayLabel, longDay, shortDate, shortDay } from './dates.ts'
+import { dayLabel, daysUntil, longDay, shortDate, shortDay } from './dates.ts'
 import { IDEAS, type Go } from './go.ts'
 import { needsForRange, useSend } from './shop.ts'
 import { newId, today, useStore } from './store.ts'
@@ -78,7 +78,7 @@ export function Week({ go }: { go: Go }) {
       </section>}
 
       {placing ? <div className="fix bottom-[84px] z-20 px-4"><div className="flex min-h-14 items-center gap-2 rounded-2xl bg-[#14241b] pr-1 pl-4 text-white shadow-lg dark-line"><span className="clamp min-w-0 flex-1 leading-tight">Tag antippen für <b>{placing.title}</b></span><button className="min-h-11 px-3 font-bold text-[#7fd6a6]" onClick={() => go.place(undefined)}>Abbrechen</button></div></div>
-        : count > 0 && typing === undefined && <div className="fix bottom-[calc(80px+env(safe-area-inset-bottom))] z-10 px-4"><button className="btn btn-go w-full shadow-lg" disabled={busy} onClick={async () => { if (!store.settings.quickSend) return go.tab('shopping', true); setBusy(true); await send(needs, removed); setBusy(false) }}>{busy ? 'Wird gesendet …' : `${count} ${count === 1 ? 'Zutat' : 'Zutaten'} an Bring!`}</button></div>}
+        : count > 0 && typing === undefined && <div className="fix bottom-[calc(80px+env(safe-area-inset-bottom))] z-10 px-4"><button className="btn btn-go w-full shadow-lg" disabled={busy} onClick={async () => { if (!store.settings.quickSend) return go.tab('shopping', daysUntil(now, days[6]!) + 1); setBusy(true); await send(needs, removed); setBusy(false) }}>{busy ? 'Wird gesendet …' : `${count} ${count === 1 ? 'Zutat' : 'Zutaten'} an Bring!`}</button></div>}
     </main>
   )
 }

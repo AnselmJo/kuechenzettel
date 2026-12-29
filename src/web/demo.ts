@@ -2,12 +2,13 @@
 import { bookSent } from '../core/demand.ts'
 import { addDays, parseRecipe, toIngredient } from '../core/import.ts'
 import { problemWith } from '../core/model.ts'
+import { applyChanges, inverse, moveBooks } from '../core/lists.ts'
 import { reconcile } from '../core/reconcile.ts'
 import { stateOf } from '../core/stock.ts'
 import type { BringChange, BringItem, Recipe } from '../core/types.ts'
 import { makeAmount } from '../core/units.ts'
 import { FACES } from './demo-faces.ts'
-import { today, type Backend, type Store } from './store.ts'
+import { newId, today, type Backend, type Store } from './store.ts'
 
 const R = (id: string, source: Recipe['source'], text: string, more: Partial<Recipe> = {}): [string, Recipe] => {
   const r = parseRecipe(`Rezept: ${text}`)!
@@ -54,7 +55,7 @@ export function fillDemo(store: Store): Backend {
     ['Tomatenmark', 1, 'Tube'], ['Currypulver', 1, 'Pck.', { always: true }], ['Kokosmilch', 0, 'Dose', { minimum: makeAmount(2, 'Dose') }], ['Haferflocken', 250, 'g', { minimum: makeAmount(500, 'g') }], ['Spaghetti', 500, 'g'], ['Mehl', 1000, 'g'], ['Äpfel', 1000, 'g', { expires: day(5) }],
   ]
   stock.forEach(([name, n, unit, more], i) => { const amount = makeAmount(n, unit); put('pantry', `v${i}`, { name, ...(amount && { amount }), state: stateOf(amount, (more as { minimum?: never })?.minimum), ...more }) })
-  put('setting', 'app', { name: 'Unser Zuhause', diet: 'vegetarisch', lists: ['liste-1', 'liste-2'], main: 'liste-1' })
+  put('setting', 'app', { name: 'Unser Zuhause', diet: 'vegetarisch', lists: ['liste-1', 'liste-2', 'liste-3'], main: 'liste-1', assign: { Zahnpasta: 'liste-2', Toilettenpapier: 'liste-2' } })
   store.name = 'Unser Zuhause'
   store.members = [{ id: 'a', name: 'Alex', role: 'owner', photo: FACES.alex }, { id: 'k', name: 'Kim', role: 'member', photo: FACES.kim }]
   const ago = (min: number) => Date.now() - min * 60_000
@@ -66,28 +67,25 @@ export function fillDemo(store: Store): Backend {
     { seq: 2, at: ago(1500), by: 'a', label: '9 Zutaten an Bring! gesendet', area: 'bring', items: ['Brot', 'Bananen', 'Käse', 'Joghurt', 'Kaffee', 'Paprika', 'Gurke', 'Räuchertofu', 'Zitronen'], undone: false, canUndo: false },
     { seq: 1, at: ago(1560), by: 'a', label: 'Vorräte ergänzt', area: 'pantry', items: ['Mehl', 'Spaghetti', 'Reis'], undone: false, canUndo: false },
   ]
-  store.seen = 2
 
   const bring = new Map<string, BringItem[]>([['liste-1', [{ uuid: 'b1', itemId: 'Rahm', specification: 'zum Schlagen' }, { uuid: 'b2', itemId: 'Zwiebeln', specification: '' }, { uuid: 'b3', itemId: 'Toilettenpapier', specification: '10er Pack' }]], ['liste-2', [{ uuid: 'b4', itemId: 'Zahnpasta', specification: 'sensitiv' }]]])
   const undo = new Map<string, { changes: BringChange[]; before: object | null }>()
-  const apply = (id: string, changes: BringChange[]) => {
-    let list = [...(bring.get(id) ?? [])]
-    for (const c of changes) {
-      const at = list.findIndex((i) => (c.uuid ? i.uuid === c.uuid : i.itemId === c.itemId))
-      if (c.operation === 'TO_PURCHASE') { const item = { uuid: c.uuid ?? crypto.randomUUID(), itemId: c.itemId, specification: c.spec }; if (at >= 0) list[at] = item; else list.push(item) } else if (at >= 0) list = list.filter((_, i) => i !== at)
-    }
-    bring.set(id, list)
-  }
+  const apply = (id: string, changes: BringChange[]) => { bring.set(id, applyChanges(bring.get(id) ?? [], changes.map((c) => ({ ...c, uuid: c.uuid ?? newId() })))) }
   const wait = () => new Promise((r) => setTimeout(r, 260)) // etwa zwei Anfragen an Bring!
 
   return {
     me: { id: 'a', name: 'Alex' },
     // Im Entwurf gibt es keinen Server. Was er ablehnen würde, soll trotzdem sofort auffallen
     push(change) { const wrong = problemWith(JSON.parse(JSON.stringify(change.records))); if (wrong && change.records[0]?.type !== 'sent') console.error(`Der Server würde ablehnen: ${wrong}`, change) },
-    async lists() { return [{ listUuid: 'liste-1', name: 'Zuhause' }, { listUuid: 'liste-2', name: 'Drogerie' }] },
+    async lists() { return [{ listUuid: 'liste-1', name: 'Zuhause' }, { listUuid: 'liste-2', name: 'Drogerie' }, { listUuid: 'liste-3', name: 'Baumarkt' }] },
     async readList(id) { return bring.get(id) ?? [] },
-    async clearList(id) { const old = bring.get(id) ?? []; bring.set(id, []); store.changed(); return async () => { bring.set(id, old); store.changed() } },
-    async tick(id, item) { const old = bring.get(id) ?? []; bring.set(id, old.filter((i) => i.uuid !== item.uuid)); store.changed(); return async () => { bring.set(id, old); store.changed() } },
+    async change({ label, items, parts, undoes }) {
+      await wait()
+      const back = parts.map((p) => ({ listUuid: p.listUuid, changes: inverse(bring.get(p.listUuid) ?? [], p.changes) }))
+      moveBooks(parts, (id) => store.sent(id)).forEach((book, id) => put('sent', id, book))
+      for (const p of parts) apply(p.listUuid, p.changes)
+      return undoes ?? store.log({ label, area: 'list', items, back, canUndo: true })
+    },
     async send(job) {
       await wait()
       const book = store.sent(job.listUuid)
@@ -96,12 +94,12 @@ export function fillDemo(store: Store): Backend {
       const key = `sent/${job.listUuid}`, before = store.records.get(key)?.data ?? null
       undo.set(job.sendId, { changes: plan.undo, before })
       const done = job.needs.filter((n) => n.checked)
-      store.do(`${done.length} an Bring! gesendet`, [{ type: 'sent', id: job.listUuid, patch: { rows: bookSent(book.rows, done, job.removed), written: plan.written } }], { items: done.map((n) => n.name), send: { list: job.listUuid, id: job.sendId } })
-      return plan
+      for (const h of store.history) if (h.send?.list === job.listUuid) h.canUndo = false // wie der Server: nur die letzte Übergabe lässt sich zurücknehmen
+      return store.do(`${done.length} an Bring! gesendet`, [{ type: 'sent', id: job.listUuid, patch: { rows: bookSent(book.rows, done, job.removed), written: plan.written } }], { items: done.map((n) => n.name), send: { list: job.listUuid, id: job.sendId } })
     },
     async undoSend(id, sendId) {
       const u = undo.get(sendId)
-      if (!u) return
+      if (!u) throw new Error('Das lässt sich nicht mehr zurücknehmen.')
       await wait(); apply(id, u.changes); undo.delete(sendId)
       store.records.set(`sent/${id}`, { type: 'sent', id, version: 0, data: (u.before as Record<string, unknown> | null) ?? { rows: [], written: [] }, deleted: false })
       store.changed()

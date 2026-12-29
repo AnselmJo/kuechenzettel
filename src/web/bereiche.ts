@@ -14,7 +14,7 @@ export interface Bereich { id: Tab; name: string; icon: SymbolName; page: Compon
 export const BEREICHE: Bereich[] = [
   { id: 'week', name: 'Woche', icon: 'calendar-blank', page: Week },
   { id: 'recipes', name: 'Rezepte', icon: 'cooking-pot', page: Recipes },
-  { id: 'shopping', name: 'Einkauf', icon: 'shopping-cart-simple', page: Alt(Shopping) },
+  { id: 'shopping', name: 'Einkauf', icon: 'shopping-cart-simple', page: Shopping },
   { id: 'pantry', name: 'Vorrat', icon: 'package', page: Alt(Pantry), setting: 'pantry' },
 ]
 export const shown = (settings: Settings) => BEREICHE.filter((b) => !b.setting || settings[b.setting])

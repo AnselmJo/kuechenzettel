@@ -1,5 +1,5 @@
 // Verlauf gebündelt: was jemand in einem Rutsch macht, ist ein Eintrag mit allen Dingen darin.
-export type Area = 'plan' | 'recipe' | 'pantry' | 'bring' | 'other'
+export type Area = 'plan' | 'recipe' | 'pantry' | 'bring' | 'list' | 'other' // bring: gesendet, list: auf der Liste geändert oder abgehakt
 export interface HistoryRow { seq: number; at: number; by: string; label: string; area: Area; items: string[]; undone: boolean; canUndo: boolean }
 export interface Bundle { key: number; by: string; at: number; area: Area; items: string[]; rows: HistoryRow[]; undone: boolean; canUndo: boolean }
 

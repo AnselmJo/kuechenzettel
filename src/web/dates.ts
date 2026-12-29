@@ -11,3 +11,4 @@ export const shortDay = (iso: string) => `${SHORT[weekdayOf(iso)]} ${Number(iso.
 export const shortDate = (iso: string) => `${Number(iso.slice(8))}. ${MON[Number(iso.slice(5, 7)) - 1]}`
 export const dayLabel = (iso: string) => `${longDay(iso)}, ${Number(iso.slice(8))}.${Number(iso.slice(5, 7))}.`
 export const ago = (at: number) => { const m = Math.round((Date.now() - at) / 60_000); return m < 1 ? 'gerade eben' : m < 60 ? `vor ${m} Min.` : m < 1440 ? `vor ${Math.round(m / 60)} Std.` : m < 2880 ? 'gestern' : `vor ${Math.round(m / 1440)} Tagen` }
+export const daysUntil = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)

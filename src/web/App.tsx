@@ -21,11 +21,12 @@ const sharedText = () => {
 
 export function App() {
   const store = useStore(), areas = shown(store.settings), { theme } = store.settings
-  const [tab, setTab] = useState<Tab>(() => (shared.settings.start === 'einkauf' ? 'shopping' : 'week')), [dish, setDish] = useState<{ entry?: string; recipe?: string }>(), [pasting, setPasting] = useState<string | undefined>(sharedText), [open, setOpen] = useState<Parameters<Go['open']>[0]>(), [placing, setPlacing] = useState<Placing>(), [typing, setTyping] = useState<string>()
+  const [tab, setTab] = useState<Tab>(() => (shared.settings.start === 'einkauf' ? 'shopping' : 'week')), [dish, setDish] = useState<{ entry?: string; recipe?: string }>(), [pasting, setPasting] = useState<string | undefined>(sharedText), [open, setOpen] = useState<Parameters<Go['open']>[0]>(), [placing, setPlacing] = useState<Placing>(), [typing, setTyping] = useState<string>(), [preview, setPreview] = useState<number>()
   useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
+  useEffect(() => { void shared.loadLists() }, [])
   const page = areas.find((a) => a.id === tab) ?? areas[0]!, Page = page.page
   const go: Go = {
-    tab: (t) => { setTab(t); setOpen(undefined); setPlacing(undefined); setTyping(undefined); scrollTo(0, 0) }, dish: setDish, paste: (text = '') => setPasting(text), open: setOpen, placing, typing, type: setTyping,
+    tab: (t, days) => { setTab(t); setPreview(days); setOpen(undefined); setPlacing(undefined); setTyping(undefined); scrollTo(0, 0) }, dish: setDish, paste: (text = '') => setPasting(text), open: setOpen, placing, preview, typing, type: setTyping,
     place: (what) => { setPlacing(what); setTyping(undefined); setDish(undefined); if (what) { setTab('week'); setOpen(undefined); scrollTo(0, 0) } },
   }
   const button = ({ id, name, icon }: (typeof areas)[number]) => (

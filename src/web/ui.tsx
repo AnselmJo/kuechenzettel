@@ -41,6 +41,9 @@ export function Sheet({ label, title, onClose, children, footer, actions, tall =
   )
 }
 
+// Fehler in Worten. Technisches Englisch hilft niemandem, es steht in der Konsole
+export const reason = (error: unknown): string => { if (error instanceof Error && !(error instanceof TypeError)) return error.message; console.error(error); return 'Das hat nicht geklappt. Bist du online?' }
+
 // ── Meldung: was passiert ist und „Zurück“ ──────────────────────────────────
 export interface Toast { text: string; undo?: () => void | Promise<void>; tone?: 'bad' }
 const ToastContext = createContext<(t?: Toast) => void>(() => {})
@@ -48,7 +51,7 @@ const ToastValue = createContext<Toast | undefined>(undefined)
 export const useToast = () => useContext(ToastContext)
 function ToastView() {
   const toast = useContext(ToastValue), show = useToast()
-  const back = async () => { const { undo } = toast!; show(); try { await undo!() } catch (e) { show({ text: (e as Error).message, tone: 'bad' }) } }
+  const back = async () => { const { undo } = toast!; show(); try { await undo!() } catch (e) { show({ text: reason(e), tone: 'bad' }) } }
   return (
     <div aria-live="polite" className="px-4">
       {toast && <div className={`pop pointer-events-auto mx-auto mb-3 flex w-fit max-w-full items-center gap-1 rounded-2xl pl-4 text-[15px] text-white shadow-lg ${toast.undo ? 'pr-1' : 'pr-4'} ${toast.tone === 'bad' ? 'bg-[#b3261e]' : 'bg-[#14241b] dark-line'}`}>
@@ -70,6 +73,19 @@ export function ToastHost({ children }: { children: ReactNode }) {
       </ToastValue>
     </ToastContext>
   )
+}
+
+// Kurz antippen oder lange drücken. Rechtsklick und Menütaste zählen als lange
+export function usePress(onTap: () => void, onLong: () => void) {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined), long = useRef(false), at = useRef([0, 0])
+  const stop = () => clearTimeout(timer.current), fire = () => { stop(); if (!long.current) { long.current = true; onLong() } }
+  return {
+    onPointerDown: (e: React.PointerEvent) => { long.current = false; at.current = [e.clientX, e.clientY]; stop(); if (e.button === 0) timer.current = setTimeout(fire, 450) },
+    onPointerMove: (e: React.PointerEvent) => { if (Math.hypot(e.clientX - at.current[0]!, e.clientY - at.current[1]!) > 10) stop() },
+    onPointerUp: stop, onPointerCancel: stop, onPointerLeave: stop,
+    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); fire() },
+    onClick: (e: React.MouseEvent) => { if (e.detail === 0 || !long.current) onTap() }, // detail 0: mit der Tastatur
+  }
 }
 
 // Zahl mit minus und plus

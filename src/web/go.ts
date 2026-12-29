@@ -4,7 +4,8 @@ export type Tab = 'week' | 'recipes' | 'shopping' | 'pantry'
 export interface Placing { title: string; ids?: string[]; recipeId?: string; servings?: number }
 export const IDEAS = 'ideen'
 export interface Go {
-  tab: (t: Tab, preview?: boolean) => void // preview: im Einkauf die Auswahl gleich aufklappen
+  tab: (t: Tab, preview?: number) => void // preview: im Einkauf die Auswahl gleich aufklappen, für so viele Tage
+  preview?: number | undefined
   dish: (of: { entry?: string; recipe?: string }) => void
   paste: (text?: string) => void
   open: (sheet: 'season' | 'history' | 'settings' | 'lists' | undefined) => void
