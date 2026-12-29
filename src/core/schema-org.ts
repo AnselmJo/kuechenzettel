@@ -29,6 +29,15 @@ function steps(node: unknown): string[] {
   return []
 }
 
+// Wie die Seite heißt, ohne den angehängten Namen der Webseite. Dazu ihr Vorschaubild
+export function pageFromHtml(html: string, url: string): Recipe | undefined {
+  const meta = (name: string) => { for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) if (new RegExp(`(?:property|name)\\s*=\\s*["']?${name}["'\\s>]`, 'i').test(tag)) return cleanText(/content\s*=\s*"([^"]*)"|content\s*=\s*'([^']*)'/i.exec(tag)?.slice(1).find((x) => x !== undefined) ?? '') || undefined; return undefined }
+  const full = meta('og:title') ?? cleanText(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? ''), site = [meta('og:site_name'), new URL(url).hostname.replace(/^www\./, '').split('.')[0]].filter(Boolean).map((s) => s!.toLowerCase())
+  const parts = full.split(/\s+[|–—·-]\s+|\s*\|\s*/), tail = parts.at(-1)?.toLowerCase() ?? ''
+  const title = (parts.length > 1 && site.some((s) => tail.includes(s) || s.includes(tail)) ? full.slice(0, full.toLowerCase().lastIndexOf(tail)).replace(/[\s|–—·-]+$/, '') : full).slice(0, 120).trim(), imageUrl = meta('og:image') ?? ''
+  return title ? { title, source: isCookidoo(url) ? 'cookidoo' : 'web', url, ingredients: [], ...(/^https:/.test(imageUrl) && { imageUrl }) } : undefined
+}
+
 export function recipeFromHtml(html: string, url: string): Recipe | undefined {
   for (const hit of html.matchAll(/<script[^>]*type=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)) {
     let data: unknown

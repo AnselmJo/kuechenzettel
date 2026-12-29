@@ -1,5 +1,6 @@
 // Passt ein Rezept zur Ernährung des Haushalts? Ein Hinweis, keine Garantie.
-export type Diet = 'alles' | 'vegetarisch' | 'vegan'
+export const DIETS = ['alles', 'vegetarisch', 'vegan'] as const
+export type Diet = (typeof DIETS)[number]
 const START = '(?<!\\p{L})', END = '(?!\\p{L})'
 const FINE = /vegan|vegetar|veggie|pflanzlich|soja|tofu|seitan|jackfruit|fleischtomate|fruchtfleisch|kokosfleisch|kürbisfleisch/iu
 const MEAT = new RegExp([

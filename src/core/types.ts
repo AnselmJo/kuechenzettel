@@ -1,5 +1,6 @@
 // Gemeinsame Typen. Alles hier ist reines Datenformat, keine Logik.
 import type { Course } from './course.ts'
+import type { Mark } from './marks.ts'
 
 export type Dimension = 'mass' | 'volume' | 'count' | 'other'
 
@@ -75,13 +76,16 @@ export interface BringItem {
   uuid?: string
   itemId: string
   specification: string
+  marks?: Mark[]
 }
 
-export type BringOperation = 'TO_PURCHASE' | 'TO_RECENTLY' | 'REMOVE'
+// ATTRIBUTE_UPDATE setzt nur die Markierungen, der Artikel muss dafür schon dastehen
+export type BringOperation = 'TO_PURCHASE' | 'TO_RECENTLY' | 'REMOVE' | 'ATTRIBUTE_UPDATE'
 
 export interface BringChange {
   itemId: string
   spec: string
   uuid?: string
   operation: BringOperation
+  marks?: Mark[] // nur bei ATTRIBUTE_UPDATE: so soll es danach sein, leer = keine
 }

@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  mode: 'entwurf',
   plugins: [react(), tailwind(), {
     name: 'eine-datei',
     closeBundle() {
@@ -13,7 +14,7 @@ export default defineConfig({
       const html = `<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><title>Küchenzettel Entwurf</title>
 <meta name="claude:search" content="Klickbarer Entwurf der App Küchenzettel, eines Wochenplaners mit Einkaufsliste. Man plant Gerichte je Tag, fügt Listen, Rezepte oder Wochenpläne als Text ein und schickt zusammengefasste Zutaten an eine nachgestellte Bring!-Liste. Ruhige Listen in Weiß und Grün, für das Handy gebaut.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <style>${read('.css')}</style></head><body><div id="root"></div>
 <script type="module">${read('.js').replaceAll('</script', '<\\/script')}</script></body></html>`
       writeFileSync('docs/entwurf.html', html)

@@ -2,6 +2,7 @@
 // Ein Name genügt. Ein Rezept entsteht nur, wenn ein Link oder Zutaten dabei sind.
 import { guessCourse, type Course } from './course.ts'
 import { isCookidoo, mondayOf, normalizeUrl, toIngredient, addDays } from './import.ts'
+import { problemWith } from './model.ts'
 import type { Change } from './sync.ts'
 import type { ParsedItem, PlanEntry, Recipe } from './types.ts'
 
@@ -35,6 +36,18 @@ function recipeFor(dish: NewDish, { recipes, by, newId }: PlanContext, always = 
   if (!url && !dish.recipe && !always) return { title, records: [] }
   const recipe: Recipe = { title, source: isCookidoo(url) ? 'cookidoo' : url ? 'web' : 'own', ...(dish.course && { course: dish.course }), ...dish.recipe, ...(url && { url }), ingredients: dish.recipe?.ingredients ?? [] }, id = newId()
   return { title, id, recipe, records: [recipeRecord(recipe, id, by)] }
+}
+
+// Was eine Seite über das Rezept verrät. Ergänzt nur, was fehlt. Der Name ändert sich, solange dort noch der Platzhalter steht
+export function linkPatch(known: Stored, page: Recipe, plan: PlanEntry[]): Records {
+  const patch: Record<string, unknown> = {}, rename = Boolean(known.url && page.title && page.title !== known.title && known.title === linkTitle(known.url)), title = page.title.slice(0, 120)
+  const { title: _title, source: _source, url: _url, id: _id, ingredients, ...rest } = page
+  if (rename) patch.title = title
+  if (!known.ingredients.length && ingredients.length) patch.ingredients = recipePatch({ ingredients }).ingredients
+  for (const [key, v] of Object.entries(rest)) if (known[key as keyof Recipe] === undefined && v !== undefined) patch[key] = v
+  for (const [key, v] of Object.entries(patch)) if (problemWith([{ type: 'recipe', id: known.id, patch: { [key]: v } }])) delete patch[key] // fremde Seiten liefern auch Unfug: dann fehlt nur dieses Feld
+  if (!Object.keys(patch).length) return []
+  return [{ type: 'recipe', id: known.id, patch }, ...(rename ? plan.filter((e) => e.recipeId === known.id && e.title === known.title).map((e) => ({ type: 'plan', id: e.id, patch: { title } })) : [])]
 }
 
 // date null = Idee. taken: Gänge, die es an dem Tag schon gibt

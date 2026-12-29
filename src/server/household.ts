@@ -3,9 +3,10 @@
 import { DurableObject } from 'cloudflare:workers'
 import type { Area, HistoryRow } from '../core/bundles.ts'
 import { bookSent, type Need, type SentRow } from '../core/demand.ts'
+import { inverse, moveBooks, planChange, type ListPart } from '../core/lists.ts'
 import { MAX_RECORDS, problemWith } from '../core/model.ts'
 import { reconcile, type Written } from '../core/reconcile.ts'
-import type { BringChange } from '../core/types.ts'
+import type { BringChange, BringItem } from '../core/types.ts'
 import type { Change, Member, RecordRow, ServerMessage } from '../core/sync.ts'
 import { random, sha256 } from './crypto.ts'
 import type { Outcome } from './person.ts'
@@ -13,9 +14,11 @@ import { HOUSEHOLD_SCHEMA } from './schema.ts'
 import type { Env } from './worker.ts'
 
 interface Who { id: string; name: string; photo?: string }
-interface Touched { type: string; id: string; before: string | null; after: string | null }
+interface Touched { type: string; id: string; before: string | null; after: string | null } // type 'list': von Hand auf einer Bring!-Liste geändert, before ist der Weg zurück
 type Row = { type: string; id: string; data: string; version: number; deleted: number }
 interface SentBook { rows: SentRow[]; written: Written[] }
+
+interface Changed { seq: number; note?: string } // note: angekommen, aber etwas fehlt
 
 export class Household extends DurableObject<Env> {
   private queue: Promise<unknown> = Promise.resolve()
@@ -109,12 +112,13 @@ export class Household extends DurableObject<Env> {
   }
 
   // ── Der eine Weg für alle Änderungen ────────────────────────────────────
-  apply(who: Who, change: Change, undoes?: number): number {
+  // hand: von Hand auf Bring!-Listen geändert. back: so geht es zurück
+  apply(who: Who, change: Change, undoes?: number, hand?: { lists: string[]; back: ListPart[] }): number {
     const known = this.sql.exec<{ seq: number }>('select seq from changes where op_id = ?', change.opId).toArray()[0]
     if (known) return known.seq // dieselbe Änderung kam schon an
     const items = (change.items ?? []).slice(0, 60).map((i) => String(i).slice(0, 60))
     const { seq, rows } = this.ctx.storage.transactionSync(() => {
-      const touched: Touched[] = []
+      const touched: Touched[] = hand ? [{ type: 'list', id: hand.lists.join(','), before: JSON.stringify(hand.back), after: null }] : []
       this.sql.exec('insert into changes (op_id, at, person_id, person_name, label, items, records) values (?, ?, ?, ?, ?, ?, ?)', change.opId, Date.now(), who.id, who.name, change.label.slice(0, 200), JSON.stringify(items), '[]')
       const seq = this.sql.exec<{ seq: number }>('select last_insert_rowid() as seq').one().seq
       const rows: Row[] = []
@@ -133,7 +137,8 @@ export class Household extends DurableObject<Env> {
       return { seq, rows }
     })
     if (seq % 200 === 0) this.sql.exec('delete from changes where seq <= ?', seq - 3000) // Verlauf nicht endlos
-    this.broadcast({ t: 'changed', seq, opId: change.opId, by: who.name, label: change.label, items, records: rows.map(toRecord) })
+    const row = this.history(1, seq)[0]!
+    this.broadcast({ t: 'changed', seq, opId: change.opId, row, records: rows.map(toRecord), lists: hand?.lists ?? rows.filter((r) => r.type === 'sent').map((r) => r.id) })
     return seq
   }
 
@@ -142,7 +147,7 @@ export class Household extends DurableObject<Env> {
     const row = this.sql.exec<{ label: string; records: string; undone_by: number | null }>('select label, records, undone_by from changes where seq = ?', seq).toArray()[0]
     if (!row || row.undone_by) return false
     const records = (JSON.parse(row.records) as Touched[]).reverse().flatMap(({ type, id, before, after }): Change['records'] => {
-      if (type === 'sent') return [] // Bring!-Buchhaltung macht undoSend()
+      if (type === 'sent' || type === 'list') return [] // Bring! macht undoSend() und undoLists()
       if (before === null) return [{ type, id, patch: null }]
       const was = JSON.parse(before) as Record<string, unknown>
       if (after === null) return [{ type, id, patch: was }]
@@ -180,18 +185,22 @@ export class Household extends DurableObject<Env> {
     return { t: 'state', version: last, name: this.name(), members: this.members(), records: rows.map(toRecord) }
   }
 
-  history(limit = 100): HistoryRow[] {
-    const area = (records: Touched[]): Area => { const t = records[0]?.type; return t === 'sent' ? 'bring' : t === 'plan' || t === 'recipe' || t === 'pantry' ? t : 'other' }
-    return this.sql.exec<{ seq: number; at: number; person_id: string; label: string; items: string; records: string; undone_by: number | null }>('select seq, at, person_id, label, items, records, undone_by from changes order by seq desc limit ?', Math.min(limit, 500)).toArray().map((r) => {
-      const records = JSON.parse(r.records) as Touched[]
-      return { seq: r.seq, at: r.at, by: r.person_id, label: r.label, items: JSON.parse(r.items) as string[], area: area(records), undone: r.undone_by !== null, canUndo: r.undone_by === null && records.some((t) => t.type !== 'sent') }
+  // Neueste zuerst. Zurückgenommenes steht als durchgestrichene Zeile da, nicht noch einmal extra. only: nur dieser eine Eintrag
+  history(limit = 100, only?: number): HistoryRow[] {
+    const area = (records: Touched[]): Area => { const t = records[0]?.type; return t === 'sent' ? 'bring' : t === 'list' || t === 'plan' || t === 'recipe' || t === 'pantry' ? t : 'other' }
+    const columns = 'select seq, op_id, at, person_id, label, items, records, undone_by from changes'
+    type Line = { seq: number; op_id: string; at: number; person_id: string; label: string; items: string; records: string; undone_by: number | null }
+    const rows = only ? this.sql.exec<Line>(`${columns} where seq = ?`, only) : this.sql.exec<Line>(`${columns} where op_id not like 'undo-%' order by seq desc limit ?`, Math.min(limit, 500))
+    return rows.toArray().map((r) => {
+      const records = JSON.parse(r.records) as Touched[], list = records[0]?.type === 'sent' ? records[0].id : undefined, last = list !== undefined && this.read('sent', list)?.sendId === r.op_id
+      return { seq: r.seq, at: r.at, by: r.person_id, label: r.label, items: JSON.parse(r.items) as string[], area: area(records), undone: r.undone_by !== null, canUndo: r.undone_by === null && (last || records.some((t) => t.type !== 'sent')), ...(last && { send: { list, id: r.op_id } }) }
     })
   }
 
   // ── Übergabe an Bring! ──────────────────────────────────────────────────
   // Ein Aufruf erledigt alles: Liste lesen, abgleichen, senden, verbuchen.
   // Nacheinander, damit zwei Handys nichts doppelt schicken.
-  send(who: Who, account: string, job: { sendId: string; listUuid: string; needs: Need[]; removed: string[]; ledger: number; showDishes: boolean }): Promise<Outcome<{ added: number; updated: number; removed: number; seq: number }>> {
+  send(who: Who, account: string, job: { sendId: string; listUuid: string; needs: Need[]; removed: string[]; ledger: number; showDishes: boolean }): Promise<Outcome<{ added: number; updated: number; removed: number; seq: number; note?: string }>> {
     return this.locked(async () => {
       const seen = this.sql.exec<{ seq: number }>('select seq from changes where op_id = ?', job.sendId).toArray()[0]
       if (seen) return { ok: true, value: { added: 0, updated: 0, removed: 0, seq: seen.seq } }
@@ -200,19 +209,20 @@ export class Household extends DurableObject<Env> {
       if (version !== job.ledger) return { ok: false, kind: 'stale', message: 'Gerade hat schon jemand gesendet.' }
       const book = (this.read('sent', job.listUuid) as unknown as SentBook | undefined) ?? { rows: [], written: [] }
       const person = this.env.PERSON.get(this.env.PERSON.idFromName(account))
-      const state = (await person.bringRead(job.listUuid)) as Outcome<{ purchase: { uuid?: string; itemId: string; specification: string }[] }>
+      const state = (await person.bringRead(job.listUuid)) as Outcome<{ purchase: BringItem[] }>
       if (!state.ok) return state
       const plan = reconcile({ needs: job.needs, purchase: state.value.purchase, written: book.written, showDishes: job.showDishes })
+      let note = '' // Artikel stehen auf der Liste, nur die Markierung fehlt: das ist gesendet, aber nicht verschwiegen
       if (plan.changes.length) {
         const sent = (await person.bringSend(job.listUuid, plan.changes)) as Outcome<number>
-        if (!sent.ok) return sent
+        if (!sent.ok) { if (sent.kind !== 'marks') return sent; note = sent.message }
       }
       const done = job.needs.filter((n) => n.checked)
       const seq = this.apply(who, {
-        opId: job.sendId, label: `${done.length} Zutaten an Bring! gesendet`, items: done.map((n) => n.name),
+        opId: job.sendId, label: `${done.length} an Bring! gesendet`, items: done.map((n) => n.name),
         records: [{ type: 'sent', id: job.listUuid, patch: { rows: bookSent(book.rows, done, job.removed), written: plan.written, undo: plan.undo, before: { rows: book.rows, written: book.written }, sendId: job.sendId } }],
       })
-      return { ok: true, value: { added: plan.added, updated: plan.updated, removed: plan.removed, seq } }
+      return { ok: true, value: { added: plan.added, updated: plan.updated, removed: plan.removed, seq, ...(note && { note }) } }
     })
   }
 
@@ -224,8 +234,49 @@ export class Household extends DurableObject<Env> {
       const person = this.env.PERSON.get(this.env.PERSON.idFromName(account))
       const sent = (await person.bringSend(listUuid, book.undo)) as Outcome<number>
       if (!sent.ok) return sent
-      return { ok: true, value: this.apply(who, { opId: `undo-${sendId}`, label: 'Übergabe an Bring! zurückgenommen', records: [{ type: 'sent', id: listUuid, patch: { rows: book.before.rows, written: book.before.written, undo: null, before: null, sendId: null } }] }) }
+      const of = this.sql.exec<{ seq: number }>('select seq from changes where op_id = ?', sendId).toArray()[0]?.seq
+      return { ok: true, value: this.apply(who, { opId: `undo-${sendId}`, label: 'Übergabe an Bring! zurückgenommen', records: [{ type: 'sent', id: listUuid, patch: { rows: book.before.rows, written: book.before.written, undo: null, before: null, sendId: null } }] }, of) }
     })
+  }
+
+  // Von Hand auf den Listen: abhaken, Menge, Markierung, verschieben, leeren. Wie send(): nacheinander, gegen den frischen Stand, mit Rückweg
+  changeLists(who: Who, account: string, job: { opId: string; label: string; items: string[]; parts: ListPart[] }): Promise<Outcome<Changed>> {
+    return this.locked(async () => {
+      const seen = this.sql.exec<{ seq: number }>('select seq from changes where op_id = ?', job.opId).toArray()[0]
+      return seen ? { ok: true, value: { seq: seen.seq } } : this.onLists(who, account, job)
+    })
+  }
+  undoLists(who: Who, account: string, seq: number): Promise<Outcome<Changed>> {
+    return this.locked(async () => {
+      const row = this.sql.exec<{ label: string; items: string; records: string; undone_by: number | null }>('select label, items, records, undone_by from changes where seq = ?', seq).toArray()[0]
+      const was = row && (JSON.parse(row.records) as Touched[]).find((t) => t.type === 'list')
+      if (!row || !was || row.undone_by) return { ok: false, kind: 'rejected', message: 'Das lässt sich nicht mehr zurücknehmen.' }
+      return this.onLists(who, account, { opId: `undo-${seq}`, label: `Rückgängig: ${row.label}`, items: JSON.parse(row.items) as string[], parts: JSON.parse(was.before!) as ListPart[] }, seq)
+    })
+  }
+  private async onLists(who: Who, account: string, job: { opId: string; label: string; items: string[]; parts: ListPart[] }, undoes?: number): Promise<Outcome<Changed>> {
+    const person = this.env.PERSON.get(this.env.PERSON.idFromName(account)), lists = [...new Set(job.parts.map((p) => p.listUuid))], now = new Map<string, BringItem[]>()
+    for (const id of lists) {
+      const state = (await person.bringRead(id)) as Outcome<{ purchase: BringItem[] }>
+      if (!state.ok) return state
+      now.set(id, state.value.purchase)
+    }
+    const plan = planChange(job.parts, (id) => now.get(id)!, undoes !== undefined)
+    if (plan.gone.length) return { ok: false, kind: 'gone', message: 'Das hat gerade schon jemand abgehakt.' }
+    const done: ListPart[] = []
+    let note = ''
+    for (const part of plan.parts) {
+      const sent = (await person.bringSend(part.listUuid, part.changes)) as Outcome<number>
+      if (!sent.ok && sent.kind === 'marks') note = sent.message // die Artikel stehen schon, nur die Markierung fehlt
+      if (sent.ok || sent.kind === 'marks') { done.push(part); continue }
+      // Beim Verschieben klappte nur die erste Hälfte: wieder zurück, sonst stünde der Artikel auf beiden Listen
+      for (const d of done) await person.bringSend(d.listUuid, inverse(now.get(d.listUuid)!, d.changes))
+      return sent
+    }
+    const books = [...moveBooks(plan.parts, (id) => (this.read('sent', id) as unknown as SentBook | undefined) ?? { rows: [], written: [] })].filter(([id, book]) => JSON.stringify(book.rows) !== JSON.stringify((this.read('sent', id) as unknown as SentBook | undefined)?.rows ?? []))
+    // Ist der Vermerk umgezogen, passt das Zurücknehmen der letzten Übergabe nicht mehr
+    const records = books.map(([id, book]) => ({ type: 'sent', id, patch: { rows: book.rows, written: book.written, undo: null, before: null, sendId: null } }))
+    return { ok: true, value: { seq: this.apply(who, { opId: job.opId, label: job.label, items: job.items, records }, undoes, { lists, back: plan.back }), ...(note && { note }) } }
   }
 
   private locked<T>(work: () => Promise<T>): Promise<T> {
@@ -277,13 +328,19 @@ export class Household extends DurableObject<Env> {
     if (!this.role(who.id)) return ws.close(4003, 'entfernt')
     let opId: string | undefined
     try {
-      const m = JSON.parse(message) as { t: 'do'; change: Change } | { t: 'undo'; seq: number }
+      const m = JSON.parse(message) as { t: 'do'; change: Change } | { t: 'undo'; seq: number; opId?: string }, ok = (seq: number) => { if (opId) ws.send(JSON.stringify({ t: 'ok', opId, seq } satisfies ServerMessage)) }
       // "sent" steht nicht im Modell, das schreibt nur der Server selbst
       if (m.t === 'do') {
         if (typeof m.change?.opId === 'string') opId = m.change.opId.slice(0, 64)
         const wrong = this.change(who, m.change)
-        if (wrong) ws.send(JSON.stringify({ t: 'error', message: `Änderung abgelehnt (${wrong})`, ...(opId && { opId }) } satisfies ServerMessage))
-      } else if (m.t === 'undo' && Number.isSafeInteger(m.seq)) this.undo(who, m.seq)
+        if (!wrong) ok(this.sql.exec<{ seq: number }>('select seq from changes where op_id = ?', m.change.opId).one().seq)
+        else ws.send(JSON.stringify({ t: 'error', message: `Änderung abgelehnt (${wrong})`, ...(opId && { opId }) } satisfies ServerMessage))
+      } else if (m.t === 'undo' && Number.isSafeInteger(m.seq)) {
+        if (typeof m.opId === 'string') opId = m.opId.slice(0, 64)
+        const known = this.sql.exec<{ seq: number }>('select seq from changes where op_id = ?', `undo-${m.seq}`).toArray().length > 0
+        if (known || this.undo(who, m.seq)) ok(m.seq)
+        else ws.send(JSON.stringify({ t: 'error', message: 'Das lässt sich nicht mehr zurücknehmen.', ...(opId && { opId }) } satisfies ServerMessage))
+      }
     } catch { ws.send(JSON.stringify({ t: 'error', message: 'Änderung nicht verstanden', ...(opId && { opId }) } satisfies ServerMessage)) }
   }
   override webSocketClose(ws: WebSocket, code: number) { try { ws.close(code === 1005 || code === 1006 ? 1000 : code) } catch { /* schon zu */ } }

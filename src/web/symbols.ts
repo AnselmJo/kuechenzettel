@@ -25,6 +25,16 @@ export const SYMBOLS = {
 "hourglass-medium": "<path  d=\"M200 75.64V40a16 16 0 0 0-16-16H72a16 16 0 0 0-16 16v36a16.07 16.07 0 0 0 6.4 12.8l52.27 39.2l-52.27 39.2A16.07 16.07 0 0 0 56 180v36a16 16 0 0 0 16 16h112a16 16 0 0 0 16-16v-35.64a16.09 16.09 0 0 0-6.35-12.77L141.27 128l52.38-39.6A16.05 16.05 0 0 0 200 75.64M72 40h112v35.64L178.23 80H77.33L72 76Zm56 78L98.67 96h58.4Zm56 98H72v-36l48-36v24a8 8 0 0 0 16 0v-23.92l48 36.28Z\"/>",
 "infinity": "<path  d=\"M248 128a56 56 0 0 1-95.6 39.6l-.33-.35l-59.95-67.7a40 40 0 1 0 0 56.9l8.52-9.62a8 8 0 1 1 12 10.61l-8.69 9.81l-.33.35a56 56 0 1 1 0-79.2l.33.35l59.95 67.7a40 40 0 1 0 0-56.9l-8.52 9.62a8 8 0 1 1-12-10.61l8.69-9.81l.33-.35A56 56 0 0 1 248 128\"/>",
 "package": "<path  d=\"m223.68 66.15l-88-48.15a15.88 15.88 0 0 0-15.36 0l-88 48.17a16 16 0 0 0-8.32 14v95.64a16 16 0 0 0 8.32 14l88 48.17a15.88 15.88 0 0 0 15.36 0l88-48.17a16 16 0 0 0 8.32-14V80.18a16 16 0 0 0-8.32-14.03M128 32l80.34 44l-29.77 16.3l-80.35-44Zm0 88L47.66 76l33.9-18.56l80.34 44ZM40 90l80 43.78v85.79l-80-43.75Zm176 85.78l-80 43.79v-85.75l32-17.51V152a8 8 0 0 0 16 0v-44.45L216 90v85.77Z\"/>",
+// Ab hier eigene Zeichnungen dieses Projekts
+"user-plus": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"104\" cy=\"92\" r=\"52\"/><path d=\"M24 208c16-40 46-56 80-56s64 16 80 56\"/><path d=\"M208 96v56M180 124h56\"/></g>",
+"bulb": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M92 184c0-24-36-36-36-80a72 72 0 0 1 144 0c0 44-36 56-36 80Z\"/><path d=\"M96 224h64\"/></g>",
+"trash": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M40 60h176M100 60V36h56v24M60 60l10 156h116l10-156M108 104v68M148 104v68\"/></g>",
+"pencil": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M44 212v-44L164 48l44 44L88 212Z\"/><path d=\"M136 76l44 44\"/></g>",
+"urgent": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"28\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M128 40v112\"/><path d=\"M128 208v1\"/></g>",
+"discounted": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M196 60 60 196\"/><circle cx=\"80\" cy=\"80\" r=\"26\"/><circle cx=\"176\" cy=\"176\" r=\"26\"/></g>",
+"convenient": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"128\" cy=\"128\" r=\"92\"/><path d=\"M128 72v56h40\"/></g>",
+"swap": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M48 88h152l-36-36M208 168H56l36 36\"/></g>",
+"share": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M128 152V32M88 68l40-36 40 36\"/><path d=\"M80 112H52v104h152V112h-28\"/></g>",
 }
 export type SymbolName = keyof typeof SYMBOLS
 // Ausgefüllt nur, was an und aus kennt

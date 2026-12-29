@@ -11,6 +11,7 @@ import { FALLBACK_ARTICLES } from '../src/bring/catalog-fallback.ts'
 import { buildDemand, type Need } from '../src/core/demand.ts'
 import { parseList } from '../src/core/import.ts'
 import { bundle, type HistoryRow } from '../src/core/bundles.ts'
+import type { ListPart } from '../src/core/lists.ts'
 import type { Member, RecordRow, ServerMessage } from '../src/core/sync.ts'
 
 const PORT = 8799, BASE = `http://127.0.0.1:${PORT}`, CODE = 'haus-code-im-test'
@@ -121,9 +122,10 @@ await step('dieselbe Änderung doppelt geschickt zählt einmal', async () => {
   a.do('Notiz', 'plan', 'p1', { note: 'x' }, 'op-1'); a.do('Notiz', 'plan', 'p1', { note: 'x' }, 'op-1')
   await sleep(100)
   assert.equal(b.inbox.filter((m) => m.t === 'changed' && m.opId === 'op-1').length, 1)
+  assert.equal(a.inbox.filter((m) => m.t === 'ok' && m.opId === 'op-1').length, 2) // beide Male bestätigt, sonst schickt das Handy ewig weiter
 })
 await step('Rückgängig lässt spätere Änderungen anderer stehen', async () => {
-  const seq = (b.inbox.find((m) => m.t === 'changed' && m.label === 'Portionen geändert') as { seq: number }).seq
+  const seq = (b.inbox.find((m) => m.t === 'changed' && m.row.label === 'Portionen geändert') as { seq: number }).seq
   b.do('Notiz', 'plan', 'p0', { note: 'mit Salat' })
   b.ws!.send(JSON.stringify({ t: 'undo', seq }))
   await a.until(() => a.at('plan/p0')?.servings === undefined && a.at('plan/p0')?.note === 'mit Salat')
@@ -168,6 +170,48 @@ await step('Übergabe zurücknehmen stellt die Liste wieder her', async () => {
   assert.equal((await b.call('POST', '/api/bring/zuruecknehmen', { listUuid: 'liste-1', sendId })).status, 200)
   assert.deepEqual(onList(), before)
 })
+const hand = (p: Phone, parts: ListPart[], label = 'Von Hand', opId: string = crypto.randomUUID()) => p.call<{ seq: number; kind?: string }>('POST', '/api/bring/aendern', { opId, label, items: ['Milch'], parts })
+const milk = { uuid: 'm1', itemId: 'Milch', specification: '1 l' }
+await step('Von Hand abhaken, doppelt geschickt zählt einmal, zurück stellt es wieder her', async () => {
+  fake.lists.get('liste-1')!.purchase.push({ ...milk })
+  const before = onList(), opId = crypto.randomUUID(), parts: ListPart[] = [{ listUuid: 'liste-1', changes: [{ itemId: 'Milch', spec: '1 l', uuid: 'm1', operation: 'TO_RECENTLY' }] }]
+  const r = await hand(a, parts, 'Milch abgehakt', opId)
+  assert.equal(r.status, 200); assert.equal(onList().some((l) => l.startsWith('Milch')), false)
+  assert.equal((await hand(a, parts, 'Milch abgehakt', opId)).data.seq, r.data.seq)
+  await b.until(() => b.inbox.some((m) => m.t === 'changed' && m.row.area === 'list' && m.lists.includes('liste-1')))
+  assert.equal((await b.call('POST', '/api/bring/aendern/zurueck', { seq: r.data.seq })).status, 200)
+  assert.deepEqual(onList(), before)
+  assert.equal((await b.call('POST', '/api/bring/aendern/zurueck', { seq: r.data.seq })).status, 502)
+})
+await step('Verschieben: inzwischen Abgehaktes kommt nicht wieder, halbe Verschiebungen gibt es nicht', async () => {
+  const move: ListPart[] = [{ listUuid: 'liste-1', changes: [{ itemId: 'Milch', spec: '1 l', uuid: 'm1', operation: 'REMOVE' }] }, { listUuid: 'liste-2', changes: [{ itemId: 'Milch', spec: '1 l', uuid: 'm2', operation: 'TO_PURCHASE' }, { itemId: 'Milch', spec: '', uuid: 'm2', operation: 'ATTRIBUTE_UPDATE', marks: ['urgent'] }] }]
+  assert.equal((await hand(a, move)).status, 200)
+  assert.deepEqual([onList('liste-2'), fake.lists.get('liste-2')!.purchase[0]!.attributes?.[0]?.content.urgent, onList().some((l) => l.startsWith('Milch'))], [['Milch: 1 l'], true, false])
+  assert.equal((await hand(a, move)).status, 410)
+  assert.deepEqual(onList('liste-2'), ['Milch: 1 l'])
+  for (const bad of [[{ listUuid: '../x', changes: [] }], [{ listUuid: 'liste-1', changes: [{ itemId: 'x', spec: '', operation: 'LOESCHEN' }] }], 'x']) assert.equal((await hand(a, bad as never)).status, 400)
+  assert.equal((await hand(g, move)).status, 409)
+})
+await step('Verschieben, und Bring! lehnt nur die Markierung ab: Artikel steht einmal da, der Hinweis kommt', async () => {
+  fake.noMarks = true
+  const back: ListPart[] = [{ listUuid: 'liste-2', changes: [{ itemId: 'Milch', spec: '1 l', uuid: 'm2', operation: 'REMOVE' }] }, { listUuid: 'liste-1', changes: [{ itemId: 'Milch', spec: '1 l', uuid: 'm3', operation: 'TO_PURCHASE' }, { itemId: 'Milch', spec: '', uuid: 'm3', operation: 'ATTRIBUTE_UPDATE', marks: ['urgent'] }] }]
+  const r = await hand(a, back)
+  fake.noMarks = false
+  assert.equal(r.status, 200); assert.match((r.data as { note?: string }).note ?? '', /Markierung/)
+  assert.deepEqual([onList('liste-2'), onList().filter((l) => l.startsWith('Milch'))], [[], ['Milch: 1 l']])
+})
+await step('Markierungen gehen mit. Lehnt Bring! sie ab, ist trotzdem gesendet und es wird gesagt', async () => {
+  await a.until(() => ledger(a) === ledger(b))
+  const r = await send(a, needsFrom('1 Bier', 'import:m1').map((n) => ({ ...n, marks: ['discounted' as const] })))
+  assert.equal(fake.lists.get('liste-1')!.purchase.find((i) => i.itemId === 'Bier')?.attributes?.[0]?.content.discounted, true); assert.equal((r.data as { note?: string }).note, undefined)
+  await a.until(() => ledger(a) === r.data.seq)
+  fake.noMarks = true
+  const half = await send(a, needsFrom('1 Wein', 'import:m2').map((n) => ({ ...n, marks: ['urgent' as const] })))
+  fake.noMarks = false
+  assert.equal(half.status, 200); assert.match((half.data as { note?: string }).note ?? '', /Markierung/); assert.ok(onList().includes('Wein: 1'))
+  await b.until(() => ledger(b) === half.data.seq)
+  assert.equal((await send(a, needsFrom('1 Saft', 'import:m3').map((n) => ({ ...n, marks: ['egal'] }) as never))).status, 400)
+})
 await step('Bring!-Störung wird gemeldet und nichts als gesendet verbucht', async () => {
   await a.until(() => ledger(a) === ledger(b))
   const before = ledger(a)
@@ -208,7 +252,7 @@ await step('unerlaubte Änderungen werden abgelehnt und nirgends gespeichert', a
   const bad: [string, string, Record<string, unknown>][] = [['sent', 'liste-1', { rows: [] }], ['geheim', 'x', { a: 1 }], ['recipe', 'r1', { title: 'x', url: 'javascript:alert(1)' }], ['plan', 'p9', { title: 'x'.repeat(5000) }], ['plan', '../../x', { title: 'x' }], ['plan', 'p9', { rechte: 'owner' }]]
   for (const [i, [type, id, patch]] of bad.entries()) a.do('Unfug', type, id, patch, `bad-${i}`)
   await a.until(() => a.inbox.filter((m) => m.t === 'error' && m.opId?.startsWith('bad-')).length === bad.length)
-  assert.equal(a.inbox.some((m) => m.t === 'changed' && m.label === 'Unfug'), false)
+  assert.equal(a.inbox.some((m) => m.t === 'changed' && m.row.label === 'Unfug'), false)
   const asked = fake.log.length
   assert.equal((await send(a, needsFrom('1 Brot', 'p5'), { listUuid: '../../bringusers/user-1' })).status, 400)
   assert.equal((await send(a, [{ itemId: 'x' }] as never)).status, 400)
@@ -225,6 +269,7 @@ await step('Verlauf nennt Person, Bereich und Dinge, Profilbild kommt aus Bring!
   const { data } = await a.call<HistoryRow[]>('GET', '/api/protokoll')
   const { members } = a.inbox.findLast((m) => m.t === 'members') as { members: Member[] }
   const send = data.find((r) => r.area === 'bring' && r.items.length > 0)!
+  assert.deepEqual([data.filter((r) => r.send).length, data.some((r) => r.label.startsWith('Rückgängig')), data.some((r) => r.area === 'list' && r.undone)], [1, false, true]) // nur die letzte Übergabe lässt sich zurücknehmen
   assert.ok(members.some((m) => m.id === send.by))
   assert.match(members[0]!.photo ?? '', /profilepictures\/.+/)
   assert.ok(bundle(data).length < data.length)

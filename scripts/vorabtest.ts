@@ -51,7 +51,7 @@ try {
   if (!list) { console.log(`\nBitte in der Bring!-App eine Liste mit dem Namen „${LIST}“ anlegen und noch einmal starten.`); process.exit(1) }
   id = list.listUuid
   // Reste eines abgebrochenen Laufs räumt der Test selbst weg, Unbekanntes nie
-  const OURS = /^(Salz & Pfeffer|Testkäse #2|Rahm|Sahne|Milch|Langtext|Test [A-Z]\d+)$/
+  const OURS = /^(Salz & Pfeffer|Testkäse #2|Rahm|Sahne|Milch|Brot|Langtext|Test [A-Z]\d+)$/
   const left = await now(), foreign = left.filter((i) => !OURS.test(i.itemId))
   if (foreign.length) { console.log(`\nAuf der Liste „${LIST}“ steht noch etwas, das nicht vom Test stammt: ${foreign.slice(0, 5).map((i) => i.itemId).join(', ')}. Bitte leeren, damit nichts Echtes gelöscht wird.`); id = ''; process.exit(1) }
   if (left.length) { await clear(); say(!(await now()).length, 'Reste vom letzten Lauf entfernt', `${left.length} Artikel`) }
@@ -71,6 +71,16 @@ try {
   await bring.send(id, [add('Milch', '3 l')])
   milks = (await now()).filter((i) => i.itemId === 'Milch')
   say(null, 'Gleicher Artikel mit neuer Kennung', milks.length === 1 ? 'Bring! ersetzt den alten' : `Bring! legt ${milks.length} Kacheln an`)
+  // Dringend, Angebot, Wenn's passt. Der Aufbau ist nur nachgelesen, hier zeigt sich, ob Bring! ihn annimmt
+  const marked = async () => (await now()).find((i) => i.itemId === 'Brot')?.marks?.join(', ') ?? '', bread = crypto.randomUUID()
+  try {
+    await bring.send(id, [add('Brot', '1', bread), { itemId: 'Brot', spec: '', uuid: bread, operation: 'ATTRIBUTE_UPDATE', marks: ['urgent', 'discounted'] }])
+    say((await marked()) === 'urgent, discounted', 'Markieren als dringend und Angebot', `gelesen: ${(await marked()) || 'nichts'}`)
+    await bring.send(id, [add('Brot', '2', bread)])
+    say(null, 'Markierung nach geänderter Menge', (await marked()) || 'weg')
+    await bring.send(id, [{ itemId: 'Brot', spec: '', uuid: bread, operation: 'ATTRIBUTE_UPDATE', marks: [] }])
+    say(!(await marked()), 'Markierung entfernen')
+  } catch (e) { say(false, 'Markieren', e instanceof BringError ? `${e.message}${e.status ? ` (${e.status})` : ''}` : (e as Error).message); say(null, 'Aufbau der Antwort (nur Feldnamen)', await shape()) }
   const long = 'x'.repeat(200)
   await bring.send(id, [add('Langtext', long)])
   say(null, 'Längster Untertitel', `${(await now()).find((i) => i.itemId === 'Langtext')?.specification.length ?? 0} von 200 Zeichen gespeichert`)

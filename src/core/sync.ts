@@ -1,4 +1,6 @@
 // Nachrichten zwischen Handy und Server.
+import type { HistoryRow } from './bundles.ts'
+
 export interface RecordRow { type: string; id: string; version: number; data: Record<string, unknown> | null; deleted: boolean }
 
 export interface Member { id: string; name: string; role: string; photo?: string }
@@ -8,9 +10,10 @@ export interface Change { opId: string; label: string; items?: string[]; records
 
 export type ServerMessage =
   | { t: 'state'; version: number; name: string; members: Member[]; records: RecordRow[] }
-  | { t: 'changed'; seq: number; opId: string; by: string; label: string; items: string[]; records: RecordRow[] }
+  | { t: 'changed'; seq: number; opId: string; row: HistoryRow; records: RecordRow[]; lists: string[] } // lists: auf diesen Bring!-Listen hat sich etwas getan
+  | { t: 'ok'; opId: string; seq: number } // angekommen. Kommt auch, wenn der Server sie schon kannte
   | { t: 'members'; members: Member[] }
   | { t: 'error'; message: string; opId?: string } // opId: diese Änderung verwerfen, nicht wiederholen
   | { t: 'gone' } // kein Zugang mehr: entfernt, abgemeldet oder Haushalt gelöscht. Lokale Daten löschen
 
-export type ClientMessage = { t: 'do'; change: Change } | { t: 'undo'; seq: number }
+export type ClientMessage = { t: 'do'; change: Change } | { t: 'undo'; seq: number; opId?: string }

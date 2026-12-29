@@ -2,6 +2,7 @@
 import { useCallback } from 'react'
 import { buildDemand, sourcesFromPlan, type Need, type NeedSource } from '../core/demand.ts'
 import { bookedLists, splitByList } from '../core/lists.ts'
+import { fixedMarks, joinMarks } from '../core/marks.ts'
 import { reconcile } from '../core/reconcile.ts'
 import type { Ingredient } from '../core/types.ts'
 import { newId, store } from './store.ts'
@@ -24,23 +25,49 @@ export const specOf = (n: Need, dishes = false) => reconcile({ needs: [{ ...n, c
 
 const listName = (id: string) => store.lists.find((l) => l.listUuid === id)?.name ?? 'Bring!'
 
+interface More {
+  removed?: string[]; target?: string
+  wish?: (n: Need) => string | undefined // im Text ausdrücklich genannte Liste
+  recount?: () => { needs: Need[]; removed: string[] } // hat gerade jemand anderes gesendet, wird damit neu gerechnet
+}
 // Verteilt auf die Listen, je Liste eine Übergabe. „Zurück“ nimmt alle zurück
 export function useSend() {
   const toast = useToast()
-  return useCallback(async (needs: Need[], removed: string[] = [], target = store.main, wish?: (n: Need) => string | undefined): Promise<boolean> => {
-    const done = needs.filter((n) => n.checked)
-    if (!done.length) return false
+  return useCallback(async (needs: Need[], more: More = {}): Promise<boolean> => {
+    if (!needs.some((n) => n.checked)) return false
+    const { account } = store.backend
+    if (account && !account.bring) { try { location.assign(await account.official(needs.filter((n) => n.checked), 'Einkauf')); return true } catch (error) { toast({ text: reason(error), tone: 'bad' }); return false } }
     if (!store.lists.length) await store.loadLists()
+    if (store.unlinked && (await store.askBring())) await store.loadLists()
     if (!store.lists.length) { toast({ text: store.trouble || 'In Bring! gibt es noch keine Liste.', tone: 'bad' }); return false }
-    const jobs = splitByList(done, target, store.settings.assign, store.lists.map((l) => l.listUuid), bookedLists(done, removed, store.sentRows), wish)
-    const sent: { seq: number; text: string }[] = [], failed: string[] = []
-    await Promise.all(jobs.map(async ({ listUuid, items }) => {
-      const text = `${items.length === 1 ? items[0]!.name : items.length} auf ${listName(listUuid)}`
-      try { sent.push({ text, seq: await store.backend.send({ sendId: crypto.randomUUID(), listUuid, needs: items, removed, ledger: store.sent(listUuid).version, showDishes: store.settings.showDishes }) }); await store.loadList(listUuid) }
-      catch (error) { failed.push(jobs.length > 1 ? `${listName(listUuid)}: ${reason(error)}` : reason(error)) }
-    }))
-    const text = [sent.length === 1 && jobs.length === 1 && done.length > 1 ? `${done.length} an Bring! gesendet` : sent.map((s) => s.text).join(', '), ...failed].filter(Boolean).join('. ')
-    toast({ text, ...(failed.length && { tone: 'bad' as const }), ...(sent.length && { undo: () => store.undo(...sent.map((s) => s.seq)) }) })
+    const sent: { seq: number; text: string }[] = [], failed: string[] = [], notes = new Set<string>(), { settings } = store
+    let count = 0, whole = true
+    const pass = async (all: Need[], removed: string[], again: boolean): Promise<void> => {
+      const done = all.filter((n) => n.checked).map((n) => { const marks = joinMarks(n.marks, fixedMarks(settings.marks, n.itemId)); return { ...n, ...(marks.length && { marks }) } })
+      const jobs = splitByList(done, more.target ?? store.main, settings.assign, store.lists.map((l) => l.listUuid), bookedLists(done, removed, store.sentRows), more.wish && ((n) => more.wish!(all.find((x) => x.itemId === n.itemId)!)))
+      const retry = (await Promise.all(jobs.map(async ({ listUuid, items }) => {
+        try {
+          const { seq, note } = await store.linked(() => store.backend.send({ sendId: crypto.randomUUID(), listUuid, needs: items, removed, ledger: store.sent(listUuid).version, showDishes: settings.showDishes }))
+          sent.push({ seq, text: `${items.length === 1 ? items[0]!.name : items.length} auf ${listName(listUuid)}` }); count += items.length
+          if (note) notes.add(note)
+          await store.loadList(listUuid)
+          return []
+        } catch (error) {
+          if (again && (error as { kind?: string }).kind === 'stale') return items
+          failed.push(jobs.length > 1 ? `${listName(listUuid)}: ${reason(error)}` : reason(error))
+          return []
+        }
+      }))).flat()
+      whole &&= jobs.length === 1
+      if (!retry.length) return
+      // Ein anderes Handy war schneller: Stand holen, neu rechnen, einmal von selbst wiederholen
+      await store.backend.sync?.()
+      const fresh = more.recount?.(), keys = new Set(retry.map((n) => n.itemId))
+      await pass(fresh ? fresh.needs.filter((n) => keys.has(n.itemId)) : retry, fresh?.removed ?? removed, false)
+    }
+    await pass(needs, more.removed ?? [], true)
+    const text = [sent.length === 1 && whole && count > 1 ? `${count} an Bring! gesendet` : sent.map((s) => s.text).join(', ') || (failed.length ? '' : 'Steht schon alles auf der Liste'), ...failed, ...notes].filter(Boolean).join('. ')
+    toast({ text, ...((failed.length || notes.size) && { tone: 'bad' as const }), ...(sent.length && { undo: () => store.undo(...sent.map((s) => s.seq)) }) })
     return !failed.length
   }, [toast])
 }

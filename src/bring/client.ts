@@ -1,6 +1,7 @@
 // Kleiner Client für die inoffizielle Bring!-Schnittstelle.
 // Läuft unverändert in Cloudflare Workers, Node und Tests. Kein npm-Paket nötig.
 // Aufbau der Endpunkte gelernt aus bring-api (MIT) und node-bring-api (MIT).
+import { MARKS, type Mark } from '../core/marks.ts'
 import type { BringChange, BringItem } from '../core/types.ts'
 
 export interface BringSession {
@@ -17,7 +18,8 @@ export interface BringMember { publicUuid: string; name?: string; email?: string
 export interface BringActivity { type: 'added' | 'changed' | 'removed'; by: string; at: number; items: { itemId: string; specification: string }[] }
 export interface BringState { purchase: BringItem[]; recently: BringItem[] }
 
-export type BringErrorKind = 'login' | 'expired' | 'network' | 'busy' | 'rejected' | 'format'
+// marks: die Artikel stehen, nur die Markierung hat nicht geklappt
+export type BringErrorKind = 'marks' | 'login' | 'expired' | 'network' | 'busy' | 'rejected' | 'format'
 export class BringError extends Error {
   kind: BringErrorKind
   status?: number
@@ -49,12 +51,14 @@ export interface BringOptions {
 const BATCH = 100 // Artikel je Anfrage
 
 // Beide Formate lesen: itemId/uuid (App) und name ohne Kennung (Web)
-type RawItem = { uuid?: string; itemId?: string; name?: string; specification?: string }
-const toItem = ({ uuid, itemId, name, specification }: RawItem): BringItem => {
+type RawItem = { uuid?: string; itemId?: string; name?: string; specification?: string; attributes?: { type?: string; content?: Record<string, unknown> }[] }
+const CONDITIONS = 'PURCHASE_CONDITIONS' // so heißen die Markierungen bei Bring!
+const toItem = ({ uuid, itemId, name, specification, attributes }: RawItem): BringItem => {
   const id = itemId ?? name
   // Lieber laut scheitern als still nichts erkennen: sonst wird doppelt gesendet
   if (!id) throw new BringError('format', 'Bring! antwortet in einem unbekannten Format. Bitte die App aktualisieren.')
-  return { itemId: id, specification: specification ?? '', ...(uuid && { uuid }) }
+  const set = Array.isArray(attributes) ? attributes.find((a) => a?.type === CONDITIONS)?.content : undefined, marks = MARKS.map((m) => m.id).filter((m) => set?.[m] === true)
+  return { itemId: id, specification: specification ?? '', ...(uuid && { uuid }), ...(marks.length && { marks }) }
 }
 // Kennungen landen in der Adresse, deshalb nur harmlose Zeichen
 const safe = (id: string) => { if (!/^[\w-]{1,64}$/.test(id)) throw new BringError('rejected', 'Diese Liste gibt es nicht.'); return id }
@@ -182,11 +186,21 @@ export class Bring {
 
   // Alle Änderungen in einem Rutsch. Wiederholen ist gefahrlos: gleiche uuid,
   // gleicher Artikel, gleicher Untertitel ergibt denselben Zustand.
+  // Markierungen kommen danach, dafür muss der Artikel schon dastehen.
   async send(listUuid: string, changes: BringChange[]): Promise<number> {
+    const marks = changes.filter((c) => c.operation === 'ATTRIBUTE_UPDATE'), items = changes.filter((c) => c.operation !== 'ATTRIBUTE_UPDATE'), requests = await this.put(listUuid, items)
+    try { return requests + (await this.put(listUuid, marks)) } catch (error) {
+      if (!items.length) throw error
+      throw new BringError('marks', 'Die Markierung hat Bring! nicht angenommen.', (error as BringError).status)
+    }
+  }
+  private async put(listUuid: string, changes: BringChange[]): Promise<number> {
     let requests = 0
     for (let i = 0; i < changes.length; i += BATCH) {
       await this.call('PUT', `/v2/bringlists/${safe(listUuid)}/items`, {
-        changes: changes.slice(i, i + BATCH).map((c) => ({ accuracy: '0.0', altitude: '0.0', latitude: '0.0', longitude: '0.0', itemId: c.itemId, spec: c.spec, ...(c.uuid && { uuid: c.uuid }), operation: c.operation })),
+        changes: changes.slice(i, i + BATCH).map((c) => (c.operation === 'ATTRIBUTE_UPDATE'
+          ? { itemId: c.itemId, ...(c.uuid && { uuid: c.uuid }), operation: c.operation, timestamp: this.now() / 1000, attribute: { type: CONDITIONS, content: Object.fromEntries(MARKS.map(({ id }): [Mark, boolean] => [id, Boolean(c.marks?.includes(id))])) } }
+          : { accuracy: '0.0', altitude: '0.0', latitude: '0.0', longitude: '0.0', itemId: c.itemId, spec: c.spec, ...(c.uuid && { uuid: c.uuid }), operation: c.operation })),
         sender: '',
       })
       requests++

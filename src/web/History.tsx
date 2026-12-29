@@ -13,14 +13,14 @@ export function History({ onClose }: { onClose: () => void }) {
   const back = async (seqs: number[]) => { try { await store.undo(...seqs) } catch (error) { toast({ text: reason(error), tone: 'bad' }) } }
   return (
     <Sheet tall label="Verlauf" onClose={onClose}>
-      <ul className="m-0 list-none p-0">{store.bundles.map((b) => {
+      <ul className={`m-0 list-none px-4 py-0 ${store.bundles.length ? 'card' : ''}`}>{store.bundles.map((b) => {
         const who = store.member(b.by), one = b.rows.length === 1, what = one || !b.items.length ? b.rows[0]!.label : few(b.items)
         return (
           <li key={b.key} className="row !items-start py-3">
             <Avatar who={who} size={32} />
             <div className="min-w-0 flex-1 leading-snug">
               <span className={`${b.undone ? 'text-mute line-through' : ''}`}>{what}</span>
-              {one && b.items.length > 1 && <span className="block text-[15px] text-mute">{few(b.items)}</span>}
+              {one && b.items.length > 1 && <span className="block text-sm text-mute">{few(b.items)}</span>}
               <span className="block text-sm text-mute">{[who?.name, !one && b.area === 'bring' ? 'an Bring! gesendet' : !one && b.area === 'list' ? 'abgehakt oder geändert' : AREA[b.area], ago(b.at)].filter(Boolean).join(' · ')}</span>
             </div>
             {b.undone ? <span className="text-sm text-mute">zurückgenommen</span> : b.canUndo && <button className="link -my-2.5 shrink-0" onClick={() => void back(b.rows.filter((r) => r.canUndo).map((r) => r.seq))}>Zurück</button>}

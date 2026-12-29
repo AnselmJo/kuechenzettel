@@ -32,31 +32,31 @@ export function Pantry({ go: _go }: { go: Go }) {
 
   const row = (p: PantryItem) => {
     const soon = ending.has(p) && expiryText(p.expires!, now), lacks = groups.missing.includes(p)
-    const notes = [soon && <Hint key="s" icon="hourglass-medium" symbols={symbols} tone="text-warn">{soon}</Hint>, lacks && onList(p) ? <Hint key="l" icon="shopping-cart-simple" symbols={symbols}>auf der Liste</Hint> : lacks && p.minimum && p.state !== 'out' && <span key="m">mindestens {formatAmount(p.minimum)}</span>].filter(Boolean)
+    const notes = [soon && <Hint key="s" icon="hourglass-medium" symbols={symbols} tone="text-warn">{soon}</Hint>, lacks && onList(p) ? <Hint key="l" icon="shopping-cart-simple" symbols={symbols}>auf der Liste</Hint> : lacks && p.minimum && p.state !== 'out' && <span key="m">mindestens {formatAmount(p.minimum).replace(' ', '\u00a0')}</span>].filter(Boolean)
     return (
       <li key={p.id} className="row !gap-1">
         <button className="flex min-h-13 min-w-0 flex-1 items-center gap-3 py-1.5 leading-tight" aria-label={`${p.name}${p.always ? ', immer da' : `, ${showStock(p)}`}, öffnen`} onClick={() => setEdit(p.id)}>
           {symbols && <Pic name={p.name} size={28} />}
-          <span className="min-w-0 flex-1">{p.name}{notes.length > 0 && <span className="flex flex-wrap gap-x-3 pt-0.5 text-sm text-mute">{notes}</span>}</span>
+          <span className="min-w-0 flex-1 wrap-anywhere hyphens-auto">{p.name}{notes.length > 0 && <span className="flex flex-wrap gap-x-3 pt-0.5 text-sm text-mute">{notes}</span>}</span>
         </button>
         {p.always ? <Hint icon="infinity" symbols={symbols}>immer da</Hint> : <span className="-mr-2.5 flex items-center">
           <IconButton name="minus" label={`${p.name} weniger`} size={18} className="text-blue" onClick={() => change(p, -1)} />
-          <span className={`min-w-15 text-center text-[15px] whitespace-nowrap tabular-nums ${p.state === 'out' ? 'text-bad' : ''}`}>{showStock(p)}</span>
+          <span className={`min-w-15 text-center whitespace-nowrap tabular-nums ${p.state === 'out' ? 'text-bad' : ''}`}>{showStock(p)}</span>
           <IconButton name="plus" label={`${p.name} mehr`} size={18} className="text-blue" onClick={() => change(p, 1)} />
         </span>}
       </li>
     )
   }
-  const group = (title: string, list: PantryItem[], button?: React.ReactNode) => list.length > 0 && <section aria-label={title}><div className="flex min-h-13 items-end justify-between pt-3 pb-1.5"><h2 className="m-0 text-sm font-bold text-mute">{title}</h2>{button}</div><ul className="m-0 list-none p-0">{list.map(row)}</ul></section>
+  const group = (title: string, list: PantryItem[], button?: React.ReactNode) => list.length > 0 && <section aria-label={title}><div className="flex min-h-14 items-end justify-between pt-4 pb-2"><h2 className="m-0 text-lg font-bold">{title}</h2>{button}</div><ul className="card m-0 list-none px-3 py-0">{list.map(row)}</ul></section>
 
   return (
     <main className="px-4 pb-44">
       <form className="relative" onSubmit={(e) => { e.preventDefault(); add() }}>
-        <Icon name="plus" size={20} className="absolute top-3.5 left-3.5 text-blue" /><input className="field !pl-11" placeholder="Reis 1 kg" aria-label="In den Vorrat" autoComplete="off" enterKeyHint="done" value={text} onChange={(e) => setText(e.target.value)} />
-        {text.trim() && <button className="icon absolute top-0.5 right-0.5 text-blue" aria-label="Hinzufügen"><Icon name="check" size={22} /></button>}
+        <Icon name="plus" size={22} className="absolute top-4 left-4 text-blue" /><input className="field !pl-12" placeholder="Reis 1 kg" aria-label="In den Vorrat" autoComplete="off" enterKeyHint="done" value={text} onChange={(e) => setText(e.target.value)} />
+        {text.trim() && <button className="icon absolute top-1 right-1 text-blue" aria-label="Hinzufügen"><Icon name="check" size={22} /></button>}
       </form>
       {group('Bald verbrauchen', groups.soon)}
-      {group('Fehlt', groups.missing, open.length > 0 && <button className="min-h-11 rounded-full bg-go px-4 text-[15px] font-bold text-white" disabled={busy} onClick={async () => { setBusy(true); await send(needsForItems(open)); setBusy(false) }}>{busy ? 'Wird gesendet …' : `${open.length} an Bring!`}</button>)}
+      {group('Fehlt', groups.missing, open.length > 0 && <button className="min-h-12 rounded-full bg-go px-5 font-bold text-white" disabled={busy} onClick={async () => { setBusy(true); await send(needsForItems(open)); setBusy(false) }}>{busy ? 'Wird gesendet …' : `${open.length} an Bring!`}</button>)}
       {group('Da', groups.rest)}
       {!store.pantry.length && <Empty text="Trag oben ein, was ihr zu Hause habt." />}
       {item && <Details key={item.id} item={item} onClose={() => setEdit(undefined)} />}
@@ -65,7 +65,7 @@ export function Pantry({ go: _go }: { go: Go }) {
 }
 
 // Zeichen und Wort zusammen. Die Zeichen lassen sich in den Einstellungen ausblenden
-const Hint = ({ icon, symbols, tone = '', children }: { icon: SymbolName; symbols: boolean; tone?: string; children: React.ReactNode }) => <span className={`flex items-center gap-1 text-[15px] whitespace-nowrap ${tone || 'text-mute'}`}>{symbols && <Icon name={icon} size={17} />}{children}</span>
+const Hint = ({ icon, symbols, tone = '', children }: { icon: SymbolName; symbols: boolean; tone?: string; children: React.ReactNode }) => <span className={`flex items-center gap-1 text-sm whitespace-nowrap ${tone || 'text-mute'}`}>{symbols && <Icon name={icon} size={17} />}{children}</span>
 
 // Mehrmals plus oder minus nacheinander ist eine Änderung: „Zurück“ nimmt alle zurück
 function useStep() {

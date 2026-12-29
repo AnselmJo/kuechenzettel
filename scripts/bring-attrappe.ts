@@ -5,13 +5,14 @@ import http from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 
-export interface FakeItem { uuid: string; itemId: string; specification: string }
+export interface FakeItem { uuid: string; itemId: string; specification: string; attributes?: { type: string; content: Record<string, boolean> }[] }
 export interface FakeBring {
   url: string
   lists: Map<string, { name: string; purchase: FakeItem[]; recently: FakeItem[]; activity?: unknown[] }>
   log: { method: string; path: string; changes: number }[]
   latency: number
   fail: { status: number; times: number; afterApply?: boolean } | undefined
+  noMarks: boolean // Bring! lehnt Markierungen ab
   expireTokens(): void
   killRefresh(): void
   close(): Promise<void>
@@ -35,7 +36,7 @@ export async function startFakeBring(port = 0): Promise<FakeBring> {
     return { access_token, refresh_token, token_type: 'Bearer', expires_in: 604799 }
   }
   const fake: FakeBring = {
-    url: '', log: [], latency: 0, fail: undefined,
+    url: '', log: [], latency: 0, fail: undefined, noMarks: false,
     lists: new Map([
       ['liste-1', { name: 'Zuhause', purchase: [], recently: [] }],
       ['liste-2', { name: 'Drogerie', purchase: [], recently: [] }],
@@ -85,12 +86,15 @@ export async function startFakeBring(port = 0): Promise<FakeBring> {
       return json(200, { uuid: hit[1], status: 'SHARED', purchase: old(list.purchase), recently: old(list.recently) })
     }
     if (req.method === 'PUT' && hit[2] === '/items') {
-      const { changes } = JSON.parse(body) as { changes: { itemId: string; spec: string; uuid?: string; operation: string }[] }
+      const { changes } = JSON.parse(body) as { changes: { itemId: string; spec: string; uuid?: string; operation: string; attribute?: { type: string; content: Record<string, boolean> } }[] }
       if (changes.some((c) => !c.itemId)) return json(400, { message: 'itemId missing', error: 'x', errorcode: 0 })
+      // Aufbau nach bring-api (Vorschlag 318): eigene Änderung, nur für Artikel, die schon dastehen
+      if (fake.noMarks && changes.some((c) => c.operation === 'ATTRIBUTE_UPDATE')) return json(400, { message: 'operation', error: 'x', errorcode: 0 })
       entry.changes = changes.length
       for (const c of changes) {
         const same = (i: FakeItem) => (c.uuid ? i.uuid === c.uuid : i.itemId === c.itemId)
         const old = list.purchase.find(same)
+        if (c.operation === 'ATTRIBUTE_UPDATE') { if (old) old.attributes = [c.attribute!]; continue }
         list.recently = list.recently.filter((i) => !same(i) && !(c.operation === 'TO_PURCHASE' && i.itemId === c.itemId))
         if (c.operation === 'TO_PURCHASE') {
           // Neue Kennung heißt neue Kachel, auch wenn der Artikel schon dasteht

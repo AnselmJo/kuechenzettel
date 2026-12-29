@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { isCookidoo } from '../core/import.ts'
+import { MARKS, type Mark } from '../core/marks.ts'
 import type { Member } from '../core/sync.ts'
 import { SYMBOLS, SYMBOLS_FILLED, type SymbolName } from './symbols.ts'
 
@@ -9,8 +11,45 @@ export const Icon = ({ name, size = 24, fill = false, className = '' }: { name: 
 export const IconButton = ({ name, label, onClick, fill, soft, className = '', size = 24, pressed }: { name: SymbolName; label: string; onClick: () => void; fill?: boolean; soft?: boolean; className?: string; size?: number; pressed?: boolean }) => (
   <button type="button" className={`icon ${soft ? 'icon-soft' : ''} ${className}`} aria-label={label} title={label} aria-pressed={pressed} onClick={(e) => { e.stopPropagation(); onClick() }}><Icon name={name} size={size} fill={Boolean(fill)} /></button>
 )
-// Öffnet Cookidoo oder die Webseite direkt
-export const LinkOut = ({ url, title }: { url: string; title: string }) => <a className="icon -mr-2.5 text-blue" href={url} target="_blank" rel="noreferrer" aria-label={`${title} öffnen`} onClick={(e) => e.stopPropagation()}><Icon name="arrow-up-right" size={20} /></a>
+// Öffnet das Rezept direkt: „TM“ für Cookidoo, Pfeil für andere Webseiten. Buchstaben statt Logo, das gehört uns nicht
+export const LinkOut = ({ url, title }: { url: string; title: string }) => { const tm = isCookidoo(url); return <a className={`icon text-blue ${tm ? 'icon-soft' : ''}`} href={url} target="_blank" rel="noreferrer" aria-label={`${title} ${tm ? 'in Cookidoo' : 'im Netz'} öffnen`} onClick={(e) => e.stopPropagation()}>{tm ? <b className="text-[17px] tracking-tight">TM</b> : <Icon name="arrow-up-right" size={24} />}</a> }
+
+// Rezeptfoto. Fehlt es, bleibt eine ruhige Farbfläche, je Name immer dieselbe
+export function Thumb({ title, src, size = 52 }: { title: string; src?: string | undefined; size?: number }) {
+  const [broken, setBroken] = useState(false), tone = [...title].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % 5
+  if (src && !broken) return <img src={src} alt="" width={size} height={size} loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="shrink-0 rounded-2xl object-cover" style={{ width: size, height: size }} />
+  return <span aria-hidden="true" className={`tone-${tone} grid shrink-0 place-items-center rounded-2xl`} style={{ width: size, height: size }}><Icon name="cooking-pot" size={size * 0.5} /></span>
+}
+
+// Markierungen: anzeigen und umschalten. Immer Zeichen und Wort zusammen
+export const MarkTags = ({ marks }: { marks?: Mark[] | undefined }) => (marks?.length ? <span className="flex flex-wrap justify-center gap-1">{MARKS.filter((m) => marks.includes(m.id)).map((m) => <span key={m.id} className={`mark mark-${m.id}`}><Icon name={m.id} size={14} />{m.name}</span>)}</span> : null)
+export const MarkPicker = ({ marks, onFlip, label = 'Markierung' }: { marks: Mark[]; onFlip: (m: Mark) => void; label?: string }) => <div className="flex flex-wrap gap-2" role="group" aria-label={label}>{MARKS.map((m) => <button key={m.id} type="button" className="chip gap-1.5" aria-pressed={marks.includes(m.id)} onClick={() => onFlip(m.id)}><Icon name={m.id} size={18} />{m.name}</button>)}</div>
+
+// Weit nach rechts wischen löscht. Kürzer schnappt es zurück. Am linken Rand gehört das Wischen dem Handy
+export function Swipe({ onAway, children }: { onAway: () => void; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null), from = useRef<{ x: number; y: number; on: boolean }>(undefined), swiped = useRef(false), [far, setFar] = useState<boolean>() // undefined: gerade wird nicht gewischt
+  const slide = (x: number, smooth = false) => { const el = box.current; if (el) { el.style.transition = smooth ? 'translate .18s' : ''; el.style.translate = x ? `${x}px` : '' } }
+  const end = (e: React.PointerEvent) => {
+    const f = from.current; from.current = undefined
+    if (!f?.on) return
+    const width = box.current!.offsetWidth, gone = e.type === 'pointerup' && e.clientX - f.x > width * 0.45
+    slide(gone ? width : 0, true); setTimeout(() => { setFar(undefined); if (gone) { slide(0); onAway() } }, 180)
+  }
+  return (
+    <div className="relative overflow-hidden rounded-xl">
+      {far !== undefined && <span className={`absolute inset-y-0 right-2 left-0 flex items-center gap-2 rounded-xl pl-4 font-semibold text-white ${far ? 'bg-[#b3261e]' : 'bg-mute'}`} aria-hidden="true"><Icon name="trash" size={22} />{far ? 'Loslassen' : 'Löschen'}</span>}
+      <div ref={box} className={`relative touch-pan-y ${far === undefined ? '' : 'bg-card'}`}
+        onPointerDown={(e) => { swiped.current = false; if (e.button === 0 && !(e.pointerType === 'touch' && e.clientX < 24)) from.current = { x: e.clientX, y: e.clientY, on: false } }}
+        onPointerMove={(e) => {
+          const f = from.current; if (!f) return
+          const x = e.clientX - f.x, y = Math.abs(e.clientY - f.y)
+          if (!f.on) { if (y > 12 || x < -12) { from.current = undefined; return } if (x < 14 || x < y * 2) return; f.on = true; swiped.current = true; box.current!.setPointerCapture(e.pointerId) }
+          slide(Math.max(0, x)); setFar(x > box.current!.offsetWidth * 0.45)
+        }}
+        onPointerUp={end} onPointerCancel={end} onDragStart={(e) => e.preventDefault()} onClickCapture={(e) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false } }}>{children}</div>
+    </div>
+  )
+}
 
 export function Avatar({ who, size = 32 }: { who?: Member | undefined; size?: number }) {
   const [broken, setBroken] = useState(false)
@@ -21,7 +60,7 @@ export function Avatar({ who, size = 32 }: { who?: Member | undefined; size?: nu
 // Blatt von unten. tall: volle Höhe
 export function Sheet({ label, title, onClose, children, footer, actions, tall = false }: { label: string; title?: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; actions?: ReactNode; tall?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null), from = useRef<number>(undefined), scroll = useRef<HTMLDivElement>(null)
-  useEffect(() => { ref.current?.showModal(); ref.current?.focus() }, [])
+  useEffect(() => { const box = ref.current; box?.showModal(); (box?.querySelector<HTMLElement>('[data-first]') ?? box)?.focus() }, []) // data-first: hier steht der Cursor gleich drin
   const close = () => ref.current?.close()
   // nach unten wischen schließt
   const move = (y: number) => { if (from.current !== undefined && ref.current) ref.current.style.translate = `0 ${Math.max(0, y - from.current)}px` }
@@ -30,8 +69,9 @@ export function Sheet({ label, title, onClose, children, footer, actions, tall =
     <dialog ref={ref} tabIndex={-1} aria-label={label} onClose={(e) => { if (e.target === e.currentTarget) onClose() }} onClick={(e) => { if (e.target === ref.current) close() }}
       onTouchStart={(e) => { e.stopPropagation(); if ((scroll.current?.scrollTop ?? 0) <= 0 && !(e.target as Element).closest('input, textarea, select, [data-drag]')) from.current = e.touches[0]!.clientY }} onTouchMove={(e) => { e.stopPropagation(); move(e.touches[0]!.clientY) }} onTouchEnd={(e) => { e.stopPropagation(); end(e.changedTouches[0]!.clientY) }}>
       <div className={`flex flex-col ${tall ? 'h-[94dvh]' : 'max-h-[94dvh]'}`}>
-        <div className="flex items-start gap-1 pt-3 pr-3 pb-2 pl-5">
-          <div className="min-w-0 flex-1 self-center py-1 text-[22px] leading-tight font-bold">{title ?? label}</div>{actions}<IconButton name="x" label="Schließen" onClick={close} />
+        <span className="mx-auto mt-2 h-1.5 w-11 shrink-0 rounded-full bg-line" aria-hidden="true" />
+        <div className="relative flex items-start gap-1 pt-1.5 pr-3 pb-2 pl-5">
+          <div className="min-w-0 flex-1 self-center py-1 text-xl leading-tight font-bold">{title ?? label}</div>{actions}<IconButton name="x" label="Schließen" onClick={close} />
         </div>
         <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto px-5 pb-6">{children}</div>
         <ToastView />
@@ -54,7 +94,7 @@ function ToastView() {
   const back = async () => { const { undo } = toast!; show(); try { await undo!() } catch (e) { show({ text: reason(e), tone: 'bad' }) } }
   return (
     <div aria-live="polite" className="px-4">
-      {toast && <div className={`pop pointer-events-auto mx-auto mb-3 flex w-fit max-w-full items-center gap-1 rounded-2xl pl-4 text-[15px] text-white shadow-lg ${toast.undo ? 'pr-1' : 'pr-4'} ${toast.tone === 'bad' ? 'bg-[#b3261e]' : 'bg-[#14241b] dark-line'}`}>
+      {toast && <div className={`pop pointer-events-auto mx-auto mb-3 flex w-fit max-w-full items-center gap-1 rounded-2xl pl-4 text-base text-white shadow-lg ${toast.undo ? 'pr-1' : 'pr-4'} ${toast.tone === 'bad' ? 'bg-[#b3261e]' : 'bg-[#14241b] dark-line'}`}>
         <span className="clamp py-3 leading-tight">{toast.text}</span>
         {toast.undo && <button className="min-h-11 shrink-0 px-3 font-bold text-[#7fd6a6]" onClick={() => void back()}>Zurück</button>}
       </div>}
@@ -91,13 +131,13 @@ export function usePress(onTap: () => void, onLong: () => void) {
 // Zahl mit minus und plus
 export const Stepper = ({ value, onChange, label, min = 1, max = 99 }: { value: number; onChange: (n: number) => void; label: string; min?: number; max?: number }) => (
   <div className="flex items-center" role="group" aria-label={label}>
-    <IconButton name="minus" label={`${label}: weniger`} size={18} className="text-blue" onClick={() => onChange(Math.max(min, value - 1))} />
+    <IconButton name="minus" label={`${label}: weniger`} size={20} soft className="text-blue" onClick={() => onChange(Math.max(min, value - 1))} />
     <span className="min-w-8 text-center font-semibold tabular-nums">{value}</span>
-    <IconButton name="plus" label={`${label}: mehr`} size={18} className="text-blue" onClick={() => onChange(Math.min(max, value + 1))} />
+    <IconButton name="plus" label={`${label}: mehr`} size={20} soft className="text-blue" onClick={() => onChange(Math.min(max, value + 1))} />
   </div>
 )
 export const Switch = ({ on, onChange, label, disabled = false }: { on: boolean; onChange: (on: boolean) => void; label: string; disabled?: boolean }) => <input type="checkbox" role="switch" className="switch" aria-label={label} checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-export const Heading = ({ children }: { children: ReactNode }) => <h2 className="m-0 pt-6 pb-1 text-sm font-bold text-mute">{children}</h2>
+export const Heading = ({ children }: { children: ReactNode }) => <h2 className="m-0 pt-7 pb-1.5 text-lg font-bold">{children}</h2>
 export const Empty = ({ text }: { text: string }) => <p className="m-0 py-10 text-center text-mute">{text}</p>
 // Ohne HTTPS (Vorschau im WLAN) fehlt navigator.clipboard, dann der alte Weg. Das Feld muss im offenen Blatt liegen, sonst bekommt es keinen Cursor
 export const copy = async (text: string) => {

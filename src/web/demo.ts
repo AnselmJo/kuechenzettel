@@ -2,7 +2,7 @@
 import { bookSent } from '../core/demand.ts'
 import { addDays, parseRecipe, toIngredient } from '../core/import.ts'
 import { problemWith } from '../core/model.ts'
-import { applyChanges, inverse, moveBooks } from '../core/lists.ts'
+import { applyChanges, moveBooks, planChange } from '../core/lists.ts'
 import { reconcile } from '../core/reconcile.ts'
 import { stateOf } from '../core/stock.ts'
 import type { BringChange, BringItem, Recipe } from '../core/types.ts'
@@ -34,7 +34,8 @@ const recipes: [string, Recipe][] = [
 
 export function fillDemo(store: Store): Backend {
   const day = (n: number) => addDays(today(), n)
-  const put = (type: string, id: string, data: object) => store.records.set(`${type}/${id}`, { type, id, version: 0, data: data as Record<string, unknown>, deleted: false })
+  const row = (type: string, id: string, data: object) => ({ type, id, version: 0, data: data as Record<string, unknown>, deleted: false }), start: ReturnType<typeof row>[] = []
+  const put = (type: string, id: string, data: object) => { start.push(row(type, id, data)) }
   for (const [id, r] of recipes) put('recipe', id, r)
   const plan = (id: string, n: number | null, title: string, more: object = {}) => put('plan', id, { date: n === null ? null : day(n), title, ...more })
   plan('p1', -1, 'Carbonara', { recipeId: 'carbonara', servings: 4, cook: 'a', cooked: true })
@@ -56,7 +57,7 @@ export function fillDemo(store: Store): Backend {
   ]
   stock.forEach(([name, n, unit, more], i) => { const amount = makeAmount(n, unit); put('pantry', `v${i}`, { name, ...(amount && { amount }), state: stateOf(amount, (more as { minimum?: never })?.minimum), ...more }) })
   put('setting', 'app', { name: 'Unser Zuhause', diet: 'vegetarisch', lists: ['liste-1', 'liste-2', 'liste-3'], main: 'liste-1', assign: { Zahnpasta: 'liste-2', Toilettenpapier: 'liste-2' } })
-  store.name = 'Unser Zuhause'
+  store.receive(start, true)
   store.members = [{ id: 'a', name: 'Alex', role: 'owner', photo: FACES.alex }, { id: 'k', name: 'Kim', role: 'member', photo: FACES.kim }]
   const ago = (min: number) => Date.now() - min * 60_000
   store.history = [
@@ -76,14 +77,17 @@ export function fillDemo(store: Store): Backend {
   return {
     me: { id: 'a', name: 'Alex' },
     // Im Entwurf gibt es keinen Server. Was er ablehnen würde, soll trotzdem sofort auffallen
-    push(change) { const wrong = problemWith(JSON.parse(JSON.stringify(change.records))); if (wrong && change.records[0]?.type !== 'sent') console.error(`Der Server würde ablehnen: ${wrong}`, change) },
+    push(change) {
+      const wrong = problemWith(JSON.parse(JSON.stringify(change.records))); if (wrong && change.records[0]?.type !== 'sent') console.error(`Der Server würde ablehnen: ${wrong}`, change)
+      store.settle(change.opId)
+    },
     async lists() { return [{ listUuid: 'liste-1', name: 'Zuhause' }, { listUuid: 'liste-2', name: 'Drogerie' }, { listUuid: 'liste-3', name: 'Baumarkt' }] },
     async readList(id) { return bring.get(id) ?? [] },
     async change({ label, items, parts, undoes }) {
       await wait()
-      const back = parts.map((p) => ({ listUuid: p.listUuid, changes: inverse(bring.get(p.listUuid) ?? [], p.changes) }))
-      moveBooks(parts, (id) => store.sent(id)).forEach((book, id) => put('sent', id, book))
-      for (const p of parts) apply(p.listUuid, p.changes)
+      const { parts: work, back } = planChange(parts, (id) => bring.get(id) ?? [], undoes !== undefined)
+      store.receive([...moveBooks(work, (id) => store.sent(id))].map(([id, book]) => row('sent', id, book)))
+      for (const p of work) apply(p.listUuid, p.changes)
       return undoes ?? store.log({ label, area: 'list', items, back, canUndo: true })
     },
     async send(job) {
@@ -95,14 +99,13 @@ export function fillDemo(store: Store): Backend {
       undo.set(job.sendId, { changes: plan.undo, before })
       const done = job.needs.filter((n) => n.checked)
       for (const h of store.history) if (h.send?.list === job.listUuid) h.canUndo = false // wie der Server: nur die letzte Übergabe lässt sich zurücknehmen
-      return store.do(`${done.length} an Bring! gesendet`, [{ type: 'sent', id: job.listUuid, patch: { rows: bookSent(book.rows, done, job.removed), written: plan.written } }], { items: done.map((n) => n.name), send: { list: job.listUuid, id: job.sendId } })
+      return { seq: store.do(`${done.length} an Bring! gesendet`, [{ type: 'sent', id: job.listUuid, patch: { rows: bookSent(book.rows, done, job.removed), written: plan.written } }], { items: done.map((n) => n.name), send: { list: job.listUuid, id: job.sendId } }) }
     },
     async undoSend(id, sendId) {
       const u = undo.get(sendId)
       if (!u) throw new Error('Das lässt sich nicht mehr zurücknehmen.')
       await wait(); apply(id, u.changes); undo.delete(sendId)
-      store.records.set(`sent/${id}`, { type: 'sent', id, version: 0, data: (u.before as Record<string, unknown> | null) ?? { rows: [], written: [] }, deleted: false })
-      store.changed()
+      store.receive([row('sent', id, u.before ?? { rows: [], written: [] })])
     },
     examples: EXAMPLES,
     async readRecipe() { throw new Error('Im Entwurf lassen sich keine fremden Seiten öffnen.') },

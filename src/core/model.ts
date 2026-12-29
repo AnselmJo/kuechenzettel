@@ -2,6 +2,7 @@
 // Neuer Bereich oder neues Feld: hier eintragen, dann fließt es durch Abgleich, Verlauf, Rückgängig und Sicherung.
 // Alles andere weist der Server ab, damit nie Fremdes oder Riesiges in den Daten landet.
 import { COURSES } from './course.ts'
+import { MARKS } from './marks.ts'
 import { HOUSEHOLD_SETTINGS, valid } from './settings.ts'
 
 type Check = (v: unknown) => boolean
@@ -46,12 +47,15 @@ export function problemWith(records: unknown): string | undefined {
 }
 
 // ── Übergabe an Bring! ──────────────────────────────────────────────────────
+const marks = listOf(3, oneOf(...MARKS.map((m) => m.id)))
 const words = listOf(60, text(200)), amounts = listOf(20, shape({ value: number(-1e7, 1e7), unit: text(20), dimension: oneOf('mass', 'volume', 'count', 'other'), spoon: flag }, ['value', 'unit', 'dimension']))
 const need = shape({
-  itemId: text(120), name: text(120), known: flag, state: text(20), checked: flag, hint: text(200), notes: words, dishes: words,
+  itemId: text(120), name: text(120), known: flag, state: text(20), checked: flag, marks, hint: text(200), notes: words, dishes: words,
   parts: listOf(100, shape({ source: text(80), dish: text(200), variant: text(80), amounts }, ['source', 'variant', 'amounts'])), total: listOf(20, shape({ variant: text(80), amounts }, ['variant', 'amounts'])), delta: listOf(20, shape({ variant: text(80), amounts }, ['variant', 'amounts'])),
 }, ['itemId', 'name', 'state', 'checked', 'notes', 'dishes', 'parts', 'total', 'delta'])
 export const validNeeds = listOf(500, need)
 const job = shape({ sendId: id, listUuid: id, needs: validNeeds, removed: listOf(500, text(80)), ledger: number(0, Number.MAX_SAFE_INTEGER), showDishes: flag }, ['sendId', 'listUuid', 'needs', 'removed', 'ledger', 'showDishes'])
 export const validJob = (v: unknown): boolean => job(v)
+const listJob = shape({ opId: id, label: text(200), items: listOf(500, text(200)), parts: listOf(10, shape({ listUuid: id, changes: listOf(500, shape({ itemId: text(200), spec: text(191), uuid: id, operation: oneOf('TO_PURCHASE', 'TO_RECENTLY', 'REMOVE', 'ATTRIBUTE_UPDATE'), marks }, ['itemId', 'spec', 'operation'])) }, ['listUuid', 'changes'])) }, ['opId', 'label', 'items', 'parts'])
+export const validListJob = (v: unknown): boolean => listJob(v)
 export const validId = id

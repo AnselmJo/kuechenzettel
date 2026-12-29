@@ -1,5 +1,6 @@
 // Mehrere Einkaufslisten: Artikel mit fester Liste gehen dorthin, alles andere auf die gewählte.
 import type { Need, SentRow } from './demand.ts'
+import { joinMarks } from './marks.ts'
 import { nameKey } from './names.ts'
 import type { Written } from './reconcile.ts'
 import { SPEC_MAX } from './spec.ts'
@@ -10,10 +11,10 @@ export interface ListPart { listUuid: string; changes: BringChange[] }
 export interface Book { rows: SentRow[]; written: Written[] } // was wir auf eine Liste gebracht haben
 type Assign = Record<string, string> // Artikel -> feste Liste. Verglichen wird der Wortstamm, gespeichert der lesbare Name
 
-// Was in der App als Reiter steht. Nichts gewählt heißt alle, die Hauptliste ist immer dabei
-export function visibleLists<T extends List>(all: T[], chosen: string[], main: string): T[] {
-  if (!chosen.length) return all
-  return [...new Set(chosen.includes(main) ? chosen : [main, ...chosen])].flatMap((id) => all.find((l) => l.listUuid === id) ?? [])
+// Was in der App als Reiter steht: alle außer den ausgeblendeten. Neue Listen kommen von selbst hinten dazu, die Hauptliste ist immer dabei
+export function visibleLists<T extends List>(all: T[], order: string[], hidden: string[], main: string): T[] {
+  const place = (l: T) => { const at = order.indexOf(l.listUuid); return at < 0 ? order.length : at }
+  return all.filter((l) => l.listUuid === main || !hidden.includes(l.listUuid)).sort((a, b) => place(a) - place(b))
 }
 
 export const fixedList = (assign: Assign, itemId: string): string | undefined => Object.entries(assign).find(([name]) => nameKey(name) === nameKey(itemId))?.[1]
@@ -46,8 +47,8 @@ export function applyChanges(list: BringItem[], changes: BringChange[]): BringIt
   const out = [...list]
   for (const c of changes) {
     const at = place(out, c)
-    if (c.operation !== 'TO_PURCHASE') { if (at >= 0) out.splice(at, 1) } else {
-      const item = { itemId: c.itemId, specification: c.spec, ...(c.uuid && { uuid: c.uuid }) }
+    if (c.operation === 'ATTRIBUTE_UPDATE') { if (at >= 0) { const { marks: _old, ...item } = out[at]!; out[at] = { ...item, ...(c.marks?.length && { marks: c.marks }) } } } else if (c.operation !== 'TO_PURCHASE') { if (at >= 0) out.splice(at, 1) } else {
+      const marks = out[at]?.marks, item: BringItem = { itemId: c.itemId, specification: c.spec, ...(c.uuid && { uuid: c.uuid }), ...(marks && { marks }) }
       if (at >= 0) out[at] = item; else out.push(item)
     }
   }
@@ -58,8 +59,9 @@ export function inverse(list: BringItem[], changes: BringChange[]): BringChange[
   const back: BringChange[] = []
   let now = list
   for (const c of changes) {
-    const old = now[place(now, c)]
-    if (old) back.unshift({ itemId: old.itemId, spec: old.specification, ...(old.uuid && { uuid: old.uuid }), operation: 'TO_PURCHASE' })
+    const old = now[place(now, c)], mark = (i: BringItem): BringChange => ({ itemId: i.itemId, spec: '', ...(i.uuid && { uuid: i.uuid }), operation: 'ATTRIBUTE_UPDATE', marks: i.marks ?? [] })
+    if (old && c.operation === 'ATTRIBUTE_UPDATE') back.unshift(mark(old))
+    else if (old) back.unshift({ itemId: old.itemId, spec: old.specification, ...(old.uuid && { uuid: old.uuid }), operation: 'TO_PURCHASE' }, ...(old.marks?.length && c.operation !== 'TO_PURCHASE' ? [mark(old)] : []))
     else if (c.operation === 'TO_PURCHASE') back.unshift({ ...c, operation: 'REMOVE' })
     now = applyChanges(now, [c])
   }
@@ -71,15 +73,35 @@ export const tickOff = (i: BringItem): BringChange => ({ itemId: i.itemId, spec:
 export function moveItem(item: BringItem, spec: string, from: string, to: string, there: BringItem[], newId: () => string): ListPart[] {
   const same = there.find((i) => nameKey(i.itemId) === nameKey(item.itemId)), theirs = same?.specification.trim() ?? ''
   const joined = !theirs ? spec : !spec || theirs.includes(spec) ? theirs : `${theirs} + ${spec}`, fits = same && joined.length <= SPEC_MAX
-  const add: BringChange[] = fits && joined === theirs ? [] : [{ itemId: item.itemId, spec: fits ? joined : spec, uuid: (fits && same.uuid) || newId(), operation: 'TO_PURCHASE' }]
+  const uuid = (fits && same.uuid) || newId(), marks = joinMarks(fits ? same.marks : [], item.marks)
+  const add: BringChange[] = [...(fits && joined === theirs ? [] : [{ itemId: item.itemId, spec: fits ? joined : spec, uuid, operation: 'TO_PURCHASE' as const }]), ...(marks.length ? [{ itemId: item.itemId, spec: '', uuid, operation: 'ATTRIBUTE_UPDATE' as const, marks }] : [])]
   return [{ listUuid: from, changes: [{ ...tickOff(item), operation: 'REMOVE' }] }, { listUuid: to, changes: add }]
+}
+// Gegen den frischen Stand prüfen, bevor etwas rausgeht. gone: Artikel, die inzwischen jemand abgehakt hat. Sonst käme er durch Ändern oder Verschieben wieder
+export function planChange(parts: ListPart[], read: (listUuid: string) => BringItem[], trusted = false): { parts: ListPart[]; back: ListPart[]; gone: string[] } {
+  const gone: string[] = [], leaves = (c: BringChange) => c.operation === 'REMOVE' || c.operation === 'TO_RECENTLY'
+  const comes = (c: BringChange, but: ListPart) => parts.some((p) => p !== but && p.changes.some((x) => x.operation === 'TO_PURCHASE' && nameKey(x.itemId) === nameKey(c.itemId)))
+  const moved = (c: BringChange, but: ListPart) => parts.some((p) => p !== but && p.changes.some((x) => x.operation === 'REMOVE' && nameKey(x.itemId) === nameKey(c.itemId)))
+  const out = parts.map((part) => {
+    let now = read(part.listUuid)
+    const changes = part.changes.filter((c) => {
+      const there = place(now, c) >= 0
+      if (!there && !trusted && (leaves(c) ? comes(c, part) : c.operation === 'TO_PURCHASE' && !moved(c, part))) gone.push(c.itemId)
+      if (!there && c.operation !== 'TO_PURCHASE') return false
+      now = applyChanges(now, [c])
+      return true
+    })
+    return { listUuid: part.listUuid, changes }
+  })
+  const work = out.filter((p) => p.changes.length).sort((a, b) => Number(a.changes.some(leaves)) - Number(b.changes.some(leaves))) // erst dazu, dann weg: so geht nie etwas verloren
+  return { parts: work, back: work.map(({ listUuid, changes }) => ({ listUuid, changes: inverse(read(listUuid), changes) })), gone }
 }
 // Beim Verschieben ziehen unsere Vermerke mit um. Sonst landete die nächste Änderung am Plan wieder auf der alten Liste
 export function moveBooks(parts: ListPart[], read: (listUuid: string) => Book): Map<string, Book> {
   const books = new Map(parts.map((p) => [p.listUuid, read(p.listUuid)]))
   for (const from of parts) for (const gone of from.changes.filter((c) => c.operation === 'REMOVE')) {
     const key = nameKey(gone.itemId), is = (x: { itemId: string }) => nameKey(x.itemId) === key
-    const to = parts.find((p) => p !== from && (!p.changes.length || p.changes.some((c) => c.operation === 'TO_PURCHASE' && is(c))))
+    const to = parts.find((p) => p !== from && (p.changes.every((c) => c.operation === 'ATTRIBUTE_UPDATE') || p.changes.some((c) => c.operation === 'TO_PURCHASE' && is(c))))
     if (!to) continue
     const a = books.get(from.listUuid)!, b = books.get(to.listUuid)!, spec = to.changes.find(is)?.spec
     books.set(from.listUuid, { rows: a.rows.filter((r) => !is(r)), written: a.written.filter((w) => !is(w)) })

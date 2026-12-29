@@ -5,9 +5,9 @@ import { FALLBACK_ARTICLES } from '../bring/catalog-fallback.ts'
 import { createCatalog } from '../bring/catalog.ts'
 import { deeplink, importPage, itemsForOfficial } from '../bring/official.ts'
 import type { Need } from '../core/demand.ts'
-import { validId, validJob, validNeeds } from '../core/model.ts'
+import { validId, validJob, validListJob, validNeeds } from '../core/model.ts'
 import { reconcile } from '../core/reconcile.ts'
-import { recipeFromBringParser, recipeFromHtml, type BringParsed } from '../core/schema-org.ts'
+import { pageFromHtml, recipeFromBringParser, recipeFromHtml, type BringParsed } from '../core/schema-org.ts'
 import { random, same, sha256, sign, unsign } from './crypto.ts'
 import { Guard, network } from './guard.ts'
 import { body, fetchPage, imageType, json, Problem, publicUrl, readLimited, SHIELD } from './http.ts'
@@ -67,7 +67,7 @@ async function owner(request: Request, env: Env) {
   return m
 }
 
-const value = <T>(o: Outcome<T>): T => { if (o.ok) return o.value; throw new Problem(o.kind === 'expired' ? 409 : o.kind === 'stale' ? 412 : 502, o.message, o.kind) }
+const value = <T>(o: Outcome<T>): T => { if (o.ok) return o.value; throw new Problem(o.kind === 'expired' ? 409 : o.kind === 'stale' ? 412 : o.kind === 'gone' ? 410 : 502, o.message, o.kind) }
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
 // Raten zwecklos machen: je Anschluss und insgesamt. Steht immer hinter der Tür:
@@ -103,9 +103,11 @@ async function loadArticles(): Promise<Record<string, string>> {
 async function readRecipe(env: Env, link: string) {
   const url = publicUrl(link)
   if (!url) throw new Problem(400, 'Das ist kein Link zu einer Webseite.')
+  let named: ReturnType<typeof pageFromHtml> // Seite ohne Zutaten: wenigstens ihr Titel und Bild
   try {
     const page = await fetchPage(url), hit = page && recipeFromHtml(page.html, url.href)
     if (hit?.ingredients.length) return hit
+    named = page && (hit ?? pageFromHtml(page.html, url.href))
   } catch { /* zweiter Versuch unten */ }
   try {
     const res = await fetch(`${env.BRING_URL}/bringrecipes/parser?${new URLSearchParams({ url: url.href })}`, { signal: AbortSignal.timeout(6000) })
@@ -113,6 +115,7 @@ async function readRecipe(env: Env, link: string) {
     const hit = bytes && recipeFromBringParser(JSON.parse(new TextDecoder().decode(bytes)) as BringParsed, url.href)
     if (hit) return hit
   } catch { /* dann eben nur der Link */ }
+  if (named) return named
   throw new Problem(422, 'Auf dieser Seite habe ich kein Rezept gefunden. Name und Link genügen aber.', 'unreadable')
 }
 
@@ -174,7 +177,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       return json({ name: clean, household: target.key }, 200, { 'set-cookie': cookie(await sign(env.SECRET, `${key}~${secret}`), HALF_YEAR) })
     }
     case 'POST /api/einladung/ansehen': return json({ name: (await readInvite(env, (await body<{ invite: string }>(request)).invite)).name })
-    case 'GET /api/ich': { const { name, photo, bring, households } = await identify(request, env); return json({ name, photo, bring, households }) }
+    case 'GET /api/ich': { const { key, name, photo, bring, households } = await identify(request, env); return json({ id: await personId(key), name, photo, bring, households }) }
     case 'POST /api/abmelden': {
       const me = await identify(request, env), { all } = await body<{ all: boolean }>(request)
       if (all === true) { await me.stub.signOutOthers(me.secret); const id = await personId(me.key); await Promise.all(me.households.map((h) => household(env, h.key).kick(id))) }
@@ -254,6 +257,18 @@ async function route(request: Request, env: Env): Promise<Response> {
       const { listUuid, sendId } = await body<{ listUuid: string; sendId: string }>(request)
       if (!validId(listUuid) || !validId(sendId)) throw new Problem(400, 'Anfrage nicht verstanden.')
       return json({ seq: value(await home.undoSend(who, me.key, listUuid!, sendId!)) })
+    }
+    case 'POST /api/bring/aendern': { // abhaken, Menge, Markierung, verschieben, leeren
+      const { me, home, who } = await member(request, env)
+      const job = await body(request, 1_000_000)
+      if (!validListJob(job) || String((job as { opId: string }).opId).startsWith('undo-')) throw new Problem(400, 'Anfrage nicht verstanden.')
+      if (!me.bring) throw new Problem(409, 'Bitte zuerst mit Bring! verbinden.', 'expired')
+      return json(value((await home.changeLists(who, me.key, job as Parameters<Household['changeLists']>[2])) as Outcome<{ seq: number; note?: string }>))
+    }
+    case 'POST /api/bring/aendern/zurueck': {
+      const { me, home, who } = await member(request, env), { seq } = await body<{ seq: number }>(request)
+      if (!Number.isSafeInteger(seq)) throw new Problem(400, 'Anfrage nicht verstanden.')
+      return json(value((await home.undoLists(who, me.key, seq!)) as Outcome<{ seq: number; note?: string }>))
     }
     case 'POST /api/bring/offiziell': { // Ersatzweg ohne Bring!-Anmeldung
       const { key, home } = await member(request, env)

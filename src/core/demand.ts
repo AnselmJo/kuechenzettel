@@ -2,6 +2,7 @@
 import { convert } from './stock.ts'
 import type { Amount, Ingredient, PantryItem, PlanEntry, Recipe } from './types.ts'
 import type { Catalog } from '../bring/catalog.ts'
+import type { Mark } from './marks.ts'
 import { nameKey } from './names.ts'
 import { formatAmount, sameKind, scaleAmount, subtractAmounts, sumAmounts } from './units.ts'
 
@@ -23,6 +24,7 @@ export interface Need {
   dishes: string[]
   state: NeedState
   checked: boolean
+  marks?: Mark[] // so in Bring! markieren
   hint?: string
 }
 

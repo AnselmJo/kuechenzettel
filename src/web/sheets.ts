@@ -1,5 +1,6 @@
 // Blätter, die nicht zum ersten Bild gehören. App.tsx lädt sie in einem Paket direkt nach dem Start
 export { History } from './History.tsx'
+export { Ideas } from './Ideas.tsx'
 export { Lists } from './Lists.tsx'
 export { Paste } from './Paste.tsx'
 export { Season } from './Season.tsx'

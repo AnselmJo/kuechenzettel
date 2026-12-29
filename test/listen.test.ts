@@ -16,8 +16,9 @@ const newId = () => `neu-${++n}`
 
 describe('welche Listen man sieht', () => {
   const all = ['a', 'b', 'c'].map((listUuid) => ({ listUuid, name: listUuid }))
-  const ids = (chosen: string[], main = 'a') => visibleLists(all, chosen, main).map((l) => l.listUuid)
-  it('ohne Auswahl alle, sonst in der gewählten Reihenfolge, die Hauptliste immer', () => expect([ids([]), ids(['c', 'a']), ids(['c']), ids(['weg', 'b', 'a'])]).toEqual([['a', 'b', 'c'], ['c', 'a'], ['a', 'c'], ['b', 'a']]))
+  const ids = (order: string[], hidden: string[] = [], main = 'a') => visibleLists(all, order, hidden, main).map((l) => l.listUuid)
+  it('alle in der gewählten Reihenfolge, neue kommen von selbst hinten dazu', () => expect([ids([]), ids(['c', 'a']), ids(['weg', 'b'])]).toEqual([['a', 'b', 'c'], ['c', 'a', 'b'], ['b', 'a', 'c']]))
+  it('ausgeblendete fehlen, die Hauptliste nie', () => expect([ids([], ['b']), ids(['c', 'b', 'a'], ['a', 'c'])]).toEqual([['a', 'c'], ['b', 'a']]))
 })
 
 describe('Text auf der Kachel', () => {

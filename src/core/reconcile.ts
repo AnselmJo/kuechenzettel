@@ -1,10 +1,11 @@
 // Abgleich mit der echten Bring!-Liste: möglichst wenige, sichere Änderungen.
-// Grundsatz: Was andere geschrieben haben, wird nie überschrieben.
+// Grundsatz: Was andere geschrieben haben, wird nie überschrieben. Gleiche Mengen werden zusammengezählt: 1 und 1 ergibt 2.
 import type { Amount, BringChange, BringItem } from './types.ts'
 import type { Need } from './demand.ts'
+import { joinMarks } from './marks.ts'
 import { nameKey } from './names.ts'
 import { sumAmounts } from './units.ts'
-import { buildSpec, SPEC_LIMIT, SPEC_MAX } from './spec.ts'
+import { addTo, buildSpec, SPEC_LIMIT, SPEC_MAX } from './spec.ts'
 
 // Was wir zuletzt auf diese Liste geschrieben haben und dort noch offen ist
 export interface Written {
@@ -74,9 +75,16 @@ export function reconcile({ needs, purchase, written = [], showDishes = true, li
       out.changes.push({ itemId: need.itemId, spec, uuid, operation: 'TO_PURCHASE' })
       out.undo.push({ itemId: need.itemId, spec, uuid, operation: 'REMOVE' })
       book.set(key, { itemId: need.itemId, spec, parts, notes: need.notes, dishes })
+      if (need.marks?.length) out.changes.push({ itemId: need.itemId, spec: '', uuid, operation: 'ATTRIBUTE_UPDATE', marks: need.marks })
       out.added++
     }
     if (!existing) { create(); continue }
+    // Vorhandene Markierungen bleiben, neue kommen dazu
+    const before = existing.marks ?? [], marks = joinMarks(before, need.marks)
+    if (existing.uuid && need.state !== 'less' && marks.length > before.length) {
+      const mark = { itemId: existing.itemId, spec: '', uuid: existing.uuid, operation: 'ATTRIBUTE_UPDATE' as const }
+      out.changes.push({ ...mark, marks }); out.undo.push({ ...mark, marks: before })
+    }
 
     const back: BringChange = { itemId: existing.itemId, spec: existing.specification, ...(existing.uuid && { uuid: existing.uuid }), operation: 'TO_PURCHASE' }
     if (mine) {
@@ -102,9 +110,11 @@ export function reconcile({ needs, purchase, written = [], showDishes = true, li
 
     // Eintrag von jemand anderem: Text bleibt vorne stehen, unserer kommt dahinter
     if (need.state === 'less') { out.untouched++; continue }
-    const ours = specOf(mergeParts(add, []), need.notes, [], limit)
-    const theirs = existing.specification.trim()
-    const spec = !theirs ? specOf(mergeParts(add, []), need.notes, dishes, limit) : !ours || theirs.includes(ours) ? theirs : `${theirs} + ${ours}`
+    const parts = mergeParts(add, []), theirs = existing.specification.trim()
+    // Reine Mengen werden dazugezählt, der Rest kommt dahinter
+    const sum = addTo(theirs, theirs && !need.notes.length ? parts.filter((p) => !p.variant).flatMap((p) => p.amounts) : []), counted = sum.spec !== theirs
+    const ours = specOf(counted ? parts.map((p) => (p.variant ? p : { ...p, amounts: sum.rest })) : parts, need.notes, [], limit)
+    const spec = !theirs ? specOf(parts, need.notes, dishes, limit) : !ours || (!counted && theirs.includes(ours) && !parts.some((p) => p.amounts.length)) ? sum.spec : `${sum.spec} + ${ours}`
     if (spec === theirs) { out.untouched++; continue }
     if (spec.length > SPEC_MAX) { create(); continue } // passt nicht mehr dahinter: eigene Kachel, damit keine Menge verloren geht
     out.changes.push({ ...back, spec })
