@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { prompts } from '../src/core/ai.ts'
 import { exportLists, exportRecipe, exportWeek, type ExportList } from '../src/core/export.ts'
 import { parseImport } from '../src/core/import.ts'
-import { bought, consumption, expiring, missing } from '../src/core/pantry.ts'
+import { bought, consumption, expiring, expiryText, missing, shelves } from '../src/core/pantry.ts'
 import { bundle, type Area, type HistoryRow } from '../src/core/bundles.ts'
 import { guessCourse } from '../src/core/course.ts'
 import { comingSoon, fromStore, inSeason, seasonal } from '../src/core/season.ts'
@@ -54,6 +54,12 @@ describe('Vorräte', () => {
     { id: '2', name: 'Hefe', state: 'out' }, { id: '3', name: 'Reis', state: 'have', expires: '2027-01-02' }, { id: '4', name: 'Salz', state: 'have', always: true },
   ]
   it('fehlende Menge bis zum Mindestbestand', () => expect(missing(items).map((i) => [i.name, i.amount && formatAmount(i.amount)])).toEqual([['Mehl', '700 g'], ['Hefe', '1 Pck.']]))
+  it('was immer da ist, fehlt nie', () => expect(missing([{ id: '1', name: 'Salz', state: 'out', always: true }, { id: '2', name: 'Mehl', state: 'low', always: true, amount: makeAmount(100, 'g')!, minimum: makeAmount(1000, 'g')! }])).toEqual([]))
+  it('jeder Vorrat steht in genau einer Gruppe', () => {
+    const got = shelves([...items, { id: '5', name: 'Quark', state: 'have', expires: '2026-12-30' }, { id: '6', name: 'Äpfel', state: 'have' }], '2026-12-29', 4)
+    expect([got.soon, got.missing, got.rest].map((g) => g.map((p) => p.name))).toEqual([['Quark', 'Reis'], ['Hefe', 'Mehl'], ['Äpfel', 'Salz']])
+  })
+  it('Haltbarkeit in Worten', () => expect(['2027-01-01', '2026-12-30', '2026-12-29', '2026-12-28', '2026-12-20'].map((d) => expiryText(d, '2026-12-29'))).toEqual(['noch 3 Tage', 'noch 1 Tag', 'nur noch heute', 'seit gestern abgelaufen', 'seit 9 Tagen abgelaufen']))
   it('läuft bald ab', () => expect(expiring(items, '2026-12-29').map((p) => p.name)).toEqual(['Reis']))
   it('Verbrauch nach dem Kochen', () => expect(consumption(recipe('Pizza', 4, 'Mehl | 250 g\nSalz | 1 TL\nReis'), 1, items, catalog)).toEqual([
     { id: '1', name: 'Mehl', patch: { amount: { value: 50, unit: 'g', dimension: 'mass' }, state: 'low' } }, { id: '3', name: 'Reis', patch: { state: 'low' } },

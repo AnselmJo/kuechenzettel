@@ -21,7 +21,7 @@ Vorgabe ist oberflaeche.md. Nach jeder Aufgabe Bildschirmfotos in 360 px, hell u
 - [x] **1.4 Rezepte als Liste** mit Suche, drei Filtern, Saison.
 - [x] **1.5 Einkauf:** Reiter für Listen, „Neu aus der Woche“ zugeklappt, Verlauf nur hier. Senden verteilt über `splitByList`, „Zurück“ nimmt alle Teile zurück.
 - [x] **1.6 Listen verwalten.**
-- [ ] **1.7 Vorrat als Liste** mit Worten statt Symbolen.
+- [x] **1.7 Vorrat als Liste** mit kleinen Symbolen, immer mit Wort daneben, abschaltbar.
 - [ ] **1.8 Einstellungen** aus `settings.ts` erzeugt, dazu Wir, Konto, Daten.
 - [ ] **1.9 Einfügen:** zeigt, was erkannt wurde, ein Tipp ändert die Art. „Rezept: Tomatensuppe“ wird ein Gericht.
 - [ ] **1.10 Aufräumen:** Teller, Ringe, ungenutzte Bilder und Symbole entfernen.

@@ -30,6 +30,7 @@ export const HOUSEHOLD_SETTINGS = {
 export const DEVICE_SETTINGS = {
   theme: { group: 'aussehen', kind: 'choice', label: 'Aussehen', options: ['automatisch', 'hell', 'dunkel'], fallback: 'automatisch' },
   start: { group: 'aussehen', kind: 'choice', label: 'Startseite', options: ['woche', 'einkauf'], fallback: 'woche' },
+  symbols: { group: 'vorrat', kind: 'switch', label: 'Bilder und Symbole zeigen', fallback: true },
   quickSend: { group: 'einkauf', kind: 'switch', label: 'Sofort senden', hint: 'Aus: erst die Vorschau zeigen', fallback: true },
 } as const satisfies Record<string, Setting>
 

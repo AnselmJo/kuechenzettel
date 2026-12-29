@@ -142,3 +142,14 @@ describe('fremde Einträge auf der Liste', () => {
     expect(r.changes.find((c) => c.itemId === 'Rahm')!.spec).toBe('die von Weihenstephan + 200 ml')
   })
 })
+
+describe('Buchhaltung', () => {
+  it('was immer da ist, wird auch dann nicht gekauft, wenn es schon einmal gesendet war', () => {
+    const sent = bookSent([], run([week[0]!]).filter((n) => n.name === 'Parmesan')), always: PantryItem[] = [{ id: '1', name: 'Parmesan', state: 'out', always: true }]
+    expect(run([{ ...week[0]!, servings: 8 }], { sent, pantry: always }).find((n) => n.name === 'Parmesan')).toMatchObject({ checked: false, hint: 'Immer da' })
+  })
+  it('Eingetipptes wird nicht gebucht', () => {
+    const typed = buildDemand({ sources: [{ id: 'import:1', ingredients: [{ name: 'Seife' }] }], catalog })
+    expect([typed[0]!.checked, bookSent([], typed)]).toEqual([true, []])
+  })
+})

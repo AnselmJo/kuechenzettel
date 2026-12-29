@@ -3,7 +3,6 @@
 import type { ComponentType } from 'react'
 import type { Settings } from './store.ts'
 import type { Go, Tab } from './go.ts'
-import { Alt } from './alt.tsx'
 import { Pantry } from './Pantry.tsx'
 import { Recipes } from './Recipes.tsx'
 import { Shopping } from './Shopping.tsx'
@@ -15,6 +14,6 @@ export const BEREICHE: Bereich[] = [
   { id: 'week', name: 'Woche', icon: 'calendar-blank', page: Week },
   { id: 'recipes', name: 'Rezepte', icon: 'cooking-pot', page: Recipes },
   { id: 'shopping', name: 'Einkauf', icon: 'shopping-cart-simple', page: Shopping },
-  { id: 'pantry', name: 'Vorrat', icon: 'package', page: Alt(Pantry), setting: 'pantry' },
+  { id: 'pantry', name: 'Vorrat', icon: 'package', page: Pantry, setting: 'pantry' },
 ]
 export const shown = (settings: Settings) => BEREICHE.filter((b) => !b.setting || settings[b.setting])

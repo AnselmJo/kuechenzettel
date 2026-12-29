@@ -8,7 +8,7 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 1. **Ruhig.** Woche und Rezepte sind einfache Textlisten. Keine gezeichneten Teller, keine großen Bilder, keine bunten Karten.
 2. **Antippen öffnet sofort alles.** Kein Zwischenblatt, kein zweites Symbol zum Weiterklicken.
 3. **Ein Name genügt.** Meist wird nur mit Namen und Cookidoo-Links geplant. Zutaten sind ein Zusatz, nie Pflicht, und fehlende werden nicht angemahnt.
-4. **Symbol nur, wenn es ohne Erklärung klar ist.** Sonst steht dort ein Wort. „noch 3 Tage“ statt Sanduhr mit 3, „immer da“ statt ∞.
+4. **Symbol nur, wenn es ohne Erklärung klar ist.** Sonst steht dort ein Wort oder das Wort daneben: ⏳ „noch 3 Tage“, ∞ „immer da“.
 5. **Eine Farbe.** Grün für alles, was man antippt oder sendet. Rot nur für Löschen und Leeres, Ocker für „läuft bald ab“.
 6. **Alles hat einen Weg zurück.** Nach jeder Änderung kurz unten: was passiert ist und „Zurück“.
 
@@ -139,21 +139,25 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
  ＋ Reis 1 kg
 
  Bald verbrauchen
- Parmesan      noch 3 Tage     −  80 g  +
- Äpfel         noch 5 Tage     −  1 kg  +
+ 🧀 Parmesan                   −  80 g  +
+    ⏳ noch 3 Tage
 
  Fehlt                   [ 2 an Bring! ]
- Kokosmilch                    − 0 Dosen +
+ 🥥 Kokosmilch                 − 0 Dosen +
+ 🥛 Milch                      − 500 ml +
+    🛒 auf der Liste
 
  Da
- Reis                          − 750 g  +
- Currypulver   immer da
+ 🍚 Reis                       − 750 g  +
+ 🧂 Currypulver                ∞ immer da
 ```
 
-- Zeilen statt Kacheln, keine Ringe, keine Symbole ohne Wort.
+- Zeilen statt Kacheln, keine Ringe. **Kleine Bilder und Zeichen ja, aber nie ohne Wort daneben** (Wunsch vom 29.12.2026). Ein Schalter in den Einstellungen blendet sie auf diesem Handy aus.
+- Jeder Vorrat steht genau einmal da: erst was fehlt, sonst was bald weg muss, sonst unter „Da“.
 - „immer da“ heißt: wird nie gekauft und braucht keine Menge.
+- Was schon auf einer Bring!-Liste steht, wird nicht noch einmal gesendet.
 - Ab wann etwas bald abläuft, steht in den Einstellungen (Start: 3 Tage vorher).
-- Antippen: Menge, Mindestbestand, haltbar bis, immer da, löschen.
+- Antippen: immer da, Menge, Mindestbestand, haltbar bis, löschen. Dieselben Zeichen wie in der Liste, Mengen auch zum Eintippen.
 
 ## Einstellungen (Zahnrad)
 
@@ -162,7 +166,7 @@ Eine Seite, Gruppen untereinander. Die Zeilen entstehen aus `settings.ts`, nicht
 1. **Wir:** Profilbilder, antippen zeigt Name, Rolle, entfernen. Einladen, Einladungen zurückziehen. Name des Haushalts
 2. **Essen:** Ernährung, übliche Portionen, Woche beginnt heute oder montags, Saison
 3. **Einkauf:** Listen verwalten, sofort senden oder erst Vorschau, Gericht im Untertitel, nie einkaufen
-4. **Vorrat:** nutzen oder ausblenden, Ablauf anzeigen
+4. **Vorrat:** nutzen oder ausblenden, Ablauf anzeigen, Bilder und Symbole zeigen
 5. **Aussehen:** automatisch, hell, dunkel. Startseite
 6. **Konto:** Bring! verbunden als …, neu verbinden, trennen, abmelden, überall abmelden
 7. **Daten:** Sicherung laden, einspielen, Konto löschen, Haushalt löschen (mit Eintippen des Namens)

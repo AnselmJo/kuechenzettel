@@ -120,24 +120,29 @@ export function buildDemand({ sources, catalog, pantry = [], staples = [], sent:
     } else if (values.length && values.every((n) => n < 0)) {
       need.state = 'less'
       need.hint = 'Weniger gebraucht'
+    } else if (stock?.always) {
+      need.state = 'pantry'
+      need.checked = false
+      need.hint = 'Immer da'
     } else if (rows.length) {
       need.state = 'more'
       need.hint = 'Nur der Rest'
-    } else if (stock && (stock.always || (stock.state === 'have' && !stock.amount))) {
+    } else if (stock && stock.state === 'have' && !stock.amount) {
       need.state = 'pantry'
       need.checked = false
-      need.hint = stock.always ? 'Immer da' : 'Laut Vorrat da'
+      need.hint = 'Laut Vorrat da'
     } else if (covered) need.hint = `${formatAmount(stock!.amount!)} schon da`
   }
   const rank: Record<NeedState, number> = { new: 0, more: 0, less: 1, pantry: 2, staple: 3, sent: 4 }
   return [...needs.values()].sort((a, b) => rank[a.state] - rank[b.state] || a.name.localeCompare(b.name, 'de'))
 }
 
-// Buchhaltung nach dem Senden: diese Gerichte sind jetzt versorgt
+// Buchhaltung nach dem Senden: diese Gerichte sind jetzt versorgt.
+// Eingetipptes gehört zu keinem Gericht und wird nie nachgerechnet, sonst wüchse das Buch mit jedem Artikel
 export function bookSent(before: SentRow[], done: Need[], removed: Iterable<string> = []): SentRow[] {
   const gone = new Set(removed)
   const items = new Set(done.map((n) => nameKey(n.itemId)))
   const sources = new Set(done.flatMap((n) => n.parts.map((p) => p.source)))
   const keep = before.filter((r) => !(items.has(nameKey(r.itemId)) && (gone.has(r.source) || sources.has(r.source))))
-  return [...keep, ...done.flatMap((n) => n.parts.map(({ source, variant, amounts }) => ({ source, itemId: n.itemId, variant, amounts })))]
+  return [...keep, ...done.flatMap((n) => n.parts.filter((p) => !p.source.startsWith('import:')).map(({ source, variant, amounts }) => ({ source, itemId: n.itemId, variant, amounts })))]
 }

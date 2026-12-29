@@ -1,6 +1,5 @@
 // Vorräte: was fehlt, was läuft ab, was wurde verbraucht oder gekauft.
 import type { Catalog } from '../bring/catalog.ts'
-import type { NeedSource } from './demand.ts'
 import { nameKey } from './names.ts'
 import { convert, onePack, stateOf } from './stock.ts'
 import type { Written } from './reconcile.ts'
@@ -9,17 +8,25 @@ import { sameKind, scaleAmount } from './units.ts'
 
 const same = (catalog: Catalog, a: string, b: string) => nameKey(catalog.find(a).itemId) === nameKey(catalog.find(b).itemId)
 
-export function missing(items: PantryItem[]): Ingredient[] {
-  return items.flatMap((p): Ingredient[] => {
-    if (p.minimum && p.amount && sameKind(p.minimum, p.amount)) return p.amount.value < p.minimum.value ? [{ name: p.name, amount: { ...p.minimum, value: p.minimum.value - p.amount.value } }] : []
-    return p.state === 'have' ? [] : [{ name: p.name, amount: p.minimum ?? onePack(p.name) }]
-  })
+// Was immer da ist, wird nie gekauft
+const lack = (p: PantryItem): Ingredient | undefined => {
+  if (p.always) return undefined
+  if (p.minimum && p.amount && sameKind(p.minimum, p.amount)) return p.amount.value < p.minimum.value ? { name: p.name, amount: { ...p.minimum, value: p.minimum.value - p.amount.value } } : undefined
+  return p.state === 'have' ? undefined : { name: p.name, amount: p.minimum ?? onePack(p.name) }
 }
-export const missingSource = (items: PantryItem[]): NeedSource => ({ id: 'vorrat', dish: 'Vorrat', ingredients: missing(items) })
+export const missing = (items: PantryItem[]): Ingredient[] => items.flatMap((p) => lack(p) ?? [])
 
-export const expiring = (items: PantryItem[], today: string, days = 5) => {
-  const until = new Date(Date.parse(`${today}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
-  return items.filter((p) => p.state !== 'out' && p.expires && p.expires <= until).sort((a, b) => a.expires!.localeCompare(b.expires!))
+const daysTo = (iso: string, today: string) => Math.round((Date.parse(iso) - Date.parse(today)) / 86_400_000)
+export const expiring = (items: PantryItem[], today: string, days = 5) =>
+  items.filter((p) => p.state !== 'out' && p.expires && daysTo(p.expires, today) <= days).sort((a, b) => a.expires!.localeCompare(b.expires!))
+export const expiryText = (iso: string, today: string): string => {
+  const n = daysTo(iso, today)
+  return n > 1 ? `noch ${n} Tage` : n === 1 ? 'noch 1 Tag' : n === 0 ? 'nur noch heute' : n === -1 ? 'seit gestern abgelaufen' : `seit ${-n} Tagen abgelaufen`
+}
+// Jeder Vorrat steht genau einmal da: erst was fehlt, sonst was bald weg muss, sonst der Rest
+export function shelves(items: PantryItem[], today: string, days: number): { soon: PantryItem[]; missing: PantryItem[]; rest: PantryItem[] } {
+  const all = [...items].sort((a, b) => a.name.localeCompare(b.name, 'de')), gone = all.filter((p) => lack(p)), soon = expiring(all.filter((p) => !gone.includes(p)), today, days)
+  return { soon, missing: gone, rest: all.filter((p) => !gone.includes(p) && !soon.includes(p)) }
 }
 
 // Vorschlag nach dem Kochen. Wird erst nach Bestätigung übernommen.
