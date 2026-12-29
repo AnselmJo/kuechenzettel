@@ -1,6 +1,6 @@
 // Alle Einstellungen an einer Stelle. Eine neue Einstellung ist eine Zeile hier:
 // Oberfläche, Startwert und Prüfung auf dem Server ergeben sich daraus.
-export type Group = 'essen' | 'einkauf' | 'vorrat' | 'aussehen'
+export type Group = 'wir' | 'essen' | 'einkauf' | 'vorrat' | 'aussehen'
 interface Base { group: Group; label: string; hint?: string; hidden?: true } // hidden: hat eine eigene Maske
 export type Setting =
   | (Base & { kind: 'switch'; fallback: boolean })
@@ -12,7 +12,7 @@ export type Setting =
 
 // Gilt für den ganzen Haushalt, liegt im Datensatz setting/app
 export const HOUSEHOLD_SETTINGS = {
-  name: { group: 'essen', kind: 'text', label: 'Name des Haushalts', fallback: 'Zuhause' },
+  name: { group: 'wir', kind: 'text', label: 'Name des Haushalts', fallback: 'Zuhause' },
   diet: { group: 'essen', kind: 'choice', label: 'Ernährung', hint: 'Steht in den KI-Anweisungen und warnt bei neuen Rezepten', options: ['alles', 'vegetarisch', 'vegan'], fallback: 'alles' },
   servings: { group: 'essen', kind: 'number', label: 'Übliche Portionen', min: 1, max: 20, fallback: 4 },
   weekStart: { group: 'essen', kind: 'choice', label: 'Woche beginnt', options: ['heute', 'montag'], fallback: 'heute' },
