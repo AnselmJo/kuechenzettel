@@ -20,7 +20,7 @@ Vorgabe ist oberflaeche.md. Nach jeder Aufgabe Bildschirmfotos in 360 px, hell u
 - [x] **1.3 Gericht-Blatt:** ein Baustein für alle Seiten, öffnet sofort das ganze Rezept. Nur Name, nur Link und volles Rezept sehen alle ordentlich aus.
 - [x] **1.4 Rezepte als Liste** mit Suche, drei Filtern, Saison.
 - [x] **1.5 Einkauf:** Reiter für Listen, „Neu aus der Woche“ zugeklappt, Verlauf nur hier. Senden verteilt über `splitByList`, „Zurück“ nimmt alle Teile zurück.
-- [ ] **1.6 Listen verwalten.**
+- [x] **1.6 Listen verwalten.**
 - [ ] **1.7 Vorrat als Liste** mit Worten statt Symbolen.
 - [ ] **1.8 Einstellungen** aus `settings.ts` erzeugt, dazu Wir, Konto, Daten.
 - [ ] **1.9 Einfügen:** zeigt, was erkannt wurde, ein Tipp ändert die Art. „Rezept: Tomatensuppe“ wird ein Gericht.
