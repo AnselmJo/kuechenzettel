@@ -5,11 +5,11 @@ import { expiring, missing, missingSource } from '../core/pantry.ts'
 import { level, onePack, showStock, stateOf, step } from '../core/stock.ts'
 import type { PantryItem } from '../core/types.ts'
 import { sameKind } from '../core/units.ts'
-import { Bar, type Go } from './App.tsx'
+import { Bar, type Go } from './alt.tsx'
 import { Pic } from './food.tsx'
 import { needsForItems, useSend } from './shop.ts'
 import { newId, today, useStore } from './store.ts'
-import { Empty, Icon, IconButton, Ring, Sheet, useToast } from './ui.tsx'
+import { Empty, Icon, IconButton, Ring, Sheet, useToast } from './alt.tsx'
 
 const TONE = { have: 'var(--good)', low: 'var(--warn)', out: 'var(--bad)' }
 const RANK = { out: 0, low: 1, have: 2 }

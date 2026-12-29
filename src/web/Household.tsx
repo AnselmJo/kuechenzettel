@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import type { Go } from './App.tsx'
+import type { Go } from './alt.tsx'
 import { Pic } from './food.tsx'
 import { MONTHS, thisMonth } from './Season.tsx'
 import { useStore } from './store.ts'
 import type { SymbolName } from './symbols.ts'
-import { Avatar, Icon, Sheet, Stepper, useToast } from './ui.tsx'
+import { Avatar, Icon, Sheet, Stepper, useToast } from './alt.tsx'
 
 export function Household({ go, onClose }: { go: Go; onClose: () => void }) {
   const store = useStore(), toast = useToast(), s = store.settings, [who, setWho] = useState<string>(), [staples, setStaples] = useState(false), [fresh, setFresh] = useState('')

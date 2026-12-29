@@ -1,0 +1,13 @@
+// Wege durch die App. Jede Seite bekommt dieselben.
+export type Tab = 'week' | 'recipes' | 'shopping' | 'pantry'
+// Etwas, das noch einen Tag sucht: Gerichte aus dem Plan (ids) oder ein Rezept
+export interface Placing { title: string; ids?: string[]; recipeId?: string; servings?: number }
+export interface Go {
+  tab: (t: Tab, preview?: boolean) => void // preview: im Einkauf die Auswahl gleich aufklappen
+  dish: (of: { entry?: string; recipe?: string }) => void
+  paste: (text?: string) => void
+  open: (sheet: 'season' | 'history' | 'settings' | 'lists' | undefined) => void
+  place: (what: Placing | undefined) => void
+  placing?: Placing | undefined
+  type: (date: string) => void // an diesem Tag ein weiteres Gericht tippen
+}

@@ -4,7 +4,7 @@ import type { Area, Bundle } from '../core/bundles.ts'
 import { Pic, Plate } from './food.tsx'
 import { store as shared, useStore } from './store.ts'
 import type { SymbolName } from './symbols.ts'
-import { Avatar, Empty, Icon, IconButton, Sheet } from './ui.tsx'
+import { Avatar, Empty, Icon, IconButton, Sheet } from './alt.tsx'
 
 const AREA: Record<Area, [SymbolName, string]> = { bring: ['shopping-cart-simple', 'Einkauf'], plan: ['calendar-blank', 'Woche'], recipe: ['cooking-pot', 'Rezepte'], pantry: ['package', 'Vorräte'], other: ['gear-six', 'Haushalt'] }
 const ago = (at: number) => { const m = Math.round((Date.now() - at) / 60_000); return m < 1 ? 'jetzt' : m < 60 ? `${m} Min.` : m < 1440 ? `${Math.round(m / 60)} Std.` : m < 2880 ? 'gestern' : `${Math.round(m / 1440)} Tage` }

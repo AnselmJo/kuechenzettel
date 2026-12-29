@@ -5,14 +5,14 @@ import { consumption } from '../core/pantry.ts'
 import { seasonal } from '../core/season.ts'
 import { fillEmptyDays } from '../core/suggest.ts'
 import type { PlanEntry } from '../core/types.ts'
-import { Bar, type Go } from './App.tsx'
+import { Bar, type Go } from './alt.tsx'
 import { Plate, tint } from './food.tsx'
 import { RecipeCard } from './Recipes.tsx'
 import { SeasonStrip, thisMonth } from './Season.tsx'
 import { nextDays, useSend } from './shop.ts'
 import { newId, today, useStore } from './store.ts'
 import type { SymbolName } from './symbols.ts'
-import { Avatar, Icon, IconButton, Sheet, Stepper, useToast } from './ui.tsx'
+import { Avatar, Icon, IconButton, Sheet, Stepper, useToast } from './alt.tsx'
 
 const SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 const LONG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']

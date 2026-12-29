@@ -2,11 +2,11 @@
 import { useState } from 'react'
 import { nameKey } from '../core/names.ts'
 import { availability, comingSoon, fromStore, inSeason, type Season } from '../core/season.ts'
-import type { Go } from './App.tsx'
+import type { Go } from './alt.tsx'
 import { Pic, Plate } from './food.tsx'
 import { needsForItems, useSend } from './shop.ts'
 import { useStore } from './store.ts'
-import { Icon, Sheet } from './ui.tsx'
+import { Icon, Sheet } from './alt.tsx'
 
 export const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
 export const thisMonth = () => new Date().getMonth() + 1

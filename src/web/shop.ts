@@ -5,7 +5,7 @@ import { addDays } from '../core/import.ts'
 import { reconcile } from '../core/reconcile.ts'
 import type { Ingredient } from '../core/types.ts'
 import { newId, store, today } from './store.ts'
-import { useToast } from './ui.tsx'
+import { useToast } from './alt.tsx'
 
 export function needsForRange(from: string, to: string): { needs: Need[]; removed: string[] } {
   const { plan, recipeMap, catalog, pantry, settings } = store

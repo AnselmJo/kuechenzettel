@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Member } from '../core/sync.ts'
-import { Pic } from './food.tsx'
 import { SYMBOLS, SYMBOLS_FILLED, type SymbolName } from './symbols.ts'
 
 export const Icon = ({ name, size = 24, fill = false, className = '' }: { name: SymbolName; size?: number; fill?: boolean; className?: string }) => (
@@ -10,16 +9,17 @@ export const Icon = ({ name, size = 24, fill = false, className = '' }: { name: 
 export const IconButton = ({ name, label, onClick, fill, soft, className = '', size = 24, pressed }: { name: SymbolName; label: string; onClick: () => void; fill?: boolean; soft?: boolean; className?: string; size?: number; pressed?: boolean }) => (
   <button type="button" className={`icon ${soft ? 'icon-soft' : ''} ${className}`} aria-label={label} title={label} aria-pressed={pressed} onClick={(e) => { e.stopPropagation(); onClick() }}><Icon name={name} size={size} fill={Boolean(fill)} /></button>
 )
+// Öffnet Cookidoo oder die Webseite direkt
+export const LinkOut = ({ url, title }: { url: string; title: string }) => <a className="icon -mr-2.5 text-blue" href={url} target="_blank" rel="noreferrer" aria-label={`${title} öffnen`} onClick={(e) => e.stopPropagation()}><Icon name="arrow-up-right" size={20} /></a>
 
-// Personen erkennt man am Profilbild aus Bring!, Namen gibt es erst in den Details
-export function Avatar({ who, size = 32, ring = false }: { who?: Member | undefined; size?: number; ring?: boolean }) {
+export function Avatar({ who, size = 32 }: { who?: Member | undefined; size?: number }) {
   const [broken, setBroken] = useState(false)
-  const box = `shrink-0 rounded-full ${ring ? 'ring-3 ring-bg' : ''}`
-  if (who?.photo && !broken) return <img src={who.photo} alt={who.name} width={size} height={size} referrerPolicy="no-referrer" onError={() => setBroken(true)} className={`${box} object-cover`} style={{ width: size, height: size }} />
-  return <span role="img" aria-label={who?.name ?? 'Unbekannt'} className={`${box} grid place-items-center bg-plate font-bold text-white`} style={{ width: size, height: size, fontSize: size * 0.42 }}>{who?.name[0] ?? '?'}</span>
+  if (who?.photo && !broken) return <img src={who.photo} alt={who.name} width={size} height={size} referrerPolicy="no-referrer" onError={() => setBroken(true)} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />
+  return <span role="img" aria-label={who?.name ?? 'Unbekannt'} className="grid shrink-0 place-items-center rounded-full bg-plate font-bold text-white" style={{ width: size, height: size, fontSize: size * 0.42 }}>{who?.name[0] ?? '?'}</span>
 }
 
-export function Sheet({ label, title, onClose, children, footer, actions, bare = false }: { label: string; title?: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; actions?: ReactNode; bare?: boolean }) {
+// Blatt von unten. tall: volle Höhe
+export function Sheet({ label, title, onClose, children, footer, actions, tall = false }: { label: string; title?: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; actions?: ReactNode; tall?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null), from = useRef<number>(undefined), scroll = useRef<HTMLDivElement>(null)
   useEffect(() => { ref.current?.showModal(); ref.current?.focus() }, [])
   const close = () => ref.current?.close()
@@ -28,33 +28,32 @@ export function Sheet({ label, title, onClose, children, footer, actions, bare =
   const end = (y: number) => { if (from.current === undefined || !ref.current) return; const far = y - from.current > 90; from.current = undefined; ref.current.style.translate = ''; if (far) close() }
   return (
     <dialog ref={ref} tabIndex={-1} aria-label={label} onClose={(e) => { if (e.target === e.currentTarget) onClose() }} onClick={(e) => { if (e.target === ref.current) close() }}
-      onTouchStart={(e) => { e.stopPropagation(); if ((scroll.current?.scrollTop ?? 0) <= 0) from.current = e.touches[0]!.clientY }} onTouchMove={(e) => { e.stopPropagation(); move(e.touches[0]!.clientY) }} onTouchEnd={(e) => { e.stopPropagation(); end(e.changedTouches[0]!.clientY) }}>
-      <div className="flex max-h-[94dvh] flex-col">
-        <div className={`flex items-center gap-1 pt-3 pr-3 pl-5 ${bare ? 'absolute inset-x-0 top-0 z-10' : 'pb-2'}`}>
-          <div className="min-w-0 flex-1 text-xl leading-tight font-bold">{title}</div>{actions}<IconButton name="x" label="Schließen" soft onClick={close} />
+      onTouchStart={(e) => { e.stopPropagation(); if ((scroll.current?.scrollTop ?? 0) <= 0 && !(e.target as Element).closest('input, textarea, select, [data-drag]')) from.current = e.touches[0]!.clientY }} onTouchMove={(e) => { e.stopPropagation(); move(e.touches[0]!.clientY) }} onTouchEnd={(e) => { e.stopPropagation(); end(e.changedTouches[0]!.clientY) }}>
+      <div className={`flex flex-col ${tall ? 'h-[94dvh]' : 'max-h-[94dvh]'}`}>
+        <div className="flex items-start gap-1 pt-3 pr-3 pb-2 pl-5">
+          <div className="min-w-0 flex-1 self-center py-1 text-[22px] leading-tight font-bold">{title ?? label}</div>{actions}<IconButton name="x" label="Schließen" onClick={close} />
         </div>
-        <div ref={scroll} className={`min-h-0 flex-1 overflow-y-auto pb-6 ${bare ? '' : 'px-5'}`}>{children}</div>
+        <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto px-5 pb-6">{children}</div>
         <ToastView />
-        {footer && <div className="px-5 pt-2 pb-5">{footer}</div>}
+        {footer && <div className="border-t border-line px-5 pt-2 pb-[max(.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
       </div>
     </dialog>
   )
 }
 
-// ── Meldung: Bilder statt Sätze, dazu ein Pfeil zurück ──────────────────────
-export interface Toast { text?: string; icon?: SymbolName; items?: string[]; undo?: () => void; tone?: 'bad' }
+// ── Meldung: was passiert ist und „Zurück“ ──────────────────────────────────
+export interface Toast { text: string; undo?: () => void | Promise<void>; tone?: 'bad' }
 const ToastContext = createContext<(t?: Toast) => void>(() => {})
 const ToastValue = createContext<Toast | undefined>(undefined)
 export const useToast = () => useContext(ToastContext)
 function ToastView() {
-  const toast = useContext(ToastValue), show = useToast(), items = toast?.items ?? []
+  const toast = useContext(ToastValue), show = useToast()
+  const back = async () => { const { undo } = toast!; show(); try { await undo!() } catch (e) { show({ text: (e as Error).message, tone: 'bad' }) } }
   return (
     <div aria-live="polite" className="px-4">
-      {toast && <div className={`pop pointer-events-auto mx-auto mb-3 flex w-fit max-w-full items-center gap-2 rounded-full py-1.5 pr-2 pl-4 font-semibold text-white shadow-lg ${toast.tone === 'bad' ? 'bg-[#b3261e]' : 'bg-[#14241b]'}`}>
-        <Icon name={toast.icon ?? 'check'} size={20} />
-        {items.length > 0 && <span className="flex items-center gap-1">{items.slice(0, 5).map((i) => <Pic key={i} name={i} size={24} />)}{items.length > 5 && <span className="pl-1">+{items.length - 5}</span>}</span>}
-        {toast.text && <span className="py-2 pr-2 leading-tight">{toast.text}</span>}
-        {toast.undo && <button className="icon bg-white/15" aria-label="Rückgängig" onClick={() => { toast.undo!(); show() }}><Icon name="arrow-u-up-left" size={22} /></button>}
+      {toast && <div className={`pop pointer-events-auto mx-auto mb-3 flex w-fit max-w-full items-center gap-1 rounded-2xl pl-4 text-[15px] text-white shadow-lg ${toast.undo ? 'pr-1' : 'pr-4'} ${toast.tone === 'bad' ? 'bg-[#b3261e]' : 'bg-[#14241b] dark-line'}`}>
+        <span className="clamp py-3 leading-tight">{toast.text}</span>
+        {toast.undo && <button className="min-h-11 shrink-0 px-3 font-bold text-[#7fd6a6]" onClick={() => void back()}>Zurück</button>}
       </div>}
     </div>
   )
@@ -62,29 +61,26 @@ function ToastView() {
 export function ToastHost({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast>()
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const [show] = useState(() => (t?: Toast) => { clearTimeout(timer.current); setToast(t); if (t) timer.current = setTimeout(() => setToast(undefined), t.undo ? 8000 : 3500) })
+  const [show] = useState(() => (t?: Toast) => { clearTimeout(timer.current); setToast(t); if (t) timer.current = setTimeout(() => setToast(undefined), t.undo || t.tone ? 8000 : 3500) })
   return (
     <ToastContext value={show}>
       <ToastValue value={toast}>
         {children}
-        <div className="fix pointer-events-none bottom-40 z-50"><ToastView /></div>
+        <div className="fix pointer-events-none bottom-[calc(148px+env(safe-area-inset-bottom))] z-50"><ToastView /></div>
       </ToastValue>
     </ToastContext>
   )
 }
 
-export const Stepper = ({ value, onChange, label, icon }: { value: number; onChange: (n: number) => void; label: string; icon?: SymbolName }) => (
-  <div className="flex items-center rounded-full bg-soft" role="group" aria-label={label}>
-    <IconButton name="minus" label="weniger" size={18} onClick={() => onChange(Math.max(1, value - 1))} />
-    <span className="flex min-w-9 items-center justify-center gap-1 font-bold tabular-nums">{icon && <Icon name={icon} size={18} />}{value}</span>
-    <IconButton name="plus" label="mehr" size={18} onClick={() => onChange(value + 1)} />
+// Zahl mit minus und plus
+export const Stepper = ({ value, onChange, label, min = 1, max = 99 }: { value: number; onChange: (n: number) => void; label: string; min?: number; max?: number }) => (
+  <div className="flex items-center" role="group" aria-label={label}>
+    <IconButton name="minus" label={`${label}: weniger`} size={18} className="text-blue" onClick={() => onChange(Math.max(min, value - 1))} />
+    <span className="min-w-8 text-center font-semibold tabular-nums">{value}</span>
+    <IconButton name="plus" label={`${label}: mehr`} size={18} className="text-blue" onClick={() => onChange(Math.min(max, value + 1))} />
   </div>
 )
-
-// Ring um ein Bild: Füllstand
-export const Ring = ({ value, tone, size = 60, children }: { value: number; tone: string; size?: number; children: ReactNode }) => {
-  const r = size / 2 - 2.5, around = 2 * Math.PI * r
-  return <span className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}><svg className="absolute inset-0 -rotate-90" width={size} height={size} aria-hidden="true"><circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth="4" /><circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={tone} strokeWidth="4" strokeLinecap="round" strokeDasharray={`${around * value} ${around}`} /></svg>{children}</span>
-}
-export const Empty = ({ icon, text }: { icon: SymbolName; text: string }) => <div className="grid justify-items-center gap-2 py-10 text-center text-mute"><Icon name={icon} size={44} /><p className="m-0 max-w-64">{text}</p></div>
+export const Switch = ({ on, onChange, label, disabled = false }: { on: boolean; onChange: (on: boolean) => void; label: string; disabled?: boolean }) => <input type="checkbox" role="switch" className="switch" aria-label={label} checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+export const Heading = ({ children }: { children: ReactNode }) => <h2 className="m-0 pt-6 pb-1 text-sm font-bold text-mute">{children}</h2>
+export const Empty = ({ text }: { text: string }) => <p className="m-0 py-10 text-center text-mute">{text}</p>
 export const copy = async (text: string) => { try { await navigator.clipboard.writeText(text); return true } catch { return false } }
