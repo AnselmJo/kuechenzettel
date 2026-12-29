@@ -1,0 +1,47 @@
+# Küchenzettel
+
+Gemeinsame Essens- und Einkaufszentrale für einen Haushalt. Meistens wird nur mit Namen und Cookidoo-Links geplant, Zutaten sind ein Zusatz. Sind welche da, gehen sie mit einem Tipp an Bring!. Der Haushalt des Nutzers isst vegetarisch, Beispiele deshalb auch.
+Sprache der App, Kommentare und Doku: Deutsch. Code-Bezeichner: Englisch.
+
+## Befehle
+
+- `npm test` Kern und Bring!-Übergabe gegen eine Attrappe
+- `npm run test:server` echter Worker mit Durable Objects, zwei Handys, Attrappe
+- `npm run typen` Typprüfung, `npm run build` Typen und Bau
+- `npm run tempo` Zeiten messen, `npm run demo` klickbaren Entwurf nach docs/entwurf.html bauen
+- `npm run dev` Oberfläche, dazu `npm run server` und `npm run bring-attrappe` (.dev.vars.example nach .dev.vars kopieren)
+- `npm run vorabtest` echtes Bring!-Konto, nur der Nutzer startet das selbst
+
+## Aufbau
+
+- `src/core` reine Logik, ohne Netz, Uhr und Zufall. Läuft auf Handy und Server.
+  model.ts (was gespeichert werden darf, auch für den Server), settings.ts (alle Einstellungen), dishes.ts (Gerichte nur mit Name oder Link), diet.ts, lists.ts (mehrere Listen), import.ts (Text erkennen), demand.ts (Bedarf), reconcile.ts (Abgleich mit Bring!), units.ts, names.ts, spec.ts (Untertitel), course.ts (Gänge), stock.ts (übliche Einheiten der Vorräte), bundles.ts (Verlauf gebündelt), export.ts, ai.ts (Anweisungen zum Kopieren), pantry.ts, suggest.ts, season.ts (Kalender), schema-org.ts, sync.ts
+- `src/bring` Zugang zu Bring!: client.ts (inoffiziell), official.ts (offizieller Import), catalog.ts (Artikel mit Symbol)
+- `src/server` worker.ts (Tür, Rechte, Wege), http.ts (Größen, fremde Seiten, Kopfzeilen), guard.ts (Bremse), household.ts (ein Durable Object je Haushalt), person.ts (eins je Person), schema.ts, crypto.ts
+- `src/web` Oberfläche, noch der alte Entwurf in Grün. Vorgabe ist docs/oberflaeche.md. store.ts ist die einzige Datenquelle, Backend ist austauschbar (demo.ts, später live.ts). food.tsx (Bilder und Teller), pictures-*.ts, symbols.ts
+- `docs` oberflaeche.md (gilt vor dem Entwurf), erweitern.md (neue Bereiche),  plan.md, aufgaben.md (Reihenfolge), funktionen.md (Abnahme), bring-transfer.md, architektur.md, formate.md, sicherheit.md
+
+## Unverhandelbar
+
+1. Dauerhaft kostenlos: kein Dienst, der Zahlungsdaten verlangt. Keine eingebaute KI, kein KI-Schlüssel.
+2. Bring!-Passwort nie speichern, nie loggen, nie an andere Stellen schicken.
+3. Einträge anderer auf der Bring!-Liste nie überschreiben oder löschen. Nur ergänzen (" + …").
+4. Erst als gesendet verbuchen, wenn Bring! es bestätigt hat. Fehler immer anzeigen.
+5. Jede Änderung ist rückgängig zu machen und steht im Protokoll.
+6. Der Haushalt ist die zentrale Einheit, nicht die Person.
+7. Der Server glaubt dem Handy nichts: Tür, Herkunft, Mitgliedschaft und Rolle prüfen, Daten gegen model.ts, Größen begrenzen. Jeder neue Weg braucht dazu einen Test in scripts/server-test.ts.
+8. Keine Geheimnisse und keine echten Zugangsdaten im Projekt, in Tests, Protokollen oder Ausgaben. Nie danach fragen, der Nutzer startet solche Befehle selbst.
+9. Nur Name und Datum müssen für ein Gericht genügen. Nie Zutaten verlangen oder ihr Fehlen anmahnen.
+
+## Arbeitsweise
+
+- Einfach halten. Erst schauen, ob es im Kern schon existiert. Neue Abhängigkeit nur mit Begründung.
+- Eine Aufgabe aus docs/aufgaben.md nach der anderen, danach dort abhaken und committen.
+- Fehler im Kern: erst ein Test, der ihn zeigt, dann die Behebung.
+- Vor jedem Commit `npm run build && npm test`, bei Änderungen am Server auch `npm run test:server`.
+- Oberfläche: ruhig, Textlisten, eine Farbe. Antippen öffnet sofort alles. Symbole nur, wenn sie ohne Erklärung klar sind. Nach jeder Änderung Bildschirmfoto in 360 px, hell und dunkel, ansehen.
+- Neues nach docs/erweitern.md, ohne den Server anzufassen.
+- Sofort reagieren: erst lokal ändern, dann senden. Nie auf den Server warten, um etwas anzuzeigen. Ausnahme ist das Senden an Bring!.
+- Text in der App: kurz, Du-Form, ohne Fachwörter. Meldungen sagen, was passiert ist und was hilft.
+- SQL: Kleinbuchstaben, linksbündig, führende Kommas, Kommentare nur mit `--` und als Stichpunkt.
+- Code kompakt und lesbar, `.ts`-Endung in Importen, keine enums und keine Parameter-Eigenschaften (Node führt TypeScript direkt aus).

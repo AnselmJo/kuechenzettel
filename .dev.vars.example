@@ -1,0 +1,4 @@
+# Nur für die Entwicklung: nach .dev.vars kopieren. Spricht mit der Attrappe (npm run bring-attrappe)
+SECRET=nur-fuer-die-entwicklung-niemals-echt-nutzen
+HAUSCODE=haus-code-entwicklung
+BRING_URL=http://127.0.0.1:8790/rest

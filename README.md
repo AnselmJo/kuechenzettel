@@ -1,0 +1,47 @@
+# Küchenzettel
+
+Gemeinsame Essens- und Einkaufszentrale für den Haushalt: Woche planen, Zutaten zusammenführen, Vorräte abziehen und mit einem Tipp an Bring! geben.
+
+Kostenlos, quelloffen, ohne Werbung und ohne eingebaute KI. Jeder Haushalt betreibt seine eigene Kopie im Gratis-Tarif von Cloudflare.
+
+> **Stand: Bausatz.** Kern und Server sind fertig und getestet, die Oberfläche läuft mit Beispieldaten und wird als Nächstes nach [docs/oberflaeche.md](docs/oberflaeche.md) vereinfacht. Weiter geht es in [START-HIER.md](START-HIER.md).
+
+Nicht verbunden mit Bring! Labs AG oder Vorwerk. Der direkte Weg zu Bring! nutzt eine Schnittstelle, die nicht offiziell zugesagt ist. Siehe [docs/sicherheit.md](docs/sicherheit.md).
+
+## Einrichten
+
+Voraussetzung: Node 22.18 oder neuer und ein kostenloses Cloudflare-Konto mit Zwei-Faktor-Anmeldung. Zahlungsdaten sind nicht nötig.
+
+```bash
+npm install
+npx wrangler login
+npm run deploy
+openssl rand -base64 48 | tee /dev/stderr | npx wrangler secret put SECRET
+openssl rand -base64 18 | tee /dev/stderr | npx wrangler secret put HAUSCODE
+```
+
+Beide Werte erscheinen einmal im Fenster. Sofort in den Passwortspeicher legen, nie ins Projekt.
+
+- `SECRET` verschlüsselt die Bring!-Zugänge. Wird es geändert, müssen sich alle neu anmelden.
+- `HAUSCODE` ist der Türcode. Wer ihn oder eine Einladung hat, darf sich anmelden, alle anderen kommen nicht einmal bis zu Bring!.
+
+Bis beide gesetzt sind, lehnt der Server alles ab.
+
+## Entwickeln
+
+```bash
+cp .dev.vars.example .dev.vars
+npm run bring-attrappe   # Fenster 1: nachgebautes Bring!, test@example.org / geheim
+npm run server           # Fenster 2: Worker auf Port 8787
+npm run dev              # Fenster 3: Oberfläche
+```
+
+Zum Entwickeln Chrome benutzen, Safari nimmt auf localhost keine abgesicherten Cookies an.
+
+Tests: `npm test`, `npm run test:server`, `npm run tempo`.
+
+## Mehr
+
+[Plan](docs/plan.md) · [Aufgaben](docs/aufgaben.md) · [Funktionen](docs/funktionen.md) · [Oberfläche](docs/oberflaeche.md) · [Erweitern](docs/erweitern.md) · [Übergabe an Bring!](docs/bring-transfer.md) · [Architektur](docs/architektur.md) · [Formate](docs/formate.md) · [Sicherheit](docs/sicherheit.md)
+
+Lizenz: AGPL-3.0-or-later. Hinweise zu verwendeten Quellen: [NOTICE.md](NOTICE.md).

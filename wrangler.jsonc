@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kuechenzettel",
+  "main": "src/server/worker.ts",
+  "workers_dev": true,
+  "preview_urls": false, // sonst wären alte Fassungen öffentlich erreichbar
+  "observability": { "enabled": false }, // nichts über Nutzer protokollieren
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    // Nur diese Pfade kosten Worker-Aufrufe, alles andere ist unbegrenzt gratis
+    "run_worker_first": ["/api/*", "/live", "/t/*"]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "HOUSEHOLD", "class_name": "Household" },
+      { "name": "PERSON", "class_name": "Person" },
+      { "name": "GUARD", "class_name": "Guard" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Household", "Person", "Guard"] }],
+  "vars": {
+    "BRING_URL": "https://api.getbring.com/rest"
+  }
+  // Zwei Geheimnisse, einmalig setzen (README, Abschnitt Einrichten). Nie hier eintragen:
+  //   SECRET     verschlüsselt die Bring!-Zugänge und signiert Sitzungen, mindestens 32 zufällige Zeichen
+  //   HAUSCODE   Türcode: Ohne ihn oder eine Einladung nimmt der Server keine Bring!-Zugänge entgegen
+}

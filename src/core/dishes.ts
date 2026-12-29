@@ -1,0 +1,46 @@
+// Der häufigste Fall: nur ein Name, höchstens ein Link. Daraus wird ein Gericht, keine Einkaufszutat.
+import { readCourse, type Course } from './course.ts'
+import type { PlanEntry, Recipe } from './types.ts'
+
+export interface Dish { title: string; url?: string; course?: Course }
+const LINK = /https?:\/\/[^\s<>"')\]|]+/i
+const LABEL = /^(?:rezept(?:name|titel)?|gericht|essen|titel)\s*[:–-]\s*/i
+const MARK = /^\s*(?:[-*•–—·▢☐☑✓✔□#>]|\[[ xX]?\]|\d{1,2}[.)](?=\s))+\s*/
+
+export function readDish(line: string): Dish | undefined {
+  const link = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/i.exec(line)
+  const url = link?.[2] ?? LINK.exec(line)?.[0].replace(/[.,;:!?]+$/, '')
+  const text = (link ? line.replace(link[0], link[1]!) : line.replace(LINK, '')).replace(/[*_`]{1,3}/g, '').replace(MARK, '').trim()
+  const { course, rest } = readCourse(text.replace(LABEL, ''))
+  const title = rest.replace(LABEL, '').replace(/\s+/g, ' ').replace(/[\s:–-]+$/, '').trim().slice(0, 120)
+  return title || url ? { title, ...(url && { url }), ...(course && { course }) } : undefined
+}
+
+// Je Zeile ein Gericht. Steht ein Link allein, gehört er zur Zeile davor
+export function parseDishes(text: string): Dish[] {
+  const out: Dish[] = []
+  for (const line of text.split(/\r?\n/)) {
+    const dish = line.trim() ? readDish(line) : undefined
+    if (!dish) continue
+    const last = out.at(-1)
+    if (!dish.title && last && !last.url) last.url = dish.url!
+    else out.push(dish)
+  }
+  return out
+}
+
+export interface Suggested { title: string; recipeId?: string; url?: string; count: number }
+// Beim Tippen: Rezepte und alles, was schon einmal geplant war. Häufiges und lange nicht Gegessenes zuerst
+export function suggest(query: string, recipes: (Recipe & { id: string })[], plan: PlanEntry[], limit = 8): Suggested[] {
+  const fold = (s: string) => s.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
+  const q = fold(query.trim()), found = new Map<string, Suggested & { last: string }>()
+  for (const r of recipes) if (!r.blocked) found.set(fold(r.title), { title: r.title, recipeId: r.id, ...(r.url && { url: r.url }), count: 0, last: r.lastCooked ?? '' })
+  for (const e of plan) {
+    if (!e.date) continue
+    const key = fold(e.title), hit = found.get(key) ?? { title: e.title, count: 0, last: '', ...(e.recipeId && { recipeId: e.recipeId }) }
+    if (recipes.some((r) => r.blocked && (r.id === e.recipeId || fold(r.title) === key))) continue
+    found.set(key, { ...hit, count: hit.count + 1, last: e.date > hit.last ? e.date : hit.last })
+  }
+  const place = (t: string) => { const f = fold(t); return !q ? 0 : f.startsWith(q) ? 0 : f.split(/[\s-]+/).some((w) => w.startsWith(q)) ? 1 : f.includes(q) ? 2 : 9 }
+  return [...found.values()].filter((s) => place(s.title) < 9).sort((a, b) => place(a.title) - place(b.title) || (q ? b.count - a.count : 0) || a.last.localeCompare(b.last) || a.title.localeCompare(b.title, 'de')).slice(0, limit).map(({ last: _last, ...s }) => s)
+}

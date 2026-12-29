@@ -1,0 +1,9 @@
+node_modules
+dist
+dist-demo
+.wrangler
+.dev.vars
+.env*
+vorabtest-ergebnis.md
+.DS_Store
+docs/entwurf.html
