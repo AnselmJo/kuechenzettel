@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { oldGo, ToastHost as AltHost } from './alt.tsx'
 import { shown } from './bereiche.ts'
+import { Dish } from './Dish.tsx'
 import type { Go, Placing, Tab } from './go.ts'
 import { History } from './History.tsx'
 import { Household } from './Household.tsx'
 import { ImportSheet } from './ImportSheet.tsx'
-import { RecipeSheet } from './Recipes.tsx'
 import { SeasonSheet } from './Season.tsx'
 import { store as shared, useStore } from './store.ts'
 import { Icon, IconButton, ToastHost } from './ui.tsx'
@@ -31,7 +31,6 @@ export function App() {
   const button = ({ id, name, icon }: (typeof areas)[number]) => (
     <button key={id} className={`grid h-15 content-center justify-items-center gap-0.5 text-xs font-semibold ${page.id === id ? 'text-blue' : 'text-mute'}`} aria-current={page.id === id ? 'page' : undefined} onClick={() => go.tab(id)}><Icon name={icon} size={26} fill={page.id === id} />{name}</button>
   )
-  const dishRecipe = dish?.recipe ?? store.plan.find((e) => e.id === dish?.entry)?.recipeId
   const half = Math.ceil(Math.min(areas.length, 4) / 2)
   return (
     <ToastHost><AltHost>
@@ -49,7 +48,7 @@ export function App() {
       {open === 'settings' && <Household go={oldGo(go)} onClose={() => setOpen(undefined)} />}
       {open === 'history' && <History onClose={() => setOpen(undefined)} />}
       {open === 'season' && <SeasonSheet go={oldGo(go)} onClose={() => setOpen(undefined)} />}
-      {dishRecipe && <RecipeSheet key={dishRecipe} id={dishRecipe} go={oldGo(go)} onClose={() => setDish(undefined)} />}
+      {dish && <Dish key={dish.entry ?? dish.recipe} of={dish} go={go} onClose={() => setDish(undefined)} />}
       {pasting !== undefined && <ImportSheet initial={pasting} from={page.id} onClose={() => setPasting(undefined)} go={oldGo(go)} />}
     </AltHost></ToastHost>
   )

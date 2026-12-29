@@ -5,7 +5,7 @@ import { addDays } from '../core/import.ts'
 import { reconcile } from '../core/reconcile.ts'
 import type { Ingredient } from '../core/types.ts'
 import { newId, store, today } from './store.ts'
-import { useToast } from './alt.tsx'
+import { useToast } from './ui.tsx'
 
 export function needsForRange(from: string, to: string): { needs: Need[]; removed: string[] } {
   const { plan, recipeMap, catalog, pantry, settings } = store
@@ -33,8 +33,8 @@ export function useSend() {
     try {
       await store.backend.send({ sendId, listUuid, needs, removed, ledger: store.sent(listUuid).version, showDishes: store.settings.showDishes })
       const seq = store.history[0]?.seq ?? 0
-      toast({ items: done.map((n) => n.name), undo: () => store.undo(seq) })
+      toast({ text: `${done.length} an Bring! gesendet`, undo: () => store.undo(seq) })
       return true
-    } catch (error) { toast({ text: (error as Error).message, icon: 'x', tone: 'bad' }); return false }
+    } catch (error) { toast({ text: (error as Error).message, tone: 'bad' }); return false }
   }, [toast])
 }

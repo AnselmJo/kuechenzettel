@@ -52,8 +52,8 @@ export function Week({ go }: { go: Go }) {
     if (placing) return <button key={date} className="flex min-h-13 w-full items-center border-t border-line bg-soft pr-4" aria-label={`${placing.title} auf ${dayLabel(date)}`} onClick={() => drop(date)}>{day}<span className="min-w-0 flex-1 truncate text-mute">{list.map((e) => e.title).join(', ')}</span></button>
     if (!list.length && typing !== date) return <button key={date} className="flex min-h-13 w-full items-center border-t border-line" aria-label={`${dayLabel(date)}, frei`} onClick={() => go.type(date)}>{day}</button>
     return (
-      <div key={date} className={`flex border-t border-line pr-4 ${past ? 'text-mute' : ''}`}>
-        <button className="flex min-h-13 items-center self-start" aria-label={`${dayLabel(date)}, Gericht dazu`} onClick={() => go.type(date)}>{day}</button>
+      <div key={date} className={`flex border-t border-line pr-4 ${list.length > 1 ? 'py-1' : ''} ${past ? 'text-mute' : ''}`}>
+        <button className={`flex items-center self-start ${list.length > 1 ? 'min-h-11' : 'min-h-13'}`} aria-label={`${dayLabel(date)}, Gericht dazu`} onClick={() => go.type(date)}>{day}</button>
         <div className="min-w-0 flex-1">{list.map((e) => <Dish key={e.id} entry={e} today={date === now} go={go} tight={list.length > 1} />)}{typing === date && input(date, dayLabel(date))}</div>
       </div>
     )

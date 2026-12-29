@@ -17,7 +17,7 @@ Vorgabe ist oberflaeche.md. Nach jeder Aufgabe Bildschirmfotos in 360 px, hell u
 - [x] **1.1 Rahmen:** `bereiche.ts` als Liste, Leiste unten mit Namen, Titel und Zahnrad oben. Personen und Uhr raus.
 - [x] **1.2 Woche als Liste:** direkt in der Zeile tippen, Vorschläge, Eingabetaste springt weiter, Link einfügen.
   Fertig, wenn man sieben Gerichte in einem Zug eintippt, ohne die Tastatur zu verlassen.
-- [ ] **1.3 Gericht-Blatt:** ein Baustein für alle Seiten, öffnet sofort das ganze Rezept. Nur Name, nur Link und volles Rezept sehen alle ordentlich aus.
+- [x] **1.3 Gericht-Blatt:** ein Baustein für alle Seiten, öffnet sofort das ganze Rezept. Nur Name, nur Link und volles Rezept sehen alle ordentlich aus.
 - [ ] **1.4 Rezepte als Liste** mit Suche, drei Filtern, Saison.
 - [ ] **1.5 Einkauf:** Reiter für Listen, „Neu aus der Woche“ zugeklappt, Verlauf nur hier. Senden verteilt über `splitByList`, „Zurück“ nimmt alle Teile zurück.
 - [ ] **1.6 Listen verwalten.**

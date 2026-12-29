@@ -24,7 +24,7 @@ describe('tippen und eintragen', () => {
     expect(typed('Pizza https://example.org/pizza', book).records).toMatchObject([{ type: 'recipe', id: 'p', patch: { url: 'https://example.org/pizza' } }, { type: 'plan', patch: { recipeId: 'p' } }])
     expect(knownRecipe({ title: 'Linsen-Lasagne', url: 'https://example.org/andere' }, book as Stored[])).toBeUndefined()
   })
-  it('zweites Gericht am Tag wird Beilage, genannter Gang gilt', () => {
+  it('zweites Gericht am Tag bekommt einen Gang, genannter Gang gilt', () => {
     expect(typed('Feldsalat', [], ['main']).records[0]!.patch).toMatchObject({ course: 'starter' })
     expect(typed('Nachspeise: Obst').records[0]!.patch).toMatchObject({ title: 'Obst', course: 'dessert' })
   })
