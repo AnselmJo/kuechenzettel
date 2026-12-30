@@ -14,6 +14,7 @@ Zahnpasta | sensitiv
 ```
 
 `# Name` schickt alles darunter an die Bring!-Liste mit diesem Namen, sonst an die Hauptliste.
+Aus WhatsApp kopiert fallen Uhrzeit und Name vor jeder Nachricht weg, und „Kannst du noch Milch und Brot mitbringen?“ wird zu zwei Artikeln.
 Genauso gehen: `500 g Mehl`, `Mehl 500 g`, `- [ ] 2x Milch`, `Butter – 250 g`, `Sahne (laktosefrei) 200 ml`, `Salz und Pfeffer`, Tabellen und Text drumherum.
 
 ## Gerichte: nur Name, höchstens Link

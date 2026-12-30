@@ -32,11 +32,11 @@ Alles gehört zu Version 1. **Kern ja** heißt: Logik oder Server fertig und get
 | Rezept nur aus Name oder Link | gleichwertig in der Liste | ja | 1.4 |
 | Aus Cookidoo teilen, Link anderer Seiten | Rezept mit Zutaten ist da | ja, vom Mac aus echt bestätigt | 2.8, 3.3 |
 | Rezept als Text, mehrere auf einmal, Vorlage | Vorschau, dann speichern | ja | 1.9 |
-| Bearbeiten, Schnellrezept, Schlagwörter, Zeit, Schwierigkeit | nur der Titel ist nötig | Modell ja | 4.1 |
+| Bearbeiten, Schnellrezept, Schlagwörter, Zeit, Schwierigkeit | nur der Titel ist nötig, Zutaten als Text, Ungeändertes behält alle Angaben | ja | 4.1 |
 | Duplizieren, Portionen umrechnen | Mengen ändern sich sofort | ja | 1.3 |
 | Bewertung, Favorit, Notiz, zuletzt gekocht, Herkunft | für alle im Haushalt gleich | ja | 1.3 |
 | Suchen und filtern | Favoriten, Schnell, Saison, dazu Suche in Zutaten und Schlagwörtern | ja | 1.4 |
-| Rezeptbild | verkleinert, höchstens 300 KB | Server ja | 4.1 |
+| Rezeptbild | verkleinert, höchstens 300 KB | ja | 4.1 |
 | Ernährung | vegetarisch einmal einstellen, KI-Anweisungen wissen es, unpassende Zutat wird genannt | ja | 1.8, 4.5 |
 | Saisonkalender Deutschland | je Monat frisch, aus dem Lager, bald neu. 61 Sorten | ja | 1.4 |
 
@@ -68,7 +68,7 @@ Alles gehört zu Version 1. **Kern ja** heißt: Logik oder Server fertig und get
 | Menge vorn oder hinten, Untertitel, Unklares markiert | alle Beispiele in formate.md | ja | 1.9 |
 | Anweisung für KI kopieren | Liste, Rezept, Woche nur mit Namen, Woche mit Rezepten, Kochen mit Vorräten | ja | 1.9 |
 | Aus jeder App teilen | Android Teilen-Menü, iPhone Kurzbefehl. Ein Link landet am nächsten freien Tag | ja, am echten Handy offen | 3.3 |
-| PDF, Foto und Screenshot | Text im Handy gelesen oder an die KI-App geteilt | nein | 3.4 |
+| PDF, Foto und Screenshot | Text im Handy gelesen oder an die KI-App geteilt | ja | 3.4 |
 
 ## Vorrat
 
@@ -79,7 +79,7 @@ Alles gehört zu Version 1. **Kern ja** heißt: Logik oder Server fertig und get
 | Haltbarkeit | „noch 3 Tage“ in Worten, Vorlauf einstellbar | ja | 1.7 |
 | Immer da | wird nie gekauft, steht in Worten da | ja | 1.7 |
 | Vorhandenes abziehen, auch Stück gegen Kilo | nur der Rest wird gekauft | ja | 2.6 |
-| Verbrauch durch Kochen, Einkauf übernehmen | rückgängig | ja | 1.3, 4.2 |
+| Verbrauch durch Kochen, Einkauf übernehmen | „5 gekauft, in den Vorrat?“, einmal beantwortet ist Ruhe, rückgängig | ja | 1.3, 4.2 |
 
 ## Haushalt und Einstellungen
 

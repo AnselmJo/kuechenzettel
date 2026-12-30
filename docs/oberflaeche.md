@@ -97,6 +97,7 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 - Nur ein Name: Titel, darunter leise „Link hinzufügen“ und „Zutaten hinzufügen“. Mehr nicht.
 - Kein Foto im Kopf. Hat das Rezept eins, steht es klein (56 px) neben dem Titel.
 - „Nicht einkaufen“ im Menü ⋯ nimmt die Zutaten dieses Gerichts heraus (`shop: false`). Dort auch: Bearbeiten, Duplizieren, Als Text kopieren, Nicht mehr vorschlagen.
+- **Bearbeiten** ist ein Blatt mit Text: je Zeile eine Zutat, wie man sie selbst schreiben würde („2 Zwiebeln, gewürfelt“), darunter Schritte, Zeit, Schwierigkeit, Schlagwörter, Link und Foto. Der Name ändert sich weiter durch Antippen, der Gang im Menü.
 - Aus den Rezepten geöffnet steht unten „Einplanen“, daneben Einkaufswagen (Zutaten an Bring!), Papierkorb und ⋯.
 - Passt eine Zutat nicht zur Ernährung des Haushalts (`unsuitable`), steht oben eine Zeile: „Nicht vegetarisch: Speck“. Nur ein Hinweis, nie eine Sperre.
 
@@ -140,7 +141,8 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 - **Markierungen wie in Bring!:** Dringend, Angebot, Wenn’s passt. Auf der Liste nur ein kleines Zeichen in der Ecke, beim Auswählen Zeichen und Wort in einer Zeile. Mehrere zugleich, mit „Immer so markieren“ fest je Artikel, beim Schreiben einer Liste für alle auf einmal.
 - **Ganze Liste schreiben:** je Zeile ein Artikel. Was schon auf der Bring!-Liste steht, wird zusammengezählt (`Tomatenmark 1` und `Tomatenmark 1` wird `2`), das steht vorher in der Vorschau.
 - „Neu aus der Woche“ ist eine Zeile mit Zahl und öffnet „Vor dem Senden durchgehen“ für 7 Tage. Ist nichts geplant, ist die Zeile weg.
-- **Der Verlauf ist nur hier.** Gebündelt je Person und Rutsch, wie in `bundles.ts`, zusammen mit dem, was andere direkt in Bring! ändern.
+- **Der Verlauf ist nur hier.** Gebündelt je Person und Rutsch, wie in `bundles.ts`, zusammen mit dem, was andere direkt in Bring! ändern. Erkennt die App nicht, wer das war, steht dort „Jemand“.
+- **Nach dem Einkauf** erscheint die Zeile „5 gekauft, in den Vorrat?“, aber nur, wenn etwas dabei ist, das ihr im Vorrat führt. Angehakt ist, was dort schon steht, gerechnet in ganzen Packungen. Einmal beantwortet, ist bis zur nächsten Übergabe Ruhe.
 
 ### Vor dem Senden durchgehen
 
@@ -165,6 +167,7 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 - **Abgewähltes heißt „haben wir noch“** und kommt für diese Tage nicht wieder, auch wenn ein Gericht dazukommt. Für spätere Tage wird neu gefragt, dann nur mit deren Menge. Es gilt sofort auf allen Handys, steht im Verlauf und lässt sich wieder anhaken.
 - Was laut Vorrat oder Grundzutaten da ist, steht ohne Haken unten. Ein Haken dort gilt nur für dieses Mal.
 - Zeilen springen beim Antippen nicht. Ohne Haken heißt der Knopf „Fertig“.
+- Rechts steht nur die Menge, Zusätze wie „festkochend“ stehen klein bei den Gerichten. Passen Name und Menge nicht nebeneinander, rutscht die Menge darunter.
 - Nicht davor: ein einzeln getippter Artikel und „Ganze Liste schreiben“, dort hat man die Auswahl schon vor sich.
 
 ### Listen verwalten
@@ -223,6 +226,10 @@ Eine Seite, Gruppen untereinander. Die Zeilen entstehen aus `settings.ts`, nicht
 Ein geteilter Link zu Cookidoo kommt ohne Rückfrage auf den **nächsten freien Tag**, die Woche springt dorthin, „Zurück“ nimmt es weg. **Den Namen gibt immer die Rezeptseite**, nie der Satz, den Cookidoo je nach Sprache davorsetzt („Schau dir dieses köstliche Rezept an …“, Rückmeldung vom 30.12.2026). Nur wenn die Seite nicht lesbar ist, nimmt das Einfügen-Blatt den Namen aus dem Text, ohne den Satz. Was schon mit Satz gespeichert ist, berichtigt sich beim nächsten Start. Alles andere (andere Seiten, Sammlungen, selbst Angelegtes bei Cookidoo, mehrere Links, Text, Liste) öffnet das Einfügen-Blatt.
 Android: Teilen-Menü der installierten App. **Das geht nur, wenn Chrome sie installiert hat** (auf Samsung-Handys auch Samsung Internet). Ecosia, Firefox, Edge, Brave und andere legen nur eine Verknüpfung ab, die im Teilen-Menü fehlt (Rückmeldung vom 30.12.2026). Die App erkennt das und sagt es, in Chrome bietet sie „Jetzt installieren“ an. iPhone: ein Kurzbefehl, einmal eingerichtet. Die Anleitung steht unter „Startbildschirm und Teilen“, erreichbar aus Einstellungen, Rezepten und Einfügen.
 Führt eine fremde Webseite auf `/teilen`, wird erst gefragt. Sonst könnte ein Link irgendwo im Netz euch etwas in die Woche setzen.
+
+Der Hinweis „als App ablegen“ steht einmal in der Woche, sobald etwas geplant ist, und nur im Handy-Browser. Weggetippt kommt er nicht wieder.
+
+**PDF und Foto** stehen im leeren Einfügen-Blatt. Ein PDF liest das Handy selbst. Ein Foto geht über das Teilen-Menü an die eigene KI, die passende Frage ist dann schon kopiert. Eine KI ist nicht eingebaut.
 
 ## Farben und Schrift
 

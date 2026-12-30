@@ -20,7 +20,7 @@ Absolut dicht ist nichts. Hier steht, wovor die App schützt, wie, und was bleib
 | Sitzung wird gestohlen | Cookie nur über HTTPS, für Skripte unsichtbar, nur für diese Adresse, nie von fremden Seiten aus. Läuft nach 180 Tagen ohne Nutzung ab, höchstens 20 Geräte | server-test |
 | Fremde Webseite löst etwas aus | jede Änderung und die Live-Verbindung verlangen die eigene Herkunft | server-test |
 | Link im Netz setzt etwas in die Woche (`/teilen`) | gleich eingeplant wird nur ein Rezept von Cookidoo aus Teilen-Menü oder Kurzbefehl, und nie ein mitgeschickter Name. Alles andere und alles, was im Browser von fremden Seiten kommt, zeigt erst das Einfügen-Blatt. In der abgelegten App sehen Teilen und ein angetippter fremder Link gleich aus: Dort könnte so ein Link höchstens ein echtes Cookidoo-Rezept einplanen, sichtbar und mit „Zurück“ | server-test, app-test, angriff.test, teilen.test |
-| Eingeschleuste Skripte | strenge Inhaltsregel (`public/_headers`), Links nur http und https, Bilder am Inhalt erkannt | server-test, gerichte.test |
+| Eingeschleuste Skripte | strenge Inhaltsregel (`public/_headers`), Links nur http und https, Bilder am Inhalt erkannt. PDFs liest das Handy, nicht der Server, Skripte darin laufen nicht | server-test, gerichte.test |
 | Handy verloren | „überall abmelden“ trennt alle Geräte sofort, auch eins, das sich gerade dauernd neu verbindet | server-test |
 | Entferntes Mitglied kommt zurück | Entfernen macht alle Einladungen ungültig und sperrt den Weg über die Bring!-Liste für alle Neuen, auch für ein zweites Konto. Dann geht es nur mit Einladung | server-test |
 | Einladung landet bei Fremden | gilt 3 Tage und für 5 Beitritte, lässt sich zurückziehen | server-test |

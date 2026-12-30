@@ -11,9 +11,12 @@ import { newId, store as shared, today, useStore } from './store.ts'
 import { Icon, IconButton, ToastHost, useToast } from './ui.tsx'
 
 // Was nicht zum ersten Bild gehört, kommt direkt danach. Beim Antippen ist es dann schon da
-const sheets = () => import('./sheets.ts')
-const Settings = lazy(async () => ({ default: (await sheets()).Settings })), Lists = lazy(async () => ({ default: (await sheets()).Lists })), Season = lazy(async () => ({ default: (await sheets()).Season }))
-const History = lazy(async () => ({ default: (await sheets()).History })), Paste = lazy(async () => ({ default: (await sheets()).Paste })), Ideas = lazy(async () => ({ default: (await sheets()).Ideas })), Phone = lazy(async () => ({ default: (await sheets()).Phone })), Check = lazy(async () => ({ default: (await sheets()).Check })), Edit = lazy(async () => ({ default: (await sheets()).Edit })), Bought = lazy(async () => ({ default: (await sheets()).Bought }))
+// Blätter laden nach dem Start. Sind sie da, öffnen sie sofort: Über ein gewöhnliches lazy hielte React das erste Mal rund 0,8 s zurück
+type Sheets = typeof import('./sheets.ts')
+let loaded: Sheets | undefined
+const sheets = async () => (loaded ??= await import('./sheets.ts'))
+const late = <K extends keyof Sheets>(name: K) => lazy(() => (loaded ? { then: (done: (m: { default: Sheets[K] }) => void) => done({ default: loaded![name] }) } as unknown as Promise<{ default: Sheets[K] }> : sheets().then((m) => ({ default: m[name] }))))
+const Settings = late('Settings'), Lists = late('Lists'), Season = late('Season'), History = late('History'), Paste = late('Paste'), Ideas = late('Ideas'), Phone = late('Phone'), Check = late('Check'), Edit = late('Edit'), Bought = late('Bought')
 
 // Aus anderen Apps geteilt (Android: Teilen-Menü, iPhone: Kurzbefehl): /teilen?text=…
 // Ein einzelnes Rezept von Cookidoo kommt gleich auf den nächsten freien Tag, den Namen holt die App dort. Alles andere zeigt erst das Einfügen-Blatt:

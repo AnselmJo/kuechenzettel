@@ -81,7 +81,7 @@ Alles in oberflaeche.md nachgetragen.
 ## Phase 4: Komplett
 
 - [x] **4.1 Rezept bearbeiten:** ein Textfeld für Zutaten, Schlagwörter, Zeit, Gang, Foto (höchstens 300 KB). Blatt „Bearbeiten“ im Menü des Gerichts. Der Gang bleibt im Menü.
-- [x] **4.2 Nach dem Einkauf:** „5 gekauft, in den Vorrat?“ (`bought` in pantry.ts). Fragt nur, wenn etwas dabei ist, das im Vorrat geführt wird, und nur einmal je Übergabe.
+- [x] **4.2 Nach dem Einkauf:** „5 gekauft, in den Vorrat?“ (`restock` in pantry.ts). Fragt nur, wenn etwas dabei ist, das im Vorrat geführt wird, und nur einmal je Übergabe.
 - [x] **4.3 Verlauf aus Bring!** mit dem eigenen mischen, eigene Übergaben nicht doppelt.
 - [x] **4.4 Gäste senden** über den offiziellen Import. Mengen wie „1,5 kg“ mit Brings echtem Leser prüfen. „1,5 l“ liest Bring! richtig, „1 Zehe Knoblauch“ nicht, deshalb steht die Zehe hinter dem Namen.
 - [x] **4.5 Ernährungshinweis** bei neuen Rezepten. Steht beim Einfügen und als Meldung, wenn ein Link seine Zutaten verrät.
@@ -89,7 +89,7 @@ Alles in oberflaeche.md nachgetragen.
 ## Phase 5: Härten und veröffentlichen
 
 - [ ] **5.1 Sicherheit:** `/security-review`, Liste in sicherheit.md einzeln am echten Server nachprüfen.
-- [x] **5.2 Bedienbarkeit:** Vorlesefunktion, große Schrift, Kontraste. Tempo auf dem Handy gegen die Ziele in bring-transfer.md. 26 Ansichten hell und dunkel mit axe geprüft: keine Fehler bei Kontrast und Vorlesen (30.12.2026). Offen bleibt das Tempo auf einem echten Handy.
-- [ ] **5.3 Anleitung für andere:** README mit Bildern, von jemandem ohne Vorwissen nachbauen lassen.
-- [x] **5.4 Plan B:** denselben Server auf dem Raspberry Pi starten, Sicherung einspielen. Anleitung in planb.md, auf dem Mac mit Caddy und https durchgespielt samt Sicherung. Auf dem Raspberry Pi selbst noch nicht.
+- [x] **5.2 Bedienbarkeit:** Vorlesefunktion, große Schrift, Kontraste. Tempo auf dem Handy gegen die Ziele in bring-transfer.md. 26 Ansichten hell und dunkel mit axe geprüft: keine Fehler bei Kontrast und Vorlesen (30.12.2026). Tempo nachgestellt mit gebremstem Prozessor und 4G: erster Besuch 0,9 s, erneut 0,5 s, jedes Blatt unter 0,1 s (vorher 0,9 s beim ersten Mal).
+- [ ] **5.3 Anleitung für andere:** README mit Bildern, von jemandem ohne Vorwissen nachbauen lassen. README hat Bilder und den Ablauf (30.12.2026). Offen: der Versuch mit jemandem ohne Vorwissen.
+- [ ] **5.4 Plan B:** denselben Server auf dem Raspberry Pi starten, Sicherung einspielen. Anleitung in planb.md, auf dem Mac mit Caddy und https durchgespielt samt Sicherung. Auf dem Raspberry Pi selbst noch nicht.
 - [x] **5.5 Saisondaten** gegen den Kalender des Bundeszentrums für Ernährung prüfen. Neun Einträge geändert. Übernommen ist nur, was dort und bei der Verbraucherzentrale gleich steht.

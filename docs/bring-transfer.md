@@ -37,7 +37,7 @@ Schritt 1 bis 5 laufen ständig im Hintergrund. Deshalb steht die Zahl schon auf
 - Zugang gilt sieben Tage und wird still verlängert. In derselben Sekunde verlängert, kann der neue Schlüssel dem alten gleichen, das ist kein Fehler.
 - Eine neue Kennung ergibt eine neue Kachel, auch wenn der Artikel schon dasteht. Die eigene Kennung bleibt erhalten.
 - Ein Untertitel fasst 191 Zeichen, mehr fällt ohne Meldung weg (`SPEC_MAX` in spec.ts).
-- **Markierungen** (aus dem Quelltext von bring-api gelernt, noch nicht am echten Konto bestätigt): gelesen unter `attributes` mit `type: PURCHASE_CONDITIONS` und `content: {urgent, discounted, convenient}`, geschrieben mit eigener Änderung `ATTRIBUTE_UPDATE`. Der Artikel muss dafür schon auf der Liste stehen.
+- **Markierungen** (aus dem Quelltext von bring-api gelernt, am echten Konto bestätigt am 30.12.2026): gelesen unter `attributes` mit `type: PURCHASE_CONDITIONS` und `content: {urgent, discounted, convenient}`, geschrieben mit eigener Änderung `ATTRIBUTE_UPDATE`. Der Artikel muss dafür schon auf der Liste stehen.
 - Ohne `itemId` antwortet Bring! mit 400, auch beim Löschen.
 - Bring! antwortet auf Schreiben ohne Einzelbestätigung. Wir verbuchen bei Erfolgsmeldung. Meldet der Vorabtest fehlende Artikel, zusätzlich nachlesen (`missingAfterSend`).
 
@@ -58,6 +58,8 @@ Gegen die Attrappe auf einem Entwicklungsrechner.
 | Tipp bis erledigt, 100 Artikel, Bring! antwortet in 100 ms | 249 ms |
 | 100 Artikel einzeln, 80 ms je Anfrage | 8,2 s |
 | Änderung bis zum zweiten Handy, ohne Netzlaufzeit | 6 ms |
+| App öffnen, Prozessor viermal langsamer, 4G | erster Besuch 0,9 s, erneut 0,5 s |
+| Blatt öffnen, ebenso gebremst | unter 0,1 s |
 
 Gegen die Attrappe hängt die Dauer fast nur an der Antwortzeit. Das echte Bring! braucht dagegen je Artikel rund 14 ms, siehe oben. Eine Woche mit 20 Artikeln bleibt unter einer Sekunde.
 
