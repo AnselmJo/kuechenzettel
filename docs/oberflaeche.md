@@ -23,7 +23,7 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 | Cookidoo öffnen | 1, „TM“ in der Zeile |
 | Gericht aus der Woche löschen | lang nach rechts wischen |
 | Ganze Einkaufsliste auf die Bring!-Liste | schreiben oder einfügen, 1 |
-| Zutaten an Bring! | 1 |
+| Zutaten an Bring! | 2: durchgehen, senden |
 | Artikel auf die Liste | tippen, Eingabetaste |
 | Liste wechseln | 1 |
 | Vorrat ändern | 1, plus oder minus |
@@ -55,7 +55,7 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
  Kürbis-Curry   Quiche   +
  Wie wäre es mit …   Leere Tage füllen
 
- [        12 Zutaten an Bring!        ]
+                          [ 🛒 12 an Bring! ]
 ```
 
 - Eine Karte je Tag. Heute hat einen grünen Tag, vergangene Tage sind grau. Leere Tage zeigen leise „+ Gericht“, die ganze Karte ist antippbar.
@@ -65,7 +65,7 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 - Rechts öffnet ein Tipp das Rezept: **„TM“ bei Cookidoo, `↗` bei allen anderen Seiten.** Buchstaben statt Logo, die Marken gehören anderen.
 - **Lang nach rechts wischen löscht**, mit „Zurück“. Kurz wischen federt zurück.
 - **Ideen gehören dem Haushalt:** hinzufügen, löschen, einplanen. Dazu Vorschläge aus eigenen Rezepten, lange nicht Gegessenem und bekannten Gerichten der Jahreszeit (`ideas.ts`), passend zur Ernährung. `✕` schlägt etwas nie wieder vor, abschaltbar in den Einstellungen.
-- Der grüne Knopf erscheint nur, wenn es Zutaten gibt. Ohne Zutaten keine leere Fläche und kein Hinweis.
+- Der grüne Knopf unten rechts erscheint nur, wenn es Zutaten gibt, und öffnet „Vor dem Senden durchgehen“. Er zählt alles von heute bis zum Ende der gezeigten Woche. Ohne Zutaten keine leere Fläche und kein Hinweis.
 - Verschieben: im Gericht-Blatt auf den Kalender mit Pfeil, dann den Tag in der Woche antippen. Ist er belegt, wird getauscht.
 
 ## Gericht (ein Blatt für Woche und Rezepte)
@@ -127,7 +127,6 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
  Ganze Liste schreiben
 
  Neu aus der Woche                  8  ›
- [            8 an Bring!             ]
 
  🧅 Zwiebeln      🥛 Milch       🍞 Brot
     3 + 2 rot        1 l
@@ -138,10 +137,35 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 - **Listen** als Reiter oben, ein Tipp wechselt, Zahl der offenen Artikel dahinter. `✎` öffnet „Listen verwalten“.
 - Kacheln mit kleinem Bild (28 px), Name, Menge. Antippen hakt ab, lange drücken öffnet Details: Name, Menge, Markierung, auf andere Liste verschieben, „Immer auf diese Liste“. In den Einstellungen auch als Zeilen statt Kacheln, dann mit sichtbarem Knopf für die Details.
 - **Name ändern:** Bring! kennt kein Umbenennen, deshalb kommt der alte Artikel weg und der neue dazu, in einem Schritt und mit „Zurück“. Steht der neue Name schon auf der Liste, bleibt dessen Text stehen und unserer kommt dahinter.
-- **Markierungen wie in Bring!:** Dringend, Angebot, Wenn’s passt. Mehrere zugleich, mit „Immer so markieren“ fest je Artikel, beim Schreiben einer Liste für alle auf einmal.
+- **Markierungen wie in Bring!:** Dringend, Angebot, Wenn’s passt. Auf der Liste nur ein kleines Zeichen in der Ecke, beim Auswählen Zeichen und Wort in einer Zeile. Mehrere zugleich, mit „Immer so markieren“ fest je Artikel, beim Schreiben einer Liste für alle auf einmal.
 - **Ganze Liste schreiben:** je Zeile ein Artikel. Was schon auf der Bring!-Liste steht, wird zusammengezählt (`Tomatenmark 1` und `Tomatenmark 1` wird `2`), das steht vorher in der Vorschau.
-- „Neu aus der Woche“ zugeklappt mit Zahl. Aufklappen zeigt die Auswahl mit Haken, den Zeitraum (Start: 7 Tage) und was im Haus ist. Gibt es nichts Neues, ist die Zeile weg.
+- „Neu aus der Woche“ ist eine Zeile mit Zahl und öffnet „Vor dem Senden durchgehen“ für 7 Tage. Ist nichts geplant, ist die Zeile weg.
 - **Der Verlauf ist nur hier.** Gebündelt je Person und Rutsch, wie in `bundles.ts`, zusammen mit dem, was andere direkt in Bring! ändern.
+
+### Vor dem Senden durchgehen
+
+```
+ Was wird gebraucht?                    ✕
+ Haken weg bei allem, was noch da ist.
+ Tage ab heute                  −  7  +
+
+ ☑ 🥔 Kartoffeln                    1 kg
+      Ofengemüse, Suppe
+ ☐ 🧅 Zwiebeln                         5
+      Curry, Suppe
+ Wohl im Haus
+ ☐ 🍚 Reis                         300 g
+      Vorrat reicht (750 g da)
+
+ [            1 an Bring!             ]
+```
+
+- **Steht immer vor dem Senden** (Wunsch vom 30.12.2026), aus Woche, Einkauf, Rezept und Vorrat dasselbe Blatt. Niemand führt seinen Vorrat vollständig, deshalb geht man die Liste kurz durch.
+- **Eine Liste für die ganze Planung, nicht je Gericht:** jede Zutat steht einmal da, über alle Gerichte zusammengezählt, die Gerichte klein darunter.
+- **Abgewähltes heißt „haben wir noch“** und kommt für diese Tage nicht wieder, auch wenn ein Gericht dazukommt. Für spätere Tage wird neu gefragt, dann nur mit deren Menge. Es gilt sofort auf allen Handys, steht im Verlauf und lässt sich wieder anhaken.
+- Was laut Vorrat oder Grundzutaten da ist, steht ohne Haken unten. Ein Haken dort gilt nur für dieses Mal.
+- Zeilen springen beim Antippen nicht. Ohne Haken heißt der Knopf „Fertig“.
+- Nicht davor: ein einzeln getippter Artikel und „Ganze Liste schreiben“, dort hat man die Auswahl schon vor sich.
 
 ### Listen verwalten
 
@@ -182,7 +206,7 @@ Eine Seite, Gruppen untereinander. Die Zeilen entstehen aus `settings.ts`, nicht
 
 1. **Wir:** Profilbilder, antippen zeigt Name, Rolle, entfernen. Einladen, Einladungen zurückziehen. Name des Haushalts
 2. **Essen:** Ernährung, übliche Portionen, Woche beginnt heute oder montags, Saison
-3. **Einkauf:** Listen verwalten, sofort senden oder erst Vorschau, Gericht im Untertitel, nie einkaufen
+3. **Einkauf:** Listen verwalten, Gericht im Untertitel, nie einkaufen
 4. **Vorrat:** nutzen oder ausblenden, Ablauf anzeigen, Bilder und Symbole zeigen
 5. **Aussehen:** Schrift normal, groß, sehr groß. Automatisch, hell, dunkel. Startseite
 6. **Konto:** Bring! verbunden als …, neu verbinden, trennen, abmelden, überall abmelden
@@ -204,9 +228,9 @@ Führt eine fremde Webseite auf `/teilen`, wird erst gefragt. Sonst könnte ein 
 
 Stehen in `src/web/styles.css`, Kontraste sind geprüft: Schrift auf dem Grund ab 7, Schrift auf Farbflächen ab 4,5, hell und dunkel.
 Grün `#1b7046`, Papier `#f6f3ea`, Karte `#ffffff`, Schrift `#17261d`. Dunkel: `#26794f`, `#101612`, `#1a231d`, `#f0f6f1`.
-Eine Schrift (Figtree). Oleo Script entfällt außer im Namen auf der Anmeldeseite. Grundgröße 18, wahlweise 21 oder 24, Nebensachen nie unter 14. Die Schrift wächst, die Abstände bleiben.
+Eine Schrift (Figtree). Oleo Script entfällt außer im Namen auf der Anmeldeseite. Grundgröße 17, wahlweise 20 oder 24 (18 war dem Nutzer etwas zu groß, 30.12.2026), Nebensachen nie unter 14. Die Schrift wächst, die Abstände bleiben.
 Angelehnt an die Ruhe und Bedienung von Bring!, aber mit eigenen Farben, Formen und Bildern. Keine Bilder, Symbole oder Logos von Bring! oder Cookidoo übernehmen.
 
 ## Maße
 
-Ziele ab 44 px, Hauptknöpfe 54 px, Eingaben ab 18 px Schrift, geprüft auf 360 px, hell und dunkel, dazu in der größten Schrift. Bewegung nur als Antwort auf einen Tipp. Jeder Knopf ohne Text braucht ein `aria-label`.
+Ziele ab 44 px, Hauptknöpfe und Eingaben 48 px, Eingaben nie unter 16 px Schrift (sonst zoomt das iPhone), Meldungen und schwebende Knöpfe nur so breit wie ihr Text, geprüft auf 360 px, hell und dunkel, dazu in der größten Schrift. Bewegung nur als Antwort auf einen Tipp. Jeder Knopf ohne Text braucht ein `aria-label`.

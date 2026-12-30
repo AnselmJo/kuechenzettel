@@ -44,16 +44,16 @@ Alles gehört zu Version 1. **Kern ja** heißt: Logik oder Server fertig und get
 
 | Funktion | Fertig, wenn | Kern | Aufgabe |
 |---|---|---|---|
-| Woche oder Zeitraum an Bring! | ein Tipp, unter 1 s, mit „Zurück“ | ja | 1.5, 2.6 |
+| Woche oder Zeitraum an Bring! | durchgehen und senden, unter 1 s, mit „Zurück“ | ja | 1.5, 2.6 |
 | Addieren, umrechnen, nur Neues, fremder Text bleibt | Regeln in bring-transfer.md | ja | 2.6 |
-| Vorschau zum Abwählen | Haken je Zutat | ja | 1.5 |
+| Vor dem Senden durchgehen | steht immer davor, eine Liste für die ganze Planung. Abgewähltes kommt für diese Tage nicht wieder | ja | Rückmeldung |
 | Gericht hinten im Untertitel | abschaltbar, fällt weg, wenn zu lang | ja | 1.5 |
 | Grundzutaten weglassen | einstellbar | ja | 1.8 |
 | **Mehrere Listen** | Reiter, Auswahl, Reihenfolge, Hauptliste | ja | 1.5, 1.6 |
 | Artikel mit fester Liste | Zahnpasta landet immer in der Drogerie | ja | 1.6 |
 | Zwischen Listen verschieben, abhaken, leeren | rückgängig | ja | 2.7 |
 | Artikel umbenennen | neuer Name auf der Bring!-Liste, rückgängig | ja | Rückmeldung |
-| Markierungen: dringend, Angebot, wenn’s passt | gehen an Bring! mit, fest je Artikel oder für alle auf einmal | ja, am echten Konto offen | Rückmeldung |
+| Markierungen: dringend, Angebot, wenn’s passt | gehen an Bring! mit, fest je Artikel oder für alle auf einmal | ja, am echten Konto bestätigt | Rückmeldung |
 | Geschriebene Liste mit der Bring!-Liste zusammenzählen | Tomatenmark 1 und 1 wird 2 | ja | Rückmeldung |
 | Einlesen und ausgeben | Text für KI, Abhakliste, CSV, JSON, alles wieder einfügbar | ja | 1.5 |
 | Verlauf, gebündelt, nur hier | ein Rutsch, ein Eintrag, dazu Änderungen direkt in Bring! | ja | 1.5, 4.3 |

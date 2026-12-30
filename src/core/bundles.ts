@@ -10,7 +10,7 @@ export function bundle(rows: HistoryRow[]): Bundle[] {
   const out: Bundle[] = []
   for (const row of rows) {
     const last = out.at(-1), oldest = last?.rows.at(-1)
-    if (last && oldest && last.by === row.by && last.area === row.area && last.undone === row.undone && oldest.at - row.at < PAUSE && row.area !== 'other') {
+    if (last && oldest && last.by === row.by && last.area === row.area && last.undone === row.undone && oldest.at - row.at < PAUSE && (row.area !== 'other' || row.label === oldest.label)) {
       last.rows.push(row)
       last.items = [...new Set([...last.items, ...row.items])]
       last.canUndo ||= row.canUndo

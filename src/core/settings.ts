@@ -24,6 +24,7 @@ export const HOUSEHOLD_SETTINGS = {
   main: { group: 'einkauf', kind: 'text', label: 'Hauptliste', hidden: true, fallback: '' },
   assign: { group: 'einkauf', kind: 'map', label: 'Artikel mit fester Liste', hidden: true, fallback: {} },
   marks: { group: 'einkauf', kind: 'map', label: 'Artikel mit fester Markierung', hidden: true, fallback: {} },
+  have: { group: 'einkauf', kind: 'map', label: 'Haben wir noch', hidden: true, fallback: {} }, // Artikel: bis zu diesem Tag, siehe demand.ts
   showDishes: { group: 'einkauf', kind: 'switch', label: 'Gericht im Untertitel', hint: '400 ml · Lasagne', fallback: true },
   staples: { group: 'einkauf', kind: 'words', label: 'Nie einkaufen', fallback: ['Salz', 'Pfeffer', 'Zucker', 'Öl', 'Olivenöl', 'Essig', 'Wasser', 'Mehl', 'Zimt', 'Muskat', 'Currypulver', 'Paprikapulver'] },
   pantry: { group: 'vorrat', kind: 'switch', label: 'Vorräte nutzen', fallback: true },
@@ -37,7 +38,6 @@ export const DEVICE_SETTINGS = {
   start: { group: 'aussehen', kind: 'choice', label: 'Startseite', options: ['woche', 'einkauf'], fallback: 'woche' },
   symbols: { group: 'vorrat', kind: 'switch', label: 'Bilder und Symbole zeigen', fallback: true },
   shopView: { group: 'einkauf', kind: 'choice', label: 'Einkaufsliste als', options: ['kacheln', 'zeilen'], fallback: 'kacheln' },
-  quickSend: { group: 'einkauf', kind: 'switch', label: 'Sofort senden', hint: 'Aus: erst die Vorschau zeigen', fallback: true },
 } as const satisfies Record<string, Setting>
 
 type Wide<T> = T extends boolean ? boolean : T extends number ? number : T extends string ? string : T extends readonly string[] ? string[] : Record<string, string>

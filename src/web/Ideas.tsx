@@ -22,7 +22,7 @@ export function Ideas({ go, onClose }: { go: Go; onClose: () => void }) {
   const dish = readDish(text)
   return (
     <Sheet tall label="Ideen" onClose={onClose}>
-      <form className="relative" onSubmit={(e) => { e.preventDefault(); if (dish) add(dish); setText('') }}><Icon name="plus" size={22} className="absolute top-4 left-4 text-blue" /><input className="field !pl-12" aria-label="Neue Idee, Name oder Link" placeholder="Name oder Link" autoComplete="off" enterKeyHint="done" value={text} onChange={(e) => setText(e.target.value)} />{dish && <button className="icon absolute top-1 right-1 text-blue" aria-label="Hinzufügen"><Icon name="check" size={24} /></button>}</form>
+      <form className="relative" onSubmit={(e) => { e.preventDefault(); if (dish) add(dish); setText('') }}><Icon name="plus" size={22} className="absolute inset-y-0 left-4 my-auto text-blue" /><input className="field !pl-11" aria-label="Neue Idee, Name oder Link" placeholder="Name oder Link" autoComplete="off" enterKeyHint="done" value={text} onChange={(e) => setText(e.target.value)} />{dish && <button className="icon absolute inset-y-0 right-1 my-auto text-blue" aria-label="Hinzufügen"><Icon name="check" size={24} /></button>}</form>
       {mine.length > 0 && <><Heading>Eure Ideen</Heading><ul className="card m-0 list-none px-4 py-0">{mine.map((e) => (
         <li key={e.id} className="row !gap-1">
           <button className="min-h-12 min-w-0 flex-1 py-1.5 leading-tight font-medium wrap-anywhere hyphens-auto" onClick={() => go.dish({ entry: e.id })}>{e.title}</button>

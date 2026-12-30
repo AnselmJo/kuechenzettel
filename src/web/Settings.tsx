@@ -104,7 +104,7 @@ function Words({ label, words, onChange }: { label: string; words: string[]; onC
   const [text, setText] = useState(''), add = text.trim().slice(0, 80)
   return (
     <div className="pb-3">
-      <form className="relative" onSubmit={(e) => { e.preventDefault(); if (add && !words.includes(add)) onChange([...words, add], `${label}: ${add}`); setText('') }}><Icon name="plus" size={22} className="absolute top-4 left-4 text-blue" /><input className="field !pl-12" aria-label={`${label}, hinzufügen`} placeholder="Dazu" enterKeyHint="done" value={text} onChange={(e) => setText(e.target.value)} /></form>
+      <form className="relative" onSubmit={(e) => { e.preventDefault(); if (add && !words.includes(add)) onChange([...words, add], `${label}: ${add}`); setText('') }}><Icon name="plus" size={22} className="absolute inset-y-0 left-4 my-auto text-blue" /><input className="field !pl-11" aria-label={`${label}, hinzufügen`} placeholder="Dazu" enterKeyHint="done" value={text} onChange={(e) => setText(e.target.value)} /></form>
       <ul className="m-0 flex list-none flex-wrap gap-2 p-0 pt-2">{words.map((w) => <li key={w} className="flex items-center rounded-full bg-soft pl-4">{w}<IconButton name="x" label={`${w} entfernen`} size={16} className="text-mute" onClick={() => onChange(words.filter((x) => x !== w), `${w} wird wieder eingekauft`)} /></li>)}</ul>
     </div>
   )

@@ -39,7 +39,7 @@ export function Lists({ onClose }: { onClose: () => void }) {
       <p className="m-0 pt-3 text-sm text-mute">Dazu im Einkauf lange auf einen Artikel drücken.</p>
 
       <Heading>Artikel mit fester Markierung</Heading>
-      <form className="relative" onSubmit={(e) => { e.preventDefault(); const field = e.currentTarget.querySelector('input')!, item = field.value.trim().slice(0, 80); field.value = ''; if (item) save(`${item} immer Dringend`, { marks: fixMarks(marks, store.catalog.find(item).itemId, ['urgent']) }) }}><Icon name="plus" size={22} className="absolute top-4 left-4 text-blue" /><input className="field !pl-12" aria-label="Artikel mit fester Markierung hinzufügen" placeholder="Artikel, zum Beispiel Milch" autoComplete="off" enterKeyHint="done" /></form>
+      <form className="relative" onSubmit={(e) => { e.preventDefault(); const field = e.currentTarget.querySelector('input')!, item = field.value.trim().slice(0, 80); field.value = ''; if (item) save(`${item} immer Dringend`, { marks: fixMarks(marks, store.catalog.find(item).itemId, ['urgent']) }) }}><Icon name="plus" size={22} className="absolute inset-y-0 left-4 my-auto text-blue" /><input className="field !pl-11" aria-label="Artikel mit fester Markierung hinzufügen" placeholder="Artikel, zum Beispiel Milch" autoComplete="off" enterKeyHint="done" /></form>
       {Object.keys(marks).length > 0 && <div className="card mt-3 px-4">{Object.entries(marks).sort(([a], [b]) => store.catalog.label(a).localeCompare(store.catalog.label(b), 'de')).map(([item, text]) => {
         const label = store.catalog.label(item), own = readMarks(text)
         return (

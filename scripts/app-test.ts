@@ -151,16 +151,24 @@ await step('Funkloch: Änderungen warten auf dem Handy und kommen genau einmal a
   await until(() => b.evaluate(() => localStorage.getItem('ausstehend') === null), 'bestätigt'); assert.equal(await dish(a, 'Ofenkartoffeln').count(), 1)
 })
 await step('Link: erst die Adresse, dann von selbst Titel und Zutaten der Seite', async () => {
-  await a.route('**/api/rezept**', async (r) => { await new Promise((ok) => setTimeout(ok, 300)); await r.fulfill({ json: { title: 'Omas Kartoffelgratin', source: 'web', url: 'https://example.org/gratin', servings: 4, ingredients: [{ name: 'Kartoffeln', amount: { dimension: 'mass', value: 1000, unit: 'g' } }] } }) })
+  await a.route('**/api/rezept**', async (r) => { await new Promise((ok) => setTimeout(ok, 300)); await r.fulfill({ json: { title: 'Omas Kartoffelgratin', source: 'web', url: 'https://example.org/gratin', servings: 4, ingredients: [{ name: 'Kartoffeln', amount: { dimension: 'mass', value: 1000, unit: 'g' } }, { name: 'Zwiebeln', amount: { dimension: 'count', value: 2, unit: '' } }] } }) })
   await a.getByRole('button', { name: /frei. Gericht/ }).first().click(); await a.keyboard.type('https://example.org/gratin'); await a.keyboard.press('Enter'); await a.keyboard.press('Escape')
   await dish(a, 'Omas Kartoffelgratin').waitFor(); await dish(b, 'Omas Kartoffelgratin').waitFor()
-  await b.getByRole('button', { name: '1 Zutat an Bring!' }).waitFor(); await photo(b, 'woche')
+  await button(b, '2 an Bring!').waitFor(); await photo(b, 'woche')
+})
+await step('Vor dem Senden durchgehen: abwählen gilt auf beiden Handys, bleibt nach dem Schließen und lässt sich zurücknehmen', async () => {
+  const sheet = b.getByRole('dialog', { name: 'Was wird gebraucht?' }), onions = sheet.getByRole('checkbox', { name: /Zwiebeln/ })
+  await button(b, '2 an Bring!').click(); await onions.uncheck(); await sheet.getByRole('button', { name: '1 an Bring!' }).waitFor(); await photo(b, 'durchgehen'); assert.equal(onList().length, 0)
+  await button(a, '1 an Bring!').waitFor()
+  await button(b, 'Schließen').click(); await button(b, '1 an Bring!').click(); assert.equal(await onions.isChecked(), false)
+  await onions.check(); await button(a, '2 an Bring!').waitFor(); await onions.uncheck(); await button(a, '1 an Bring!').waitFor(); await button(b, 'Schließen').click()
 })
 await step('Bring! will neu verbunden werden: Blatt geht auf, danach geht es von selbst weiter', async () => {
   fake.killRefresh()
-  await b.getByRole('button', { name: '1 Zutat an Bring!' }).click(); await b.getByRole('dialog', { name: 'Mit Bring! verbinden' }).waitFor(); await photo(b, 'neu-verbinden')
+  await button(b, '1 an Bring!').click(); await b.getByRole('dialog', { name: 'Was wird gebraucht?' }).getByRole('button', { name: '1 an Bring!' }).click(); await b.getByRole('dialog', { name: 'Mit Bring! verbinden' }).waitFor(); await photo(b, 'neu-verbinden')
   await signIn(b, 'zwei@example.org'); await button(b, 'Verbinden').click()
-  await until(() => onList().join().startsWith('Kartoffeln'), 'nach dem Verbinden gesendet')
+  await until(() => onList().join().startsWith('Kartoffeln'), 'nach dem Verbinden gesendet'); assert.equal(onList().length, 1) // die abgewählten Zwiebeln nicht
+  await b.getByRole('dialog', { name: 'Was wird gebraucht?' }).waitFor({ state: 'detached' }); await b.getByRole('button', { name: /an Bring!$/ }).waitFor({ state: 'detached' })
 })
 await step('Ideen gelten für den Haushalt: merken, wegnehmen, nie wieder vorschlagen', async () => {
   await a.getByRole('button', { name: 'Bearbeiten' }).click(); await a.getByLabel('Neue Idee, Name oder Link').fill('Käsespätzle'); await a.keyboard.press('Enter')

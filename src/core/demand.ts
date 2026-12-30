@@ -11,7 +11,7 @@ export interface SentRow { source: string; itemId: string; variant: string; amou
 
 export interface NeedPart { source: string; dish?: string; variant: string; amounts: Amount[]; note?: string }
 
-export type NeedState = 'new' | 'more' | 'less' | 'sent' | 'pantry' | 'staple'
+export type NeedState = 'new' | 'more' | 'less' | 'home' | 'sent' | 'pantry' | 'staple' // home: beim Durchgehen abgewählt, haben wir noch
 
 export interface Need {
   itemId: string
@@ -28,14 +28,16 @@ export interface Need {
   hint?: string
 }
 
-export interface NeedSource { id: string; dish?: string; factor?: number; ingredients: Ingredient[] }
+export interface NeedSource { id: string; dish?: string; date?: string; factor?: number; ingredients: Ingredient[] }
+// Was beim Durchgehen abgewählt wurde: Artikel und bis zu welchem Tag das gilt. Eine Liste für die ganze Planung, nicht je Gericht
+export type Have = Record<string, string>
 
 export function sourcesFromPlan(entries: PlanEntry[], recipes: Map<string, Recipe>, from: string, to: string): NeedSource[] {
   return entries.flatMap((e) => {
     const recipe = e.recipeId ? recipes.get(e.recipeId) : undefined
     if (!recipe || !e.date || e.date < from || e.date > to || e.cooked || e.shop === false) return []
     const factor = e.servings && recipe.servings ? e.servings / recipe.servings : 1
-    return [{ id: e.id, dish: e.title || recipe.title, factor, ingredients: recipe.ingredients }]
+    return [{ id: e.id, dish: e.title || recipe.title, date: e.date, factor, ingredients: recipe.ingredients }]
   })
 }
 
@@ -49,13 +51,15 @@ export interface DemandInput {
   pantry?: PantryItem[]
   staples?: string[]
   sent?: SentRow[] // was schon an diese Liste ging
+  have?: Have
   removed?: Iterable<string> // Gerichte, die gesendet und danach aus dem Plan genommen wurden
 }
 
-export function buildDemand({ sources, catalog, pantry = [], staples = [], sent: allSent = [], removed = [] }: DemandInput): Need[] {
+export function buildDemand({ sources, catalog, pantry = [], staples = [], sent: allSent = [], removed = [], have = {} }: DemandInput): Need[] {
   // Nur was zum gewählten Zeitraum gehört. Andere Tage bleiben unberührt.
   const gone = new Set(removed)
-  const active = new Set(sources.map((s) => s.id))
+  const active = new Set(sources.map((s) => s.id)), dates = new Map(sources.map((s) => [s.id, s.date]))
+  const until = new Map(Object.entries(have).map(([item, day]) => [nameKey(item), day]))
   const sent = allSent.filter((r) => active.has(r.source) || gone.has(r.source))
   const stapleKeys = new Set(staples.flatMap((s) => [nameKey(s), nameKey(catalog.find(s).name)]))
   const needs = new Map<string, Need>()
@@ -87,7 +91,8 @@ export function buildDemand({ sources, catalog, pantry = [], staples = [], sent:
     needs.set(nameKey(row.itemId), { itemId: row.itemId, name: catalog.label(row.itemId), known: true, parts: [], total: [], delta: [], notes: [], dishes: [], state: 'less', checked: true })
   }
 
-  for (const need of needs.values()) {
+  const weigh = (need: Need): void => {
+    need.total = []; need.delta = []
     const rows = sent.filter((r) => nameKey(r.itemId) === nameKey(need.itemId))
     const variants = [...new Set([...need.parts, ...rows].map((p) => p.variant))]
     const stock = pantry.find((p) => nameKey(catalog.find(p.name).itemId) === nameKey(need.itemId))
@@ -112,7 +117,7 @@ export function buildDemand({ sources, catalog, pantry = [], staples = [], sent:
       const unsentWithoutAmount = parts.some((p) => !p.amounts.length && !mine.some((r) => r.source === p.source))
       if (delta.length || unsentWithoutAmount) need.delta.push({ variant, amounts: delta })
     }
-    if (need.state === 'staple') continue
+    if (need.state === 'staple') return
     const values = need.delta.flatMap((d) => d.amounts.map((a) => a.value))
     if (!need.delta.length) {
       need.checked = false
@@ -135,8 +140,35 @@ export function buildDemand({ sources, catalog, pantry = [], staples = [], sent:
       need.hint = 'Laut Vorrat da'
     } else if (covered) need.hint = `${formatAmount(stock!.amount!)} schon da`
   }
-  const rank: Record<NeedState, number> = { new: 0, more: 0, less: 1, pantry: 2, staple: 3, sent: 4 }
+  for (const need of needs.values()) {
+    const all = need.parts, day = until.get(nameKey(need.itemId)), had = (p: NeedPart) => (dates.get(p.source) ?? '9') <= day!
+    weigh(need)
+    if (!day || !need.checked) continue
+    if (need.state === 'less') { need.state = 'sent'; need.checked = false; continue } // soll stehen bleiben
+    if (!all.some(had)) continue
+    // Abgewähltes gilt als versorgt: es zählt nur, was davon schon gesendet war. Bleibt nichts übrig, steht es mit voller Menge als „haben wir“ da
+    const row = (p: NeedPart) => sent.find((r) => r.source === p.source && r.variant === p.variant && nameKey(r.itemId) === nameKey(need.itemId))
+    need.parts = all.flatMap((p) => { const r = had(p) ? row(p) : undefined; return !had(p) ? [p] : r ? [{ ...p, amounts: r.amounts }] : [] })
+    const dishes = need.dishes
+    need.dishes = dishes.filter((d) => need.parts.some((p) => p.dish === d))
+    weigh(need)
+    if (need.checked && (need.state as NeedState) !== 'less') continue
+    need.parts = all; need.dishes = dishes; need.checked = true; delete need.hint
+    weigh(need)
+    need.state = 'home'; need.checked = false; need.hint = 'Haben wir'
+  }
+  const rank: Record<NeedState, number> = { new: 0, more: 0, less: 1, home: 2, pantry: 3, staple: 4, sent: 5 }
   return [...needs.values()].sort((a, b) => rank[a.state] - rank[b.state] || a.name.localeCompare(b.name, 'de'))
+}
+
+// Merkt sich, was beim Durchgehen abgewählt wurde, bis zum letzten Tag der Planung. Wieder angehakt heißt: doch kaufen
+export function decide(have: Have, needs: Need[], to: string, today: string): Have {
+  const out = Object.fromEntries(Object.entries(have).filter(([, day]) => day >= today))
+  for (const { itemId, state, checked } of needs) {
+    if (checked) { if (state === 'home' || state === 'sent') delete out[itemId] }
+    else if (itemId.length <= 80 && (state === 'new' || state === 'more' || state === 'less')) out[itemId] = to > (out[itemId] ?? '') ? to : out[itemId]!
+  }
+  return out
 }
 
 // Buchhaltung nach dem Senden: diese Gerichte sind jetzt versorgt.

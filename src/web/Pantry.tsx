@@ -8,13 +8,13 @@ import type { Amount, PantryItem } from '../core/types.ts'
 import { formatAmount, readAmount, sameKind } from '../core/units.ts'
 import { Pic } from './food.tsx'
 import type { Go } from './go.ts'
-import { needsForItems, useSend } from './shop.ts'
+import { needsForItems } from './shop.ts'
 import { newId, today, useStore } from './store.ts'
 import type { SymbolName } from './symbols.ts'
 import { Empty, Icon, IconButton, Sheet, Switch, useToast } from './ui.tsx'
 
-export function Pantry({ go: _go }: { go: Go }) {
-  const store = useStore(), send = useSend(), toast = useToast(), [text, setText] = useState(''), [edit, setEdit] = useState<string>(), [busy, setBusy] = useState(false)
+export function Pantry({ go }: { go: Go }) {
+  const store = useStore(), toast = useToast(), [text, setText] = useState(''), [edit, setEdit] = useState<string>()
   const { expiryDays, symbols } = store.settings, now = today(), groups = shelves(store.pantry, now, expiryDays), ending = new Set(expiring(store.pantry, now, expiryDays)), item = store.pantry.find((p) => p.id === edit)
   // Was schon auf irgendeiner Liste steht, wird nicht noch einmal gesendet
   const listed = new Set([...store.items.values()].flat().map((i) => nameKey(i.itemId))), onList = (p: { name: string }) => listed.has(nameKey(store.catalog.find(p.name).itemId))
@@ -35,7 +35,7 @@ export function Pantry({ go: _go }: { go: Go }) {
     const notes = [soon && <Hint key="s" icon="hourglass-medium" symbols={symbols} tone="text-warn">{soon}</Hint>, lacks && onList(p) ? <Hint key="l" icon="shopping-cart-simple" symbols={symbols}>auf der Liste</Hint> : lacks && p.minimum && p.state !== 'out' && <span key="m">mindestens {formatAmount(p.minimum).replace(' ', '\u00a0')}</span>].filter(Boolean)
     return (
       <li key={p.id} className="row !gap-1">
-        <button className="flex min-h-13 min-w-0 flex-1 items-center gap-3 py-1.5 leading-tight" aria-label={`${p.name}${p.always ? ', immer da' : `, ${showStock(p)}`}, öffnen`} onClick={() => setEdit(p.id)}>
+        <button className="flex min-h-12 min-w-0 flex-1 items-center gap-3 py-1.5 leading-tight" aria-label={`${p.name}${p.always ? ', immer da' : `, ${showStock(p)}`}, öffnen`} onClick={() => setEdit(p.id)}>
           {symbols && <Pic name={p.name} size={28} />}
           <span className="min-w-0 flex-1 wrap-anywhere hyphens-auto">{p.name}{notes.length > 0 && <span className="flex flex-wrap gap-x-3 pt-0.5 text-sm text-mute">{notes}</span>}</span>
         </button>
@@ -47,16 +47,16 @@ export function Pantry({ go: _go }: { go: Go }) {
       </li>
     )
   }
-  const group = (title: string, list: PantryItem[], button?: React.ReactNode) => list.length > 0 && <section aria-label={title}><div className="flex min-h-14 items-end justify-between pt-4 pb-2"><h2 className="m-0 text-lg font-bold">{title}</h2>{button}</div><ul className="card m-0 list-none px-3 py-0">{list.map(row)}</ul></section>
+  const group = (title: string, list: PantryItem[], button?: React.ReactNode) => list.length > 0 && <section aria-label={title}><div className="flex min-h-12 items-end justify-between pt-3 pb-1.5"><h2 className="m-0 text-lg font-bold">{title}</h2>{button}</div><ul className="card m-0 list-none px-3 py-0">{list.map(row)}</ul></section>
 
   return (
     <main className="px-4 pb-44">
       <form className="relative" onSubmit={(e) => { e.preventDefault(); add() }}>
-        <Icon name="plus" size={22} className="absolute top-4 left-4 text-blue" /><input className="field !pl-12" placeholder="Reis 1 kg" aria-label="In den Vorrat" autoComplete="off" enterKeyHint="done" value={text} onChange={(e) => setText(e.target.value)} />
-        {text.trim() && <button className="icon absolute top-1 right-1 text-blue" aria-label="Hinzufügen"><Icon name="check" size={22} /></button>}
+        <Icon name="plus" size={22} className="absolute inset-y-0 left-4 my-auto text-blue" /><input className="field !pl-11" placeholder="Reis 1 kg" aria-label="In den Vorrat" autoComplete="off" enterKeyHint="done" value={text} onChange={(e) => setText(e.target.value)} />
+        {text.trim() && <button className="icon absolute inset-y-0 right-0.5 my-auto text-blue" aria-label="Hinzufügen"><Icon name="check" size={22} /></button>}
       </form>
       {group('Bald verbrauchen', groups.soon)}
-      {group('Fehlt', groups.missing, open.length > 0 && <button className="min-h-12 rounded-full bg-go px-5 font-bold text-white" disabled={busy} onClick={async () => { setBusy(true); await send(needsForItems(open)); setBusy(false) }}>{busy ? 'Wird gesendet …' : `${open.length} an Bring!`}</button>)}
+      {group('Fehlt', groups.missing, open.length > 0 && <button className="min-h-11 rounded-full bg-go px-4 text-sm font-bold text-white" onClick={() => go.check({ needs: needsForItems(open) })}>{open.length} an Bring!</button>)}
       {group('Da', groups.rest)}
       {!store.pantry.length && <Empty text="Trag oben ein, was ihr zu Hause habt." />}
       {item && <Details key={item.id} item={item} onClose={() => setEdit(undefined)} />}

@@ -1,18 +1,16 @@
 // Einkauf: die Listen aus Bring!, oben was aus der Woche noch dazukommt.
 import { useEffect, useState } from 'react'
-import type { Need } from '../core/demand.ts'
 import { exportLists, listFromBring, type ListFormat } from '../core/export.ts'
 import { addDays, parseLine, toIngredient } from '../core/import.ts'
 import { assignTo, fixedList, moveItem, tickOff, visibleLists, type List } from '../core/lists.ts'
 import { fixedMarks, fixMarks, flipMark, markNames, type Mark } from '../core/marks.ts'
 import { shortSpec } from '../core/spec.ts'
 import type { BringItem } from '../core/types.ts'
-import { formatAmount } from '../core/units.ts'
 import { Pic } from './food.tsx'
 import type { Go } from './go.ts'
-import { needsForItems, needsForRange, specOf, useSend } from './shop.ts'
+import { needsForItems, needsForRange, useSend } from './shop.ts'
 import { newId, store as shared, today, useStore } from './store.ts'
-import { copy, Empty, Icon, IconButton, MarkPicker, MarkTags, reason, Sheet, Stepper, Switch, usePress, useToast } from './ui.tsx'
+import { copy, Empty, Icon, IconButton, MarkPicker, MarkTags, reason, Sheet, Switch, usePress, useToast } from './ui.tsx'
 
 const same = (a: Mark[], b: Mark[]) => a.length === b.length && a.every((m) => b.includes(m))
 
@@ -34,7 +32,7 @@ export function Shopping({ go }: { go: Go }) {
   const tick = (i: BringItem) => { const name = store.catalog.label(i.itemId); void change(`${name} abgehakt`, [name], [i]) }
   const item = (i: BringItem) => { const View = rows ? Line : Tile; return <View key={i.uuid ?? i.itemId} name={store.catalog.label(i.itemId)} spec={shortSpec(i.specification, written.find((w) => w.spec === i.specification && w.itemId === i.itemId)?.dishes)} marks={i.marks} onTap={() => tick(i)} onLong={() => setDetail(i)} /> }
 
-  if (store.backend.account && !store.backend.account.bring) return <main className="px-4 pb-28"><FromWeek key={go.preview} preview={go.preview} /><div className="card mt-4 grid gap-4 p-5"><p className="m-0">Die Einkaufslisten kommen aus Bring!. Verbinde dein Bring!-Konto, dann siehst du sie hier.</p><button className="btn btn-go" onClick={() => void store.askBring().then((ok) => { if (ok) void store.loadLists() })}>Bring! verbinden</button></div></main>
+  if (store.backend.account && !store.backend.account.bring) return <main className="px-4 pb-28"><FromWeek go={go} /><div className="card mt-4 grid gap-4 p-5"><p className="m-0">Die Einkaufslisten kommen aus Bring!. Verbinde dein Bring!-Konto, dann siehst du sie hier.</p><button className="btn btn-go" onClick={() => void store.askBring().then((ok) => { if (ok) void store.loadLists() })}>Bring! verbinden</button></div></main>
   return (
     <main className="px-4 pb-28">
       <div className="flex items-center gap-1">
@@ -42,13 +40,13 @@ export function Shopping({ go }: { go: Go }) {
         <IconButton name="pencil" label="Listen verwalten" size={22} className="-mr-2 text-mute" onClick={() => go.open('lists')} />
       </div>
 
-      <form className="relative pt-3" onSubmit={(e) => { e.preventDefault(); void add() }}>
-        <Icon name="plus" size={22} className="absolute top-7 left-4 text-blue" /><input className="field !pr-13 !pl-12" placeholder="Was fehlt?" aria-label="Artikel hinzufügen" autoComplete="off" enterKeyHint="send" value={text} onChange={(e) => setText(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text').trim(); if (/\n|https?:/.test(t)) { e.preventDefault(); go.paste(t, id) } }} />
-        {typed && <button className="icon absolute top-[17px] right-1.5 bg-plate text-white" aria-label={`${typed.name} hinzufügen`}><Icon name="check" size={24} /></button>}
+      <form className="relative mt-2.5" onSubmit={(e) => { e.preventDefault(); void add() }}>
+        <Icon name="plus" size={22} className="absolute inset-y-0 left-4 my-auto text-blue" /><input className="field !pr-13 !pl-11" placeholder="Was fehlt?" aria-label="Artikel hinzufügen" autoComplete="off" enterKeyHint="send" value={text} onChange={(e) => setText(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text').trim(); if (/\n|https?:/.test(t)) { e.preventDefault(); go.paste(t, id) } }} />
+        {typed && <button className="icon absolute inset-y-0 right-0.5 my-auto bg-plate text-white" aria-label={`${typed.name} hinzufügen`}><Icon name="check" size={24} /></button>}
       </form>
       {typed ? <div className="pt-2"><MarkPicker marks={marks} onFlip={(m) => setMarks(flipMark(marks, m))} /></div>
         : <button className="link gap-2" onClick={() => go.paste('', id)}><Icon name="clipboard-text" size={22} />Ganze Liste schreiben</button>}
-      <FromWeek key={go.preview} preview={go.preview} />
+      <FromWeek go={go} />
 
       {store.trouble && <p className="card m-0 mt-3 flex items-center justify-between gap-3 px-4 py-2 text-bad" role="alert"><span>{store.trouble}</span><button className="link shrink-0" onClick={() => void (store.unlinked ? store.askBring() : Promise.resolve()).then(() => store.loadLists())}>{store.unlinked ? 'Verbinden' : 'Nochmal'}</button></p>}
       {items && items.length > 0 ? <>
@@ -70,44 +68,23 @@ export function Shopping({ go }: { go: Go }) {
 interface View { name: string; spec: string; marks: Mark[] | undefined; onTap: () => void; onLong: () => void }
 const said = ({ name, spec, marks = [] }: View) => [name, spec, ...markNames(marks)].filter(Boolean).join(', ')
 function Tile(v: View) {
-  return <button className="card tile" aria-label={`${said(v)}, abhaken. Lange drücken für mehr`} {...usePress(v.onTap, v.onLong)}><Pic name={v.name} size={34} /><span className="name clamp">{v.name}</span>{v.spec && <span className="amount clamp">{v.spec}</span>}<MarkTags marks={v.marks} /></button>
+  return <button className="card tile" aria-label={`${said(v)}, abhaken. Lange drücken für mehr`} {...usePress(v.onTap, v.onLong)}><Pic name={v.name} size={32} /><span className="name clamp">{v.name}</span>{v.spec && <span className="amount clamp">{v.spec}</span>}<MarkTags marks={v.marks} className="absolute top-1.5 right-1.5" /></button>
 }
 function Line(v: View) {
   return (
     <div className="row !gap-1">
-      <button className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 leading-tight" aria-label={`${said(v)}, abhaken`} {...usePress(v.onTap, v.onLong)}><span className="size-7 shrink-0 rounded-full border-2 border-mute" /><Pic name={v.name} size={30} /><span className="min-w-0 flex-1"><span className="name">{v.name}</span>{v.spec && <span className="amount block">{v.spec}</span>}</span><MarkTags marks={v.marks} /></button>
+      <button className="flex min-h-13 min-w-0 flex-1 items-center gap-3 py-1.5 leading-tight" aria-label={`${said(v)}, abhaken`} {...usePress(v.onTap, v.onLong)}><span className="size-6 shrink-0 rounded-full border-2 border-mute" /><Pic name={v.name} size={30} /><span className="min-w-0 flex-1"><span className="name">{v.name}</span>{v.spec && <span className="amount block">{v.spec}</span>}</span><MarkTags marks={v.marks} /></button>
       <IconButton name="dots-three" label={`${v.name}: Name, Menge, Liste und Markierung`} className="-mr-2 text-mute" onClick={v.onLong} />
     </div>
   )
 }
 
-// Was die Woche noch braucht: zugeklappt nur eine Zahl, aufgeklappt mit Haken und Zeitraum
-const HOME: Need['state'][] = ['pantry', 'staple']
-function FromWeek({ preview }: { preview?: number | undefined }) {
-  const send = useSend(), [days, setDays] = useState(Math.max(7, preview ?? 0)), [open, setOpen] = useState(preview !== undefined), [flips, setFlips] = useState<Record<string, boolean>>({}), [busy, setBusy] = useState(false)
+// Was die Planung noch braucht: eine Zeile, antippen geht es durch
+function FromWeek({ go }: { go: Go }) {
   useStore()
-  const recount = () => needsForRange(today(), addDays(today(), days - 1)), { needs, removed } = recount(), view = needs.filter((n) => n.state !== 'sent').map((n) => ({ ...n, checked: flips[n.itemId] ?? n.checked }))
-  const fresh = view.filter((n) => !HOME.includes(n.state)), home = view.filter((n) => HOME.includes(n.state)), count = view.filter((n) => n.checked).length
-  if (!fresh.length && !open) return null
-  const row = (n: Need) => (
-    <label key={n.itemId} className="row cursor-pointer">
-      <input type="checkbox" className="check" checked={n.checked} onChange={() => setFlips({ ...flips, [n.itemId]: !n.checked })} />
-      <span className={`min-w-0 flex-1 py-1.5 leading-tight ${n.checked ? '' : 'text-mute'}`}>{n.name}<span className="block truncate text-sm text-mute">{[n.hint, n.dishes.join(', ')].filter(Boolean).join(' · ')}</span></span>
-      <span className="max-w-[45%] text-right text-sm text-mute">{n.state === 'less' ? n.delta.flatMap((d) => d.amounts).map((a) => formatAmount({ ...a, value: Math.abs(a.value) })).join(' + ') : specOf(n)}</span>
-    </label>
-  )
-  return (
-    <section aria-label="Neu aus der Woche" className="card mt-3 px-4 pb-3">
-      <button className="flex min-h-12 w-full items-center gap-2" aria-expanded={open} onClick={() => setOpen(!open)}><span className="flex-1 font-semibold">Neu aus der Woche</span><span className="text-mute tabular-nums">{fresh.length || ''}</span><Icon name={open ? 'caret-down' : 'caret-right'} size={18} className="text-mute" /></button>
-      {open && <div className="pb-3">
-        <div className="flex min-h-14 items-center justify-between border-t border-line"><span className="text-mute">Tage ab heute</span><Stepper label="Tage" value={days} max={28} onChange={setDays} /></div>
-        {fresh.map(row)}
-        {!fresh.length && <p className="m-0 border-t border-line py-3 text-mute">Alles gesendet</p>}
-        {home.length > 0 && <><h3 className="m-0 border-t border-line pt-4 pb-1 text-sm font-bold text-mute">Wohl im Haus</h3>{home.map(row)}</>}
-      </div>}
-      {count > 0 && <button className="btn btn-go w-full" disabled={busy} onClick={async () => { setBusy(true); if (await send(view, { removed, recount: () => { const now = recount(); return { ...now, needs: now.needs.map((n) => ({ ...n, checked: flips[n.itemId] ?? n.checked })) } } })) { setFlips({}); setOpen(false) } setBusy(false) }}>{busy ? 'Wird gesendet …' : `${count} an Bring!`}</button>}
-    </section>
-  )
+  const needs = needsForRange(today(), addDays(today(), 6)).needs.filter((n) => n.checked || n.state === 'home'), count = needs.filter((n) => n.checked).length
+  if (!needs.length) return null
+  return <button className="card mt-3 flex min-h-12 w-full items-center gap-2 px-4" onClick={() => go.check({ days: 7 })}><span className="flex-1 font-semibold">Neu aus der Woche</span><span className={count ? 'rounded-full bg-go px-2.5 py-0.5 text-sm font-bold text-white tabular-nums' : 'text-sm text-mute'}>{count || 'nichts offen'}</span><Icon name="caret-right" size={18} className="text-mute" /></button>
 }
 
 // Lange gedrückt: alles zu einem Artikel, ein Knopf übernimmt es

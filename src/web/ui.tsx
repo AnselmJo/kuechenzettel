@@ -21,9 +21,9 @@ export function Thumb({ title, src, size = 52 }: { title: string; src?: string |
   return <span aria-hidden="true" className={`tone-${tone} grid shrink-0 place-items-center rounded-2xl`} style={{ width: size, height: size }}><Icon name="cooking-pot" size={size * 0.5} /></span>
 }
 
-// Markierungen: anzeigen und umschalten. Immer Zeichen und Wort zusammen
-export const MarkTags = ({ marks }: { marks?: Mark[] | undefined }) => (marks?.length ? <span className="flex flex-wrap justify-center gap-1">{MARKS.filter((m) => marks.includes(m.id)).map((m) => <span key={m.id} className={`mark mark-${m.id}`}><Icon name={m.id} size={14} />{m.name}</span>)}</span> : null)
-export const MarkPicker = ({ marks, onFlip, label = 'Markierung' }: { marks: Mark[]; onFlip: (m: Mark) => void; label?: string }) => <div className="flex flex-wrap gap-2" role="group" aria-label={label}>{MARKS.map((m) => <button key={m.id} type="button" className="chip gap-1.5" aria-pressed={marks.includes(m.id)} onClick={() => onFlip(m.id)}><Icon name={m.id} size={18} />{m.name}</button>)}</div>
+// Markierungen: auf der Liste nur das kleine Zeichen in der Ecke, vorgelesen wird das Wort. Beim Umschalten stehen beide da
+export const MarkTags = ({ marks, className = '' }: { marks?: Mark[] | undefined; className?: string }) => (marks?.length ? <span className={`flex gap-1 ${className}`}>{MARKS.filter((m) => marks.includes(m.id)).map((m) => <span key={m.id} className={`mark mark-${m.id}`} title={m.name}><Icon name={m.id} size={14} /></span>)}</span> : null)
+export const MarkPicker = ({ marks, onFlip, label = 'Markierung' }: { marks: Mark[]; onFlip: (m: Mark) => void; label?: string }) => <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>{MARKS.map((m) => <button key={m.id} type="button" className="chip flex-auto justify-center gap-1 !px-1.5 !text-[.84rem]"aria-pressed={marks.includes(m.id)} onClick={() => onFlip(m.id)}><Icon name={m.id} size={16} />{m.name}</button>)}</div>
 
 // Weit nach rechts wischen löscht. Kürzer schnappt es zurück. Am linken Rand gehört das Wischen dem Handy
 export function Swipe({ onAway, children }: { onAway: () => void; children: ReactNode }) {
@@ -69,8 +69,8 @@ export function Sheet({ label, title, onClose, children, footer, actions, tall =
     <dialog ref={ref} tabIndex={-1} aria-label={label} onClose={(e) => { if (e.target === e.currentTarget) onClose() }} onClick={(e) => { if (e.target === ref.current) close() }}
       onTouchStart={(e) => { e.stopPropagation(); if ((scroll.current?.scrollTop ?? 0) <= 0 && !(e.target as Element).closest('input, textarea, select, [data-drag]')) from.current = e.touches[0]!.clientY }} onTouchMove={(e) => { e.stopPropagation(); move(e.touches[0]!.clientY) }} onTouchEnd={(e) => { e.stopPropagation(); end(e.changedTouches[0]!.clientY) }}>
       <div className={`flex flex-col ${tall ? 'h-[94dvh]' : 'max-h-[94dvh]'}`}>
-        <span className="mx-auto mt-2 h-1.5 w-11 shrink-0 rounded-full bg-line" aria-hidden="true" />
-        <div className="relative flex items-start gap-1 pt-1.5 pr-3 pb-2 pl-5">
+        <span className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line" aria-hidden="true" />
+        <div className="relative flex items-start gap-1 pt-1 pr-2 pb-1.5 pl-5">
           <div className="min-w-0 flex-1 self-center py-1 text-xl leading-tight font-bold">{title ?? label}</div>{actions}<IconButton name="x" label="Schließen" onClick={close} />
         </div>
         <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto px-5 pb-6">{children}</div>
@@ -94,8 +94,8 @@ function ToastView() {
   const back = async () => { const { undo } = toast!; show(); try { await undo!() } catch (e) { show({ text: reason(e), tone: 'bad' }) } }
   return (
     <div aria-live="polite" className="px-4">
-      {toast && <div className={`pop pointer-events-auto mx-auto mb-3 flex w-fit max-w-full items-center gap-1 rounded-2xl pl-4 text-base text-white shadow-lg ${toast.undo ? 'pr-1' : 'pr-4'} ${toast.tone === 'bad' ? 'bg-[#b3261e]' : 'bg-[#14241b] dark-line'}`}>
-        <span className="clamp py-3 leading-tight">{toast.text}</span>
+      {toast && <div className={`pop pointer-events-auto mx-auto mb-3 flex w-fit max-w-full items-center gap-1 rounded-xl pl-3.5 text-sm text-white shadow-lg ${toast.undo ? 'pr-1' : 'pr-4'} ${toast.tone === 'bad' ? 'bg-[#b3261e]' : 'bg-[#14241b] dark-line'}`}>
+        <span className="clamp py-2 leading-tight">{toast.text}</span>
         {toast.undo && <button className="min-h-11 shrink-0 px-3 font-bold text-[#7fd6a6]" onClick={() => void back()}>Zurück</button>}
       </div>}
     </div>
@@ -109,7 +109,7 @@ export function ToastHost({ children }: { children: ReactNode }) {
     <ToastContext value={show}>
       <ToastValue value={toast}>
         {children}
-        <div className="fix pointer-events-none bottom-[calc(148px+env(safe-area-inset-bottom))] z-50"><ToastView /></div>
+        <div className="fix pointer-events-none bottom-[calc(124px+env(safe-area-inset-bottom))] z-50"><ToastView /></div>
       </ToastValue>
     </ToastContext>
   )

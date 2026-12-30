@@ -1,11 +1,14 @@
 // Wege durch die App. Jede Seite bekommt dieselben.
+import type { Need } from '../core/demand.ts'
 export type Tab = 'week' | 'recipes' | 'shopping' | 'pantry'
 // Etwas, das noch einen Tag sucht: Gerichte aus dem Plan (ids) oder ein Rezept
 export interface Placing { title: string; ids?: string[]; recipeId?: string; servings?: number }
 export const IDEAS = 'ideen'
+// Vor dem Senden durchgehen: die Planung der nächsten Tage, oder diese Zutaten
+export type Checking = { days: number } | { needs: Need[] }
 export interface Go {
-  tab: (t: Tab, preview?: number) => void // preview: im Einkauf die Auswahl gleich aufklappen, für so viele Tage
-  preview?: number | undefined
+  tab: (t: Tab) => void
+  check: (what: Checking) => void
   dish: (of: { entry?: string; recipe?: string }) => void
   paste: (text?: string, list?: string) => void // list: diese Liste ist gerade offen
   open: (sheet: 'season' | 'ideas' | 'history' | 'settings' | 'lists' | 'phone' | undefined) => void

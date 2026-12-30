@@ -5,7 +5,6 @@ import { unsuitable, type Diet } from '../core/diet.ts'
 import { exportRecipe } from '../core/export.ts'
 import { isCookidoo, normalizeUrl, parseRecipe } from '../core/import.ts'
 import { isWebLink } from '../core/model.ts'
-import { nameKey } from '../core/names.ts'
 import { consumption } from '../core/pantry.ts'
 import { recipeRecord } from '../core/plan.ts'
 import { seasonal } from '../core/season.ts'
@@ -15,7 +14,7 @@ import { longDay, shortDate, thisMonth } from './dates.ts'
 import type { Go } from './go.ts'
 import type { SymbolName } from './symbols.ts'
 import { fillLinks, loading } from './links.ts'
-import { needsForItems, useSend } from './shop.ts'
+import { needsForRecipe } from './shop.ts'
 import { newId, today, useStore } from './store.ts'
 import { Avatar, copy, Icon, Sheet, Stepper, useToast } from './ui.tsx'
 
@@ -23,7 +22,7 @@ type Open = 'menu' | 'cook' | 'course' | 'link' | 'ingredients'
 const SOURCE: Record<Recipe['source'], string> = { own: 'eigenes Rezept', cookidoo: 'aus Cookidoo', web: 'aus dem Netz', ai: 'von der KI' }
 
 export function Dish({ of, go, onClose }: { of: { entry?: string; recipe?: string }; go: Go; onClose: () => void }) {
-  const store = useStore(), toast = useToast(), send = useSend(), s = store.settings
+  const store = useStore(), toast = useToast(), s = store.settings
   const e = store.plan.find((x) => x.id === of.entry), r = store.recipeMap.get(e?.recipeId ?? of.recipe ?? '')
   const [own, setOwn] = useState(r?.servings ?? s.servings), [open, setOpen] = useState<Open>()
   if (!e && !r) return null
@@ -49,7 +48,7 @@ export function Dish({ of, go, onClose }: { of: { entry?: string; recipe?: strin
     const seq = store.do(`${title} gekocht`, [{ type: 'plan', id: e!.id, patch: { cooked: true } }, ...(r ? [{ type: 'recipe', id: r.id, patch: { lastCooked: today() } }] : []), ...use.map((u) => ({ type: 'pantry', id: u.id, patch: u.patch as Record<string, unknown> }))])
     toast({ text: use.length ? `Gekocht. Vorrat angepasst: ${use.map((u) => u.name).join(', ')}` : 'Gekocht', undo: () => store.undo(seq) })
   }
-  const shop = () => { onClose(); void send(needsForItems(list.map((i) => ({ ...i, ...(i.amount && { amount: scaleAmount(i.amount, factor) }) })), `import:${newId()}`, title).map((n) => ({ ...n, checked: !s.staples.some((x) => nameKey(x) === nameKey(n.name)) }))) }
+  const shop = () => { onClose(); go.check({ needs: needsForRecipe(title, list.map((i) => ({ ...i, ...(i.amount && { amount: scaleAmount(i.amount, factor) }) }))) }) }
   const remove = () => {
     const seq = e ? store.do(`${title} entfernt`, [{ type: 'plan', id: e.id, patch: null }]) : store.do(`${title} gelöscht`, [{ type: 'recipe', id: r!.id, patch: null }])
     onClose(); toast({ text: e ? `${title} entfernt` : `${title} gelöscht`, undo: () => store.undo(seq) })

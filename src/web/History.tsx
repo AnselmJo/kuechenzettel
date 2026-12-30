@@ -14,7 +14,7 @@ export function History({ onClose }: { onClose: () => void }) {
   return (
     <Sheet tall label="Verlauf" onClose={onClose}>
       <ul className={`m-0 list-none px-4 py-0 ${store.bundles.length ? 'card' : ''}`}>{store.bundles.map((b) => {
-        const who = store.member(b.by), one = b.rows.length === 1, what = one || !b.items.length ? b.rows[0]!.label : few(b.items)
+        const who = store.member(b.by), one = b.rows.length === 1, { label } = b.rows[0]!, what = b.area === 'other' && b.items.some((i) => !label.includes(i)) ? `${label}: ${few(b.items)}` : one || !b.items.length ? label : few(b.items)
         return (
           <li key={b.key} className="row !items-start py-3">
             <Avatar who={who} size={32} />

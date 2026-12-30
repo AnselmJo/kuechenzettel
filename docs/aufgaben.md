@@ -37,7 +37,7 @@ Alles in oberflaeche.md nachgetragen.
 - [x] **Ideen je Haushalt:** hinzufügen, löschen, automatische Vorschläge.
 - [x] **Lesbarkeit:** größere Schrift in drei Stufen, stärkere Kontraste, Karten, Bilder und Farben überarbeitet.
 - [x] **Blätter bei offener Tastatur** bis fast an den oberen Rand. Mit nachgestellter Tastatur gemessen, am echten Handy noch ansehen.
-- [ ] **Markierungen am echten Konto bestätigen** (Nutzer): `npm run vorabtest`.
+- [x] **Markierungen am echten Konto bestätigen** (Nutzer, 30.12.2026).
 - [ ] **Andere Lebensmittelbilder:** bisher kein besseres freies Paket gefunden, die von Bring! dürfen wir nicht nehmen.
 
 ## Phase 2: Echt verbinden
@@ -64,7 +64,11 @@ Alles in oberflaeche.md nachgetragen.
 - [x] **Kurze Vorstellung** vor der Anmeldung.
 - [x] **Sicherheit noch einmal durchgesehen**, gefundene Lücken geschlossen und mit Tests belegt (sicherheit.md, „Durchsicht vom 30.12.2026“).
 
-Halt: ab hier eine Woche im Alltag benutzen, dann weiter.
+## Rückmeldung aus dem Alltag (30.12.2026)
+
+- [x] **Vor dem Senden durchgehen** und abwählen, was noch da ist. Eine Liste für die ganze Planung, die App merkt es sich für diese Tage (`have` in den Einstellungen des Haushalts, `Check.tsx`).
+- [x] **Etwas kleiner:** Schrift, Knöpfe, Meldungen, die grüne Leiste in der Woche.
+- [x] **Markierungen ruhiger:** ein kleines Zeichen in der Ecke, Auswahl in einer Zeile.
 
 ## Phase 3: Überall und offline
 

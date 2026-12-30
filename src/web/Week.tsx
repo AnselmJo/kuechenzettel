@@ -11,20 +11,20 @@ import type { PlanEntry } from '../core/types.ts'
 import { dayLabel, daysUntil, longDay, SHORT, shortDate, thisMonth } from './dates.ts'
 import { IDEAS, type Go } from './go.ts'
 import { fillLinks, loading } from './links.ts'
-import { needsForRange, useSend } from './shop.ts'
+import { needsForRange } from './shop.ts'
 import { newId, today, useStore } from './store.ts'
 import { Avatar, Icon, IconButton, LinkOut, Swipe, Thumb, useToast } from './ui.tsx'
 import { weekdayOf } from '../core/import.ts'
 
 export function Week({ go }: { go: Go }) {
-  const store = useStore(), toast = useToast(), send = useSend(), now = today(), s = store.settings
-  const [page, setPage] = useState(() => (go.day ? Math.max(0, Array.from({ length: 12 }, (_, i) => i).findIndex((i) => weekDays(now, i, s.weekStart).includes(go.day!))) : 0)), [busy, setBusy] = useState(false)
+  const store = useStore(), toast = useToast(), now = today(), s = store.settings
+  const [page, setPage] = useState(() => (go.day ? Math.max(0, Array.from({ length: 12 }, (_, i) => i).findIndex((i) => weekDays(now, i, s.weekStart).includes(go.day!))) : 0))
   const days = weekDays(now, page, s.weekStart), { placing, typing } = go
   const on = (date: string) => store.plan.filter((e) => e.date === date).sort((a, b) => order(a.course) - order(b.course))
   const ideas = store.plan.filter((e) => !e.date), gaps = fillEmptyDays(days.filter((d) => d >= now), store.plan, store.recipes.filter((r) => (r.course ?? 'main') === 'main'))
   const fresh = s.suggest ? ideasFor({ recipes: store.recipes, plan: store.plan, today: now, diet: s.diet as Diet, month: thisMonth(), hidden: s.noIdeas, count: 3 }) : []
-  // Gesendet wird, was man sieht: die gezeigte Woche ab heute
-  const recount = () => needsForRange(days[0]! > now ? days[0]! : now, days[6]!), { needs, removed } = recount(), count = days[6]! < now ? 0 : needs.filter((n) => n.checked).length
+  // Alles, was von heute bis zum Ende der gezeigten Woche noch nicht bei Bring! ist
+  const count = days[6]! < now ? 0 : needsForRange(now, days[6]!).needs.filter((n) => n.checked).length
 
   const plan = (dish: NewDish, date: string | null) => {
     const { title, records } = planDish(dish, date, date ? on(date).map((e) => e.course) : [], { recipes: store.recipes, servings: s.servings, by: store.backend.me.id, newId })
@@ -54,11 +54,11 @@ export function Week({ go }: { go: Go }) {
 
   const row = (date: string) => {
     const list = on(date), past = date < now, isToday = date === now
-    const day = <span className={`grid w-14 shrink-0 content-center justify-items-center self-stretch rounded-l-[20px] py-2 leading-none tabular-nums ${isToday ? 'bg-plate text-white' : 'text-mute'}`}><span className="text-sm font-semibold">{SHORT[weekdayOf(date)]}</span><b className="pt-0.5 text-xl">{Number(date.slice(8))}</b></span>
-    if (placing) return <button key={date} className="card flex min-h-16 w-full items-center gap-3 pr-4 outline-2 -outline-offset-2 outline-blue/50 outline-dashed" aria-label={`${placing.title} auf ${dayLabel(date)}`} onClick={() => drop(date)}>{day}<span className="min-w-0 flex-1 truncate text-mute">{list.map((e) => e.title).join(', ') || 'frei'}</span></button>
-    if (!list.length && typing !== date) return <button key={date} className={`card flex min-h-16 w-full items-center gap-3 pr-4 ${past ? 'opacity-60' : ''}`} aria-label={`${dayLabel(date)}, frei. Gericht eintragen`} onClick={() => go.type(date)}>{day}{!past && <span className="flex items-center gap-1.5 text-mute"><Icon name="plus" size={18} className="text-blue" />{isToday ? 'Was gibt es heute?' : 'Gericht'}</span>}</button>
+    const day = <span className={`grid w-12 shrink-0 content-center justify-items-center self-stretch rounded-l-[18px] py-1.5 leading-none tabular-nums ${isToday ? 'bg-plate text-white' : 'text-mute'}`}><span className="text-sm font-semibold">{SHORT[weekdayOf(date)]}</span><b className="pt-0.5 text-lg">{Number(date.slice(8))}</b></span>
+    if (placing) return <button key={date} className="card flex min-h-14 w-full items-center gap-3 pr-4 outline-2 -outline-offset-2 outline-blue/50 outline-dashed" aria-label={`${placing.title} auf ${dayLabel(date)}`} onClick={() => drop(date)}>{day}<span className="min-w-0 flex-1 truncate text-mute">{list.map((e) => e.title).join(', ') || 'frei'}</span></button>
+    if (!list.length && typing !== date) return <button key={date} className={`card flex min-h-14 w-full items-center gap-3 pr-4 ${past ? 'opacity-60' : ''}`} aria-label={`${dayLabel(date)}, frei. Gericht eintragen`} onClick={() => go.type(date)}>{day}{!past && <span className="flex items-center gap-1.5 text-mute"><Icon name="plus" size={18} className="text-blue" />{isToday ? 'Was gibt es heute?' : 'Gericht'}</span>}</button>
     return (
-      <div key={date} className={`card flex min-h-16 gap-3 pr-3 ${past ? 'opacity-60' : ''}`}>
+      <div key={date} className={`card flex min-h-14 gap-3 pr-2 ${past ? 'opacity-60' : ''}`}>
         <button className="flex self-stretch" aria-label={`${dayLabel(date)}, Gericht dazu`} onClick={() => go.type(date)}>{day}</button>
         <div className="grid min-w-0 flex-1 content-center py-1">{list.map((e) => <Dish key={e.id} entry={e} today={isToday} go={go} />)}{typing === date && input(date, dayLabel(date))}</div>
       </div>
@@ -67,13 +67,13 @@ export function Week({ go }: { go: Go }) {
 
   return (
     <main className={`px-3 ${typing ? 'pb-[60dvh]' : 'pb-48'}`}>{/* beim Tippen Platz lassen, damit die Zeile über der Tastatur steht */}
-      <div className="flex items-center justify-between pb-2">
+      <div className="flex items-center justify-between pb-1">
         <IconButton name="caret-left" label="Frühere Tage" size={22} onClick={() => setPage(page - 1)} />
         <button className="min-h-11 px-3 text-center font-semibold tabular-nums" aria-label="Zu dieser Woche" onClick={() => setPage(0)}>{shortDate(days[0]!)} – {shortDate(days[6]!)}</button>
         <IconButton name="caret-right" label="Spätere Tage" size={22} onClick={() => setPage(page + 1)} />
       </div>
-      <div className="grid gap-2">{days.map(row)}</div>
-      {!placing && <section className="card mt-4 px-4 pt-2 pb-4" aria-label="Ideen">
+      <div className="grid gap-1.5">{days.map(row)}</div>
+      {!placing && <section className="card mt-3 px-4 pt-1 pb-3" aria-label="Ideen">
         <div className="flex items-center gap-2"><Icon name="bulb" size={22} className="text-warn" /><h2 className="m-0 flex-1 text-lg font-bold">Ideen</h2><button className="link" onClick={() => go.open('ideas')}>Bearbeiten</button></div>
         <div className="flex flex-wrap items-center gap-2 pt-1">
           {ideas.map((e) => <button key={e.id} className="chip" onClick={() => go.dish({ entry: e.id })}>{e.title}</button>)}
@@ -84,8 +84,8 @@ export function Week({ go }: { go: Go }) {
         {gaps.length > 0 && typing === undefined && <button className="btn mt-4 w-full" onClick={fill}>Leere Tage füllen</button>}
       </section>}
 
-      {placing ? <div className="fix bottom-[calc(92px+env(safe-area-inset-bottom))] z-20 px-4"><div className="flex min-h-14 items-center gap-2 rounded-2xl bg-[#14241b] pr-1 pl-4 text-white shadow-lg dark-line"><span className="clamp min-w-0 flex-1 leading-tight">Tag antippen für <b>{placing.title}</b></span><button className="min-h-11 px-3 font-bold text-[#7fd6a6]" onClick={() => go.place(undefined)}>Abbrechen</button></div></div>
-        : count > 0 && typing === undefined && <div className="fix bottom-[calc(88px+env(safe-area-inset-bottom))] z-10 px-4"><button className="btn btn-go w-full shadow-lg" disabled={busy} onClick={async () => { if (!s.quickSend) return go.tab('shopping', daysUntil(now, days[6]!) + 1); setBusy(true); await send(needs, { removed, recount }); setBusy(false) }}><Icon name="shopping-cart-simple" size={22} />{busy ? 'Wird gesendet …' : `${count} ${count === 1 ? 'Zutat' : 'Zutaten'} an Bring!`}</button></div>}
+      {placing ? <div className="fix bottom-[calc(76px+env(safe-area-inset-bottom))] z-20 px-3"><div className="flex min-h-12 items-center gap-2 rounded-2xl bg-[#14241b] pr-1 pl-4 text-white shadow-lg dark-line"><span className="clamp min-w-0 flex-1 leading-tight">Tag antippen für <b>{placing.title}</b></span><button className="min-h-11 px-3 font-bold text-[#7fd6a6]" onClick={() => go.place(undefined)}>Abbrechen</button></div></div>
+        : count > 0 && typing === undefined && <div className="fix pointer-events-none bottom-[calc(76px+env(safe-area-inset-bottom))] z-10 flex justify-end px-3"><button className="btn btn-go pointer-events-auto !min-h-11 !rounded-full shadow-lg" onClick={() => go.check({ days: daysUntil(now, days[6]!) + 1 })}><Icon name="shopping-cart-simple" size={20} />{count} an Bring!</button></div>}
     </main>
   )
 }
@@ -96,8 +96,8 @@ function Dish({ entry: e, today: isToday, go }: { entry: PlanEntry; today: boole
   return (
     <Swipe onAway={away}>
       <div className="flex items-center gap-1.5">
-        <button className={`flex min-h-12 min-w-0 flex-1 items-center gap-3 py-1.5 leading-tight ${isToday ? 'font-bold' : 'font-medium'} ${e.cooked ? 'text-mute' : ''}`} onClick={() => go.dish({ entry: e.id })}>
-          {r?.imageUrl && <Thumb title={e.title} src={r.imageUrl} size={46} />}
+        <button className={`flex min-h-11 min-w-0 flex-1 items-center gap-3 py-1 leading-tight ${isToday ? 'font-bold' : 'font-medium'} ${e.cooked ? 'text-mute' : ''}`} onClick={() => go.dish({ entry: e.id })}>
+          {r?.imageUrl && <Thumb title={e.title} src={r.imageUrl} size={42} />}
           <span className="min-w-0">{course && <span className="block text-sm font-normal text-mute">{courseName(e.course)}</span>}{waits ? <span className="wait text-mute">Name wird geladen …</span> : e.title}{e.cooked && <><Icon name="check" size={18} className="ml-1.5 inline text-blue" /><span className="sr-only">gekocht</span></>}</span>
         </button>
         {e.cook && <Avatar who={store.member(e.cook)} size={30} />}
