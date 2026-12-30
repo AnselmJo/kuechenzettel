@@ -82,4 +82,4 @@ Der direkte Weg ist nicht offiziell zugesagt. Er kann sich ohne Ankündigung än
 ## Datenschutz
 
 Für den eigenen Haushalt gedacht. Ein öffentlicher Dienst nähme fremde Passwörter entgegen und fiele unter die DSGVO mit allen Pflichten. Davon rate ich ab.
-Konto und Haushalt lassen sich vollständig löschen. Von Cookidoo werden nur Titel, Link, Portionen, Zeit und Zutaten gespeichert, gekocht wird in Cookidoo. Von anderen Seiten zusätzlich die Zubereitung, nur für den eigenen Haushalt. Bilder werden verlinkt, nicht kopiert.
+Konto und Haushalt lassen sich vollständig löschen. Die Bremse merkt sich je Anmeldeversuch höchstens einen Tag lang einen Fingerabdruck der Internetadresse, nie die Adresse selbst. Von Cookidoo werden nur Titel, Link, Portionen, Zeit und Zutaten gespeichert, gekocht wird in Cookidoo. Von anderen Seiten zusätzlich die Zubereitung, nur für den eigenen Haushalt. Bilder werden verlinkt, nicht kopiert.
