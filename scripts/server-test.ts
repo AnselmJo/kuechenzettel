@@ -73,6 +73,8 @@ const outside = (method: string, path: string, headers: Record<string, string>, 
 await step('die Seite selbst trägt die strenge Inhaltsregel, Teilen von fremden Seiten fragt erst', async () => {
   const page = await outside('GET', '/', {})
   assert.equal(page.status, 200); assert.match(page.csp, /script-src 'self'/)
+  const inside = await outside('GET', '/einladung', {}); assert.equal(inside.status, 200); assert.match(inside.csp, /script-src 'self'/)
+  for (const path of ['/assets/gibtsnicht.js', '/gibtsnicht.png', '/.env', '/wrangler.jsonc']) assert.equal((await outside('GET', path, {})).status, 404, path) // nie die App an der https-Prüfung vorbei
   assert.equal((await outside('GET', '/teilen?text=x', { 'sec-fetch-site': 'none' })).status, 200)
   for (const from of ['cross-site', 'same-site', '']) assert.equal((await outside('GET', '/teilen?text=x', from ? { 'sec-fetch-site': from } : {})).to, '/teilen?text=x&fragen=1')
   assert.equal((await outside('GET', '/teilen?text=x&fragen=1', { 'sec-fetch-site': 'cross-site' })).status, 200)

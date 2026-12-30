@@ -131,12 +131,14 @@ async function readRecipe(env: Env, link: string) {
 }
 
 // Die App selbst. Unverschlüsselt gibt es nur den Umweg auf https
-function page(request: Request, env: Env, url: URL): Response | Promise<Response> {
+async function page(request: Request, env: Env, url: URL): Promise<Response> {
   const go = (to: string, status: number) => new Response(null, { status, headers: { ...SHIELD, location: to, 'cache-control': 'no-store' } })
   if (unsafe(url)) return go(`https://${url.host}${url.pathname}${url.search}`, 301)
   // Geteiltes plant die App sofort ein. Schickt eine fremde Seite jemanden hierher, fragt sie erst
   if (url.pathname === '/teilen' && url.search && !url.searchParams.has('fragen') && request.headers.get('sec-fetch-site') !== 'none') return go(`/teilen${url.search}&fragen=1`, 303)
-  return env.ASSETS.fetch(request)
+  const file = await env.ASSETS.fetch(request)
+  if (file.status !== 404) return file
+  return ['/einladung', '/teilen'].includes(url.pathname) ? env.ASSETS.fetch(`${url.origin}/`) : new Response('Diese Seite gibt es nicht.', { status: 404, headers: { ...SHIELD, 'content-type': 'text/plain; charset=utf-8' } })
 }
 
 async function route(request: Request, env: Env): Promise<Response> {

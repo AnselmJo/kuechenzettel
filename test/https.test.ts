@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('cloudflare:workers', () => ({ DurableObject: class {} }))
 const { default: worker } = await import('../src/server/worker.ts')
 const refuse = () => { throw new Error('darf niemand fragen') }
-const env = { SECRET: 'x'.repeat(40), HAUSCODE: 'haus-code-im-test', BRING_URL: 'https://bring.example', ASSETS: { fetch: async () => new Response('Seite') }, HOUSEHOLD: { get: refuse }, PERSON: { get: refuse }, GUARD: { get: refuse } }
+const env = { SECRET: 'x'.repeat(40), HAUSCODE: 'haus-code-im-test', BRING_URL: 'https://bring.example', ASSETS: { fetch: async (r: Request | string) => { const { pathname } = new URL(typeof r === 'string' ? r : r.url); return pathname === '/' ? new Response('Seite') : new Response(null, { status: 404 }) } }, HOUSEHOLD: { get: refuse }, PERSON: { get: refuse }, GUARD: { get: refuse } }
 const ask = async (url: string, init?: RequestInit) => { const r = await worker.fetch(new Request(url, init) as never, env as never); return [r.status, r.headers.get('location')] }
 
 describe('Hauscode', () => {
@@ -22,7 +22,8 @@ describe('Hauscode', () => {
 describe('nur https', () => {
   it('die Seite leitet um, auch mit Pfad und Anhang', async () => {
     expect(await ask('http://kz.example.org/einladung?x=1')).toEqual([301, 'https://kz.example.org/einladung?x=1'])
-    expect(await ask('https://kz.example.org/')).toEqual([200, null])
+    expect(await ask('http://kz.example.org/assets/gibtsnicht.js')).toEqual([301, 'https://kz.example.org/assets/gibtsnicht.js'])
+    expect([await ask('https://kz.example.org/'), await ask('https://kz.example.org/einladung'), await ask('https://kz.example.org/.env')]).toEqual([[200, null], [200, null], [404, null]])
   })
   it('Anmelden, Live und Rezepte werden abgelehnt, ohne jemanden zu fragen', async () => {
     const seen = vi.fn(); vi.stubGlobal('fetch', seen)
