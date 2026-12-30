@@ -1,17 +1,13 @@
 // Was die Durchsicht vom 30.12.2026 gefunden hat und ohne echten Server prüfbar ist
-import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it, vi } from 'vitest'
 import { isCookidoo, parseImport } from '../src/core/import.ts'
 import { linkTitle } from '../src/core/plan.ts'
 import { pageFromHtml, recipeFromHtml } from '../src/core/schema-org.ts'
+import { memory } from './datenbank.ts'
 
 vi.mock('cloudflare:workers', () => ({ DurableObject: class { ctx: unknown; env: unknown; constructor(ctx: unknown, env: unknown) { this.ctx = ctx; this.env = env } } }))
 vi.stubGlobal('WebSocketRequestResponsePair', class {})
 const { Guard } = await import('../src/server/guard.ts'), { Household } = await import('../src/server/household.ts')
-const memory = () => {
-  const db = new DatabaseSync(':memory:')
-  return { exec: (text: string, ...values: (string | number | null)[]) => { if (/^\s*-- /.test(text)) { db.exec(text); return { toArray: () => [], one: () => undefined } } const rows = db.prepare(text).all(...values); return { toArray: () => rows, one: () => rows[0] } } }
-}
 
 describe('Bremse', () => {
   const sql = memory()

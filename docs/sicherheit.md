@@ -12,7 +12,7 @@ Absolut dicht ist nichts. Hier steht, wovor die App schützt, wie, und was bleib
 
 | Gefahr | Schutz | Geprüft |
 |---|---|---|
-| Fremde probieren über den Server Bring!-Passwörter durch | Tür: ohne Hauscode, Einladung oder bestehende Anmeldung wird Bring! nicht gefragt und keine Datenbank geweckt. Eine alte Anmeldung zählt nur, solange man noch zu einem Haushalt gehört. Dahinter Bremse je Anschluss und insgesamt, die sich Versuche dauerhaft merkt und Abgelehntes nicht mitzählt, damit niemand andere aussperrt | server-test, angriff.test |
+| Fremde probieren über den Server Bring!-Passwörter durch | Tür: ohne Hauscode, Einladung oder bestehende Anmeldung wird Bring! nicht gefragt und nichts von euren Daten gelesen. Eine alte Anmeldung zählt nur, solange man noch zu einem Haushalt gehört. Dahinter Bremse je Anschluss und insgesamt, die sich Versuche dauerhaft merkt und Abgelehntes nicht mitzählt, damit niemand andere aussperrt | server-test, angriff.test |
 | Fremde raten den Hauscode | mindestens 12 Zeichen, nach der README 24 zufällige. Nach zehn falschen Versuchen je Anschluss zehn Minuten Pause, auch für den richtigen | https.test |
 | Jemand liest im selben Netz mit | nur https: Die Seite leitet um, alle Wege dahinter lehnen ab, bevor etwas gelesen wird. Danach merkt sich der Browser https für ein Jahr | https.test |
 | Passwort gelangt in falsche Hände | wird einmal an Bring! weitergereicht, nie gespeichert, nie geloggt | Code, Sicherung im server-test |
@@ -50,7 +50,7 @@ Absolut dicht ist nichts. Hier steht, wovor die App schützt, wie, und was bleib
 Der ganze Server und die App, einmal beim Schreiben und einmal unabhängig gelesen. Gefunden und geschlossen:
 
 1. Die App ließ sich auch ohne https öffnen und nahm dort Anmeldungen an
-2. Falsche Hauscodes wurden nicht gezählt
+2. Falsche Hauscodes wurden nicht gezählt. Der erste Versuch, das zu beheben, zählte je Server-Instanz und griff live nicht, jetzt zählt eine Stelle für alle
 3. Eine Übergabe konnte sich mit einer Kennung, die nur der Server vergibt, aus dem Verlauf heraushalten
 4. Wurde Bring! getrennt, während gerade ein neuer Schlüssel kam, wurde der noch gespeichert
 5. Nach „Konto löschen“ scheiterte die nächste Anmeldung

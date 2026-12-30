@@ -1,5 +1,5 @@
 // Einstieg: Tür, Anmeldung und Rechte prüfen, dann an Person oder Haushalt weiterreichen.
-// Grundsatz: Nichts erreicht Bring! oder eine Datenbank, bevor geklärt ist, wer fragt.
+// Grundsatz: Nichts erreicht Bring! oder die Daten von jemandem, bevor geklärt ist, wer fragt. Nur die Bremse zählt schon vorher.
 import { Bring, BringError } from '../bring/client.ts'
 import { FALLBACK_ARTICLES } from '../bring/catalog-fallback.ts'
 import { createCatalog } from '../bring/catalog.ts'
@@ -9,7 +9,7 @@ import { validId, validJob, validListJob, validNeeds } from '../core/model.ts'
 import { reconcile } from '../core/reconcile.ts'
 import { pageFromHtml, recipeFromBringParser, recipeFromHtml, type BringParsed } from '../core/schema-org.ts'
 import { random, same, sha256, sign, unsign } from './crypto.ts'
-import { Guard, network, Tally } from './guard.ts'
+import { Guard, network } from './guard.ts'
 import { body, fetchPage, imageType, json, Problem, publicUrl, readLimited, SHIELD, unsafe } from './http.ts'
 import { Household, TOO_MUCH } from './household.ts'
 import { Person, type Outcome } from './person.ts'
@@ -75,21 +75,20 @@ const value = <T>(o: Outcome<T>): T => { if (o.ok) return o.value; throw new Pro
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
 // Raten zwecklos machen: je Anschluss und insgesamt. Steht immer hinter der Tür:
-// Wer weder Code noch Einladung hat, kann damit niemanden aussperren und keine Datenbank wecken
+// Wer weder Code noch Einladung hat, kann damit niemanden aussperren
+const guard = (env: Env) => env.GUARD.get(env.GUARD.idFromName('tor'))
+const origin = async (request: Request, env: Env) => (await sha256(`${env.SECRET}:${network(request.headers.get('cf-connecting-ip') ?? 'lokal')}`)).slice(0, 22) // gespeichert wird nie die Internetadresse selbst
 async function brake(request: Request, env: Env, what: string) {
-  const from = (await sha256(`${env.SECRET}:${network(request.headers.get('cf-connecting-ip') ?? 'lokal')}`)).slice(0, 22) // gespeichert wird nie die Internetadresse selbst
-  const ok = await env.GUARD.get(env.GUARD.idFromName('tor')).allow([{ key: `${what}:${from}`, max: 8, seconds: 60 }, { key: `${what}:${from}:tag`, max: 40, seconds: 86_400 }, { key: `${what}:alle`, max: 120, seconds: 3600 }])
+  const from = await origin(request, env)
+  const ok = await guard(env).allow([{ key: `${what}:${from}`, max: 8, seconds: 60 }, { key: `${what}:${from}:tag`, max: 40, seconds: 86_400 }, { key: `${what}:alle`, max: 120, seconds: 3600 }])
   if (!ok) throw new Problem(429, 'Zu viele Versuche. Bitte später noch einmal.', 'slow')
 }
 
-// Der Hauscode. Falsche Versuche zählt schon diese Instanz im Speicher, so weckt Raten keine Datenbank
-const guesses = new Tally()
+// Der Hauscode. Zehn falsche Versuche je Anschluss, dann zehn Minuten Pause
 async function door(request: Request, env: Env, code: unknown) {
-  const limit = { key: network(request.headers.get('cf-connecting-ip') ?? 'lokal'), max: 10, seconds: 600 }
-  if (guesses.full(limit)) throw new Problem(429, 'Zu viele Versuche. Bitte in zehn Minuten noch einmal.', 'slow')
-  if (env.HAUSCODE && (await same(str(code, 200), env.HAUSCODE))) return
-  guesses.add(limit)
-  throw new Problem(403, 'Der Hauscode stimmt nicht.', 'code')
+  const right = Boolean(env.HAUSCODE) && (await same(str(code, 200), env.HAUSCODE!))
+  if (!(await guard(env).knock({ key: `code:${await origin(request, env)}`, max: 10, seconds: 600 }, right))) throw new Problem(429, 'Zu viele Versuche. Bitte in zehn Minuten noch einmal.', 'slow')
+  if (!right) throw new Problem(403, 'Der Hauscode stimmt nicht.', 'code')
 }
 
 async function readInvite(env: Env, invite: unknown, use = false) {
