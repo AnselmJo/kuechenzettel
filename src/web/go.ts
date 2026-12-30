@@ -9,6 +9,7 @@ export type Checking = { days: number } | { needs: Need[] }
 export interface Go {
   tab: (t: Tab) => void
   check: (what: Checking) => void
+  edit: (recipe: string) => void
   dish: (of: { entry?: string; recipe?: string }) => void
   paste: (text?: string, list?: string) => void // list: diese Liste ist gerade offen
   open: (sheet: 'season' | 'ideas' | 'history' | 'settings' | 'lists' | 'phone' | undefined) => void

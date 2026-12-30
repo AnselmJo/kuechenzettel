@@ -108,6 +108,7 @@ export function fillDemo(store: Store): Backend {
       store.receive([row('sent', id, u.before ?? { rows: [], written: [] })])
     },
     examples: EXAMPLES,
+    async putImage(image) { return new Promise((done) => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.readAsDataURL(image) }) },
     async readRecipe() { throw new Error('Im Entwurf lassen sich keine fremden Seiten öffnen.') },
   }
 }

@@ -13,7 +13,7 @@ import { Icon, IconButton, ToastHost, useToast } from './ui.tsx'
 // Was nicht zum ersten Bild gehört, kommt direkt danach. Beim Antippen ist es dann schon da
 const sheets = () => import('./sheets.ts')
 const Settings = lazy(async () => ({ default: (await sheets()).Settings })), Lists = lazy(async () => ({ default: (await sheets()).Lists })), Season = lazy(async () => ({ default: (await sheets()).Season }))
-const History = lazy(async () => ({ default: (await sheets()).History })), Paste = lazy(async () => ({ default: (await sheets()).Paste })), Ideas = lazy(async () => ({ default: (await sheets()).Ideas })), Phone = lazy(async () => ({ default: (await sheets()).Phone })), Check = lazy(async () => ({ default: (await sheets()).Check }))
+const History = lazy(async () => ({ default: (await sheets()).History })), Paste = lazy(async () => ({ default: (await sheets()).Paste })), Ideas = lazy(async () => ({ default: (await sheets()).Ideas })), Phone = lazy(async () => ({ default: (await sheets()).Phone })), Check = lazy(async () => ({ default: (await sheets()).Check })), Edit = lazy(async () => ({ default: (await sheets()).Edit }))
 
 // Aus anderen Apps geteilt (Android: Teilen-Menü, iPhone: Kurzbefehl): /teilen?text=…
 // Ein einzelnes Rezept von Cookidoo kommt gleich auf den nächsten freien Tag, den Namen holt die App dort. Alles andere zeigt erst das Einfügen-Blatt:
@@ -40,7 +40,7 @@ function planShared(text: string): { date: string; said: string; seq: number } |
 function Voice({ notice, planned }: { notice: string; planned: ReturnType<typeof planShared> }) {
   const toast = useToast()
   useEffect(() => { if (planned) toast({ text: planned.said, undo: () => shared.undo(planned.seq) }) }, [toast, planned])
-  useEffect(() => { shared.say = (text) => toast({ text, tone: 'bad' }); if (notice) toast({ text: notice }); return () => { shared.say = () => {} } }, [toast, notice])
+  useEffect(() => { shared.say = (text, tone) => toast({ text, ...(tone && { tone }) }); if (notice) toast({ text: notice }); return () => { shared.say = () => {} } }, [toast, notice])
   return null
 }
 
@@ -48,12 +48,12 @@ function Voice({ notice, planned }: { notice: string; planned: ReturnType<typeof
 export function App({ fresh = false, notice = '' }: { fresh?: boolean; notice?: string }) {
   const store = useStore(), areas = shown(store.settings), { theme, size } = store.settings
   const [from] = useState(sharedText), [planned] = useState(() => (from && !from.ask ? planShared(from.text) : undefined))
-  const [tab, setTab] = useState<Tab>(() => (shared.settings.start === 'einkauf' && !planned ? 'shopping' : 'week')), [dish, setDish] = useState<{ entry?: string; recipe?: string }>(), [pasting, setPasting] = useState<{ text: string; from?: Tab; list?: string | undefined } | undefined>(from && !planned ? { text: from.text } : undefined), [open, setOpen] = useState<Parameters<Go['open']>[0]>(), [placing, setPlacing] = useState<Placing>(), [typing, setTyping] = useState<string | undefined>(fresh ? today() : undefined), [checking, setChecking] = useState<Checking>()
+  const [tab, setTab] = useState<Tab>(() => (shared.settings.start === 'einkauf' && !planned ? 'shopping' : 'week')), [dish, setDish] = useState<{ entry?: string; recipe?: string }>(), [pasting, setPasting] = useState<{ text: string; from?: Tab; list?: string | undefined } | undefined>(from && !planned ? { text: from.text } : undefined), [open, setOpen] = useState<Parameters<Go['open']>[0]>(), [placing, setPlacing] = useState<Placing>(), [typing, setTyping] = useState<string | undefined>(fresh ? today() : undefined), [checking, setChecking] = useState<Checking>(), [editing, setEditing] = useState<string>()
   useEffect(() => { Object.assign(document.documentElement.dataset, { theme, size }) }, [theme, size])
   useEffect(() => { void shared.loadLists(); sheets().catch(console.error) }, [])
   const page = areas.find((a) => a.id === tab) ?? areas[0]!, Page = page.page
   const go: Go = {
-    check: setChecking, tab: (t) => { setTab(t); setOpen(undefined); setPlacing(undefined); setTyping(undefined); scrollTo(0, 0) }, dish: setDish, paste: (text = '', list) => setPasting({ text, from: page.id, list }), open: setOpen, day: planned?.date, placing, typing, type: setTyping,
+    check: setChecking, edit: setEditing, tab: (t) => { setTab(t); setOpen(undefined); setPlacing(undefined); setTyping(undefined); scrollTo(0, 0) }, dish: setDish, paste: (text = '', list) => setPasting({ text, from: page.id, list }), open: setOpen, day: planned?.date, placing, typing, type: setTyping,
     place: (what) => { setPlacing(what); setTyping(undefined); setDish(undefined); if (what) { setTab('week'); setOpen(undefined); scrollTo(0, 0) } },
   }
   const button = ({ id, name, icon }: (typeof areas)[number]) => (
@@ -83,6 +83,7 @@ export function App({ fresh = false, notice = '' }: { fresh?: boolean; notice?: 
       {open === 'season' && <Season go={go} onClose={() => setOpen(undefined)} />}
       {dish && <Dish key={dish.entry ?? dish.recipe} of={dish} go={go} onClose={() => setDish(undefined)} />}
       {pasting && <Paste {...pasting} go={go} onClose={() => setPasting(undefined)} />}
+      {editing && <Edit key={editing} id={editing} onClose={() => setEditing(undefined)} />}
       {checking && <Check what={checking} onClose={() => setChecking(undefined)} />}
       </Suspense>
       {store.asking && <Connect />}

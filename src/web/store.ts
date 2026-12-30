@@ -29,6 +29,7 @@ export interface Backend {
   send(job: SendJob): Promise<{ seq: number; note?: string }> // note: gesendet, aber etwas fehlt noch
   undoSend(listUuid: string, sendId: string): Promise<void>
   readRecipe(url: string): Promise<Recipe>
+  putImage(image: Blob): Promise<string> // Adresse des Bildes für das Rezept
   push(change: Pending): void // quittiert mit store.settle oder store.reject
   sync?(): Promise<void> // auf den neuesten Stand warten
   examples?: Record<string, string> // nur im Entwurf: Texte zum Ausprobieren
@@ -71,7 +72,7 @@ export class Store {
   version = 0
   catalog: Catalog = createCatalog(FALLBACK_ARTICLES)
   backend!: Backend
-  say: (text: string) => void = () => {} // Meldung ohne eigenen Tipp, zum Beispiel wenn der Server etwas ablehnt
+  say: (text: string, tone?: 'bad') => void = () => {} // Meldung ohne eigenen Tipp, zum Beispiel wenn der Server etwas ablehnt
   private listeners = new Set<Listener>()
   private views = new Map<string, unknown>()
 
@@ -133,7 +134,7 @@ export class Store {
     if (!p) return
     this.pending = this.pending.filter((x) => x !== p && (p.undo || x.undo?.opId !== opId))
     if (p.undo) p.undo.undone = false; else this.history = this.history.filter((h) => h.opId !== opId)
-    this.rebuild(); this.say(`${p.label}: ${message}`)
+    this.rebuild(); this.say(`${p.label}: ${message}`, 'bad')
   }
   // Eine Änderung steht im Verlauf, von wem auch immer
   noted(row: HistoryRow, opId: string) {

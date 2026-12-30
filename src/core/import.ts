@@ -94,7 +94,7 @@ export function parseLine(input: string): ParsedItem | undefined {
     }
   }
   // "3 Knoblauchzehen" darf auf der Liste nicht zu "Knoblauch 3" werden, das wären drei Knollen
-  if (/^knoblauchzehen?$/i.test(c.name)) { c.name = 'Knoblauch'; if (amount?.unit === '') amount = { ...amount, unit: 'Zehe' } }
+  if (/^knoblauchzehen?$/i.test(c.name)) { c.name = 'Knoblauch'; if (amount?.unit === '') amount = { ...amount, unit: 'Zehe', dimension: 'other' } }
   const item: ParsedItem = { raw, name: c.name, ...(amount && { amount }), ...(note && { note }), ...(prep && { prep }) }
   const why = doubt(item)
   return why ? { ...item, check: why } : item

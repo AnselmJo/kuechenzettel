@@ -29,7 +29,7 @@ export function Dish({ of, go, onClose }: { of: { entry?: string; recipe?: strin
   const title = e?.title ?? r!.title, servings = e ? e.servings ?? r?.servings ?? s.servings : own, factor = r?.servings ? servings / r.servings : 1
   const list = r?.ingredients ?? [], bare = !r?.url && !list.length && !r?.steps?.length
   const wrong = unsuitable(list.map((i) => i.name), s.diet as Diet), season = s.season && r ? seasonal(list, thisMonth()) : []
-  const facts = [r?.minutes && `${r.minutes} Min.`, r?.difficulty, season.length > 0 && `hat Saison: ${season.slice(0, 2).join(', ')}`].filter(Boolean).join(' · ')
+  const facts = [r?.minutes && `${r.minutes} Min.`, r?.difficulty, r?.tags?.slice(0, 3).join(', '), season.length > 0 && `hat Saison: ${season.slice(0, 2).join(', ')}`].filter(Boolean).join(' · ')
   const flip = (what: Open) => setOpen(open === what ? undefined : what)
 
   const setEntry = (label: string, patch: Record<string, unknown>) => store.do(label, [{ type: 'plan', id: e!.id, patch }])
@@ -60,6 +60,7 @@ export function Dish({ of, go, onClose }: { of: { entry?: string; recipe?: strin
   const menu = open === 'menu' && <div className="pb-2">
     {e && list.length > 0 && item(e.shop === false ? 'Wieder einkaufen' : 'Nicht einkaufen', () => { setEntry(e.shop === false ? 'Wird eingekauft' : 'Wird nicht eingekauft', { shop: e.shop === false ? null : false }); say(e.shop === false ? 'Zutaten zählen wieder mit' : 'Zutaten werden nicht eingekauft') })}
     {e?.date && item(`Noch ein Gericht am ${longDay(e.date)}`, () => { const { date } = e; onClose(); go.tab('week'); go.type(date!) })}
+    {r && item('Bearbeiten', () => { setOpen(undefined); go.edit(r.id) })}
     {item(`Gang: ${courseName(e?.course ?? r?.course) || 'Hauptgericht'}`, () => setOpen('course'))}
     {r && item('Duplizieren', () => { const seq = store.do(`${r.title} dupliziert`, [recipeRecord({ ...r, title: `${r.title} (Kopie)`, source: 'own' }, newId(), store.backend.me.id)]); setOpen(undefined); toast({ text: 'Kopie liegt bei den Rezepten', undo: () => store.undo(seq) }) })}
     {r && item('Als Text kopieren', async () => say((await copy(exportRecipe(r))) ? 'Kopiert' : 'Kopieren hat nicht geklappt'))}

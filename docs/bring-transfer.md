@@ -10,11 +10,10 @@
 | 4 | Vorräte abziehen (auch Stück gegen Kilo), Grundzutaten weglassen | Handy | demand.ts `buildDemand`, stock.ts `convert` |
 | 5 | Schon Gesendetes erkennen | Handy | demand.ts, Datensatz `sent` |
 | 6 | Durchgehen, Abgewähltes merken (`decide` in demand.ts) | Handy | Check.tsx |
-| 7 | Einzelnes abwählen | Handy | Shopping.tsx |
-| 8 | Liste frisch lesen, nur neue und geänderte Einträge bestimmen | Server | reconcile.ts |
-| 9 | Alles in einer Anfrage senden, danach verbuchen | Server | household.ts `send` |
+| 7 | Liste frisch lesen, nur neue und geänderte Einträge bestimmen | Server | reconcile.ts |
+| 8 | Alles in einer Anfrage senden, danach verbuchen | Server | household.ts `send` |
 
-Schritt 1 bis 5 laufen ständig im Hintergrund. Deshalb steht die Zahl schon auf dem Knopf, und der Tipp löst nur noch 8 und 9 aus: einmal lesen, einmal schreiben.
+Schritt 1 bis 5 laufen ständig im Hintergrund. Deshalb steht die Zahl schon auf dem Knopf, und nach dem Durchgehen löst der Tipp nur noch 7 und 8 aus: einmal lesen, einmal schreiben.
 
 ## Regeln
 

@@ -10,6 +10,7 @@ import { fillEmptyDays } from '../core/suggest.ts'
 import type { PlanEntry } from '../core/types.ts'
 import { dayLabel, daysUntil, longDay, SHORT, shortDate, thisMonth } from './dates.ts'
 import { IDEAS, type Go } from './go.ts'
+import { hintOpen, hintSeen } from './install.ts'
 import { fillLinks, loading } from './links.ts'
 import { needsForRange } from './shop.ts'
 import { newId, today, useStore } from './store.ts'
@@ -19,6 +20,7 @@ import { weekdayOf } from '../core/import.ts'
 export function Week({ go }: { go: Go }) {
   const store = useStore(), toast = useToast(), now = today(), s = store.settings
   const [page, setPage] = useState(() => (go.day ? Math.max(0, Array.from({ length: 12 }, (_, i) => i).findIndex((i) => weekDays(now, i, s.weekStart).includes(go.day!))) : 0))
+  const [hint, setHint] = useState(hintOpen), seen = () => { hintSeen(); setHint(false) }
   const days = weekDays(now, page, s.weekStart), { placing, typing } = go
   const on = (date: string) => store.plan.filter((e) => e.date === date).sort((a, b) => order(a.course) - order(b.course))
   const ideas = store.plan.filter((e) => !e.date), gaps = fillEmptyDays(days.filter((d) => d >= now), store.plan, store.recipes.filter((r) => (r.course ?? 'main') === 'main'))
@@ -73,6 +75,7 @@ export function Week({ go }: { go: Go }) {
         <IconButton name="caret-right" label="Spätere Tage" size={22} onClick={() => setPage(page + 1)} />
       </div>
       <div className="grid gap-1.5">{days.map(row)}</div>
+      {hint && !placing && !typing && store.plan.length > 0 && <div className="card mt-3 flex items-center gap-1 pl-4"><button className="min-h-12 flex-1 py-2 leading-tight" onClick={() => { seen(); go.open('phone') }}>Küchenzettel als App ablegen: <b className="text-blue">so geht’s</b></button><IconButton name="x" label="Hinweis schließen" size={18} className="text-mute" onClick={seen} /></div>}
       {!placing && <section className="card mt-3 px-4 pt-1 pb-3" aria-label="Ideen">
         <div className="flex items-center gap-2"><Icon name="bulb" size={22} className="text-warn" /><h2 className="m-0 flex-1 text-lg font-bold">Ideen</h2><button className="link" onClick={() => go.open('ideas')}>Bearbeiten</button></div>
         <div className="flex flex-wrap items-center gap-2 pt-1">

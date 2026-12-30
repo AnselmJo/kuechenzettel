@@ -11,5 +11,11 @@ export const onOffer = (work: () => void) => { watchers.add(work); return () => 
 export const offered = () => Boolean(offer)
 export async function install(): Promise<boolean> { const { outcome } = await offer!.prompt(); set(); return outcome === 'accepted' }
 
+// Noch im Browser auf einem Handy? Dann lohnt sich der Hinweis, aber nur einmal
+const SEEN = 'ablegen-gesehen'
+export const inBrowser = () => /Android|iPhone|iPad/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches
+export const hintOpen = () => { try { return inBrowser() && !localStorage.getItem(SEEN) } catch { return false } }
+export const hintSeen = () => { try { localStorage.setItem(SEEN, '1') } catch { /* dann eben beim nächsten Mal wieder */ } }
+
 type Brands = { userAgentData?: { brands: { brand: string }[] } }
 export const realApp = (nav: { userAgent: string } & Brands = navigator as Navigator & Brands) => /SamsungBrowser/.test(nav.userAgent) || Boolean(nav.userAgentData?.brands.some((b) => b.brand === 'Google Chrome'))

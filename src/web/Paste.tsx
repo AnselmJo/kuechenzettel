@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { prompts } from '../core/ai.ts'
 import { courseName } from '../core/course.ts'
 import type { Need } from '../core/demand.ts'
-import type { Diet } from '../core/diet.ts'
+import { unsuitable, type Diet } from '../core/diet.ts'
 import { exportPantry, exportWeek } from '../core/export.ts'
 import { addDays, isCookidoo, parseImport, parseLine, toIngredient, type ImportOptions, type ImportResult } from '../core/import.ts'
 import { visibleLists } from '../core/lists.ts'
@@ -84,11 +84,11 @@ export function Paste({ text: initial, from, list: opened, go, onClose }: { text
         <div className="card px-4">{g.rows.map((r, i) => <Line key={i} line={r.line} item={r.item} on={r.on} note={joined.get(r.key)} onToggle={() => setSkip(r.on ? [...skip, r.key] : skip.filter((x) => x !== r.key))} onFix={(line) => setFixes({ ...fixes, [r.key]: line })} />)}</div></section>)}
 
       {result.kind === 'week' && <div className="flex items-center justify-between border-t border-line"><IconButton name="caret-left" label="Eine Woche früher" size={20} className="-ml-2.5" onClick={() => setWeeks(weeks - 1)} /><span className="tabular-nums">ab {shortDate(first!.date!)}</span><IconButton name="caret-right" label="Eine Woche später" size={20} className="-mr-2.5" onClick={() => setWeeks(weeks + 1)} /></div>}
-      {dishes.length > 0 && <div className="card px-4">{dishes.map((d, k) => { const r = d.recipe, known = to === 'recipes' && knownRecipe(d, store.recipes), facts = r && [r.minutes && `${r.minutes} Min.`, r.servings && many(r.servings, 'Portion', 'Portionen'), r.ingredients.map((i) => [i.amount && formatAmount(i.amount), i.name].filter(Boolean).join(' ')).join(', ')].filter(Boolean).join(' · '); return (
+      {dishes.length > 0 && <div className="card px-4">{dishes.map((d, k) => { const r = d.recipe, known = to === 'recipes' && knownRecipe(d, store.recipes), wrong = unsuitable((r ?? (d.url ? pages[d.url] : undefined))?.ingredients.map((i) => i.name) ?? [], s.diet as Diet), facts = r && [r.minutes && `${r.minutes} Min.`, r.servings && many(r.servings, 'Portion', 'Portionen'), r.ingredients.map((i) => [i.amount && formatAmount(i.amount), i.name].filter(Boolean).join(' ')).join(', ')].filter(Boolean).join(' · '); return (
         <div key={k} className="row">
           {d.date && <span className="w-14 shrink-0 self-start pt-3.5 text-mute tabular-nums">{d.date === dishes[k - 1]?.date ? '' : shortDay(d.date)}</span>}
           <span className="min-w-0 flex-1 py-2 leading-tight">{d.course && d.course !== 'main' && <span className="mr-1.5 text-sm text-mute">{courseName(d.course)}</span>}{d.url && urls.includes(d.url) && pages[d.url] === undefined ? <span className="wait text-mute">Name wird geladen …</span> : name(d)}
-            {(facts || known || (d.url && !isCookidoo(d.url))) && <span className={`mt-0.5 text-sm text-mute ${result.kind === 'week' ? 'block truncate' : 'block'}`}>{facts || (known ? 'gibt es schon' : new URL(d.url!).hostname)}</span>}</span>
+            {(facts || known || (d.url && !isCookidoo(d.url))) && <span className={`mt-0.5 text-sm text-mute ${result.kind === 'week' ? 'block truncate' : 'block'}`}>{facts || (known ? 'gibt es schon' : new URL(d.url!).hostname)}</span>}{wrong.length > 0 && <span className="block text-sm font-semibold text-warn">Nicht {s.diet}: {wrong.slice(0, 3).join(', ')}</span>}</span>
           {d.url && <LinkOut url={d.url} title={name(d)} />}
         </div>) })}</div>}
     </Sheet>

@@ -96,7 +96,7 @@ export class Live implements Backend {
         break
       }
       case 'ok': store.settle(m.opId, m.seq); this.keepQueue(); this.flush(); break
-      case 'error': if (m.opId) { store.reject(m.opId, m.message); this.keepQueue(); this.flush() } else store.say(m.message); break
+      case 'error': if (m.opId) { store.reject(m.opId, m.message); this.keepQueue(); this.flush() } else store.say(m.message, 'bad'); break
       case 'members': store.members = m.members; store.changed(); break
       case 'gone': this.gone(); break
       // Zu viele offene Fenster: dieses ruht, bis man es wieder ansieht. Sonst verdrängten sie sich gegenseitig
@@ -142,12 +142,17 @@ export class Live implements Backend {
   async readList(id: string) { return (await api<{ purchase: BringItem[] }>('GET', `/api/bring/liste?id=${encodeURIComponent(id)}`)).purchase }
   async change({ label, items, parts, undoes }: ListJob) {
     const { seq, note } = await (undoes === undefined ? api<{ seq: number; note?: string }>('POST', '/api/bring/aendern', { opId: crypto.randomUUID(), label, items, parts }) : api<{ seq: number; note?: string }>('POST', '/api/bring/aendern/zurueck', { seq: undoes }))
-    if (note) store.say(note)
+    if (note) store.say(note, 'bad')
     return seq
   }
   send(job: SendJob) { return api<{ seq: number; note?: string }>('POST', '/api/bring/senden', job) }
   async undoSend(listUuid: string, sendId: string) { await api('POST', '/api/bring/zuruecknehmen', { listUuid, sendId }) }
   readRecipe(url: string) { return api<Recipe>('GET', `/api/rezept?url=${encodeURIComponent(url)}`) }
+  async putImage(image: Blob) {
+    const res = await fetch(`/api/bild/${crypto.randomUUID()}?h=${encodeURIComponent(home)}`, { method: 'PUT', body: image }), got = (await res.json().catch(() => ({}))) as { url?: string; message?: string }
+    if (!res.ok || !got.url) throw new ApiError(res.status, got.message ?? 'Das Foto ließ sich nicht speichern.', 'error')
+    return got.url
+  }
   async loadCatalog() { try { store.catalog = createCatalog(await api<Record<string, string>>('GET', '/api/artikel')); store.changed() } catch { /* Grundstock reicht */ } }
 
   // ── Konto und Haushalt ────────────────────────────────────────────────────
