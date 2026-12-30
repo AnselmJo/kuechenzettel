@@ -11,7 +11,7 @@ export interface NewDish { title: string; url?: string; course?: Course; recipeI
 export interface PlanContext { recipes: Stored[]; servings: number; by: string; newId: () => string }
 type Records = Change['records']
 
-export const linkTitle = (url: string) => (isCookidoo(url) ? 'Cookidoo-Rezept' : new URL(url).hostname.replace(/^www\./, ''))
+export const linkTitle = (url: string) => (isCookidoo(url) ? 'Cookidoo-Rezept' : (URL.canParse(url) && new URL(url).hostname.replace(/^www\./, '')) || 'Rezept')
 
 // Nur Felder, die der Server kennt (model.ts), ohne Leeres
 const recipePatch = (r: Omit<Recipe, 'id' | 'title' | 'source'>) => JSON.parse(JSON.stringify({ ...r, ingredients: r.ingredients.map((i) => toIngredient(i as ParsedItem)) })) as Record<string, unknown>

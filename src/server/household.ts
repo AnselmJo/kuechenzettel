@@ -18,11 +18,20 @@ interface Touched { type: string; id: string; before: string | null; after: stri
 type Row = { type: string; id: string; data: string; version: number; deleted: number }
 interface SentBook { rows: SentRow[]; written: Written[] }
 
+// Grenzen, die im Alltag niemand merkt. Ohne sie könnte ein einzelnes Mitglied den Speicher füllen oder das Gratis-Kontingent verbrauchen
+const PER_DAY = 4000 // je Person: Datensätze, dazu 1 je Änderung und je 2000 Zeichen
+const MAX_DATA = 9_000_000 // Zeichen im Haushalt, so passt die Sicherung immer wieder hinein
+const MAX_HISTORY = 30_000_000 // Zeichen im Verlauf
+const MAX_SOCKETS = 8 // je Person
+export const TOO_MUCH = 'Heute wurde sehr viel geändert. Morgen geht es weiter.'
+const busy = { ok: false, kind: 'busy', message: TOO_MUCH } as const
+
 interface Changed { seq: number; note?: string } // note: angekommen, aber etwas fehlt
 
 export class Household extends DurableObject<Env> {
   private queue: Promise<unknown> = Promise.resolve()
   private ready = false
+  private size: number | undefined // Zeichen in records, beim ersten Bedarf gezählt
   private sql = this.ctx.storage.sql
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -52,11 +61,13 @@ export class Household extends DurableObject<Env> {
     return true
   }
 
-  // Gibt false zurück, wenn der Besitzer diese Person entfernt und seitdem nicht neu eingeladen hat
+  // Gibt false zurück, wenn der Besitzer diese Person entfernt und seitdem nicht neu eingeladen hat.
+  // Solange jemand entfernt ist, kommen Neue nur mit Einladung: sonst käme er mit einem zweiten Bring!-Konto wieder herein
   join(who: Who, via: 'bring' | 'link', role: 'owner' | 'member' = 'member', invitedAt = 0): boolean {
     if (this.role(who.id)) return true
     const out = this.sql.exec<{ at: number }>('select at from removed where person_id = ?', who.id).toArray()[0]
     if (out && invitedAt <= out.at) return false
+    if (via === 'bring' && role !== 'owner' && this.sql.exec('select 1 from removed limit 1').toArray().length) return false
     if (this.members().length >= 30) return false
     this.sql.exec('delete from removed where person_id = ?', who.id)
     this.sql.exec('insert into members (person_id, name, photo, role, via, joined_at) values (?, ?, ?, ?, ?, ?)', who.id, who.name, who.photo ?? null, role, via, Date.now())
@@ -66,11 +77,12 @@ export class Household extends DurableObject<Env> {
 
   members(): Member[] { return this.sql.exec<{ person_id: string; name: string; photo: string | null; role: string }>('select person_id, name, photo, role from members order by joined_at').toArray().map((m) => ({ id: m.person_id, name: m.name, role: m.role, ...(m.photo && { photo: m.photo }) })) }
 
-  removeMember(by: string, target: string): boolean {
+  async removeMember(by: string, target: string): Promise<boolean> {
     if (by !== target && this.role(by) !== 'owner') return false
     const owners = this.members().filter((m) => m.role === 'owner')
     if (owners.length === 1 && owners[0]!.id === target && this.members().length > 1) return false // letzter Besitzer
     if (!this.role(target)) return false
+    if (this.members().length === 1) { await this.clear(); return true } // Wer als Letzter geht, macht das Licht aus: sonst läse die Daten, wer später auf die Bring!-Liste kommt
     this.sql.exec('delete from members where person_id = ?', target)
     if (by !== target) {
       this.sql.exec('insert or replace into removed (person_id, at) values (?, ?)', target, Date.now())
@@ -81,19 +93,32 @@ export class Household extends DurableObject<Env> {
     return true
   }
 
-  // Offene Verbindungen einer Person trennen (entfernt, überall abgemeldet)
-  kick(personId?: string) {
+  // Offene Verbindungen trennen: einer Person, einer Anmeldung oder alle
+  kick(whom?: string) {
     const text = JSON.stringify({ t: 'gone' } satisfies ServerMessage)
-    for (const ws of this.ctx.getWebSockets(personId)) try { ws.send(text); ws.close(4003, 'kein Zugang mehr') } catch { /* schon zu */ }
+    for (const ws of this.ctx.getWebSockets(whom)) try { ws.send(text); ws.close(4003, 'kein Zugang mehr') } catch { /* schon zu */ }
   }
 
   async wipe(by: string): Promise<boolean> {
     if (this.role(by) !== 'owner') return false
-    this.kick()
-    await this.ctx.storage.deleteAll()
-    this.ready = false
+    await this.clear()
     return true
   }
+  private async clear() {
+    this.kick()
+    this.ready = false; this.size = undefined
+    await this.ctx.storage.deleteAll()
+  }
+
+  // Zählt mit, was jemand heute schreibt. false: für heute ist es genug
+  private spend(who: Who, records: number, chars = 0): boolean {
+    const today = Math.floor(Date.now() / 86_400_000), key = `heute:${who.id}`, [day, used] = JSON.parse(this.get(key) ?? '[0,0]') as [number, number]
+    const sum = (day === today ? used : 0) + 1 + records + Math.floor(chars / 2000)
+    if (sum > PER_DAY) return false
+    this.set(key, JSON.stringify([today, sum]))
+    return true
+  }
+  private weight() { return (this.size ??= this.sql.exec<{ n: number }>('select coalesce(sum(length(data) + 100), 0) as n from records').one().n) }
 
   async invite(by: string, days = 3, uses = 5): Promise<string> {
     const secret = random(18)
@@ -129,6 +154,7 @@ export class Household extends DurableObject<Env> {
         if (merged) for (const [k, v] of Object.entries(merged)) if (v === null) delete (merged as Record<string, unknown>)[k]
         const after = merged && JSON.stringify(merged)
         this.sql.exec('insert into records (type, id, data, version, deleted) values (?, ?, ?, ?, ?) on conflict (type, id) do update set data = excluded.data, version = excluded.version, deleted = excluded.deleted', type, id, after ?? '{}', seq, after ? 0 : 1)
+        if (this.size !== undefined) this.size += (after ?? '{}').length + 100 - (old ? old.data.length + 100 : 0)
         touched.push(type === 'sent' ? { type, id, before: null, after: null } : { type, id, before, after }) // Übergaben nimmt undoSend() zurück
         rows.push({ type, id, data: after ?? '{}', version: seq, deleted: after ? 0 : 1 })
       }
@@ -136,7 +162,10 @@ export class Household extends DurableObject<Env> {
       if (undoes) this.sql.exec('update changes set undone_by = ? where seq = ?', seq, undoes)
       return { seq, rows }
     })
-    if (seq % 200 === 0) this.sql.exec('delete from changes where seq <= ?', seq - 3000) // Verlauf nicht endlos
+    if (seq % 20 === 0) { // Verlauf nicht endlos, weder in Zeilen noch in Zeichen
+      this.sql.exec('delete from changes where seq <= ?', seq - 3000)
+      this.sql.exec('delete from changes where seq <= (select max(seq) from (select seq, sum(length(records)) over (order by seq desc) as total from changes) where total > ?)', MAX_HISTORY)
+    }
     const row = this.history(1, seq)[0]!
     this.broadcast({ t: 'changed', seq, opId: change.opId, row, records: rows.map(toRecord), lists: hand?.lists ?? rows.filter((r) => r.type === 'sent').map((r) => r.id) })
     return seq
@@ -160,7 +189,7 @@ export class Household extends DurableObject<Env> {
       }
       return [{ type, id, patch }]
     })
-    if (!records.length) return false
+    if (!records.length || !this.spend(who, records.length)) return false
     this.apply(who, { opId: `undo-${seq}`, label: `Rückgängig: ${row.label}`, records }, seq)
     return true
   }
@@ -171,12 +200,16 @@ export class Household extends DurableObject<Env> {
   }
 
   // Änderung vom Handy: erst prüfen, dann übernehmen
-  change(who: Who, change: Change): string | undefined {
+  change(who: Who, change: Change, chars: number): string | undefined {
     if (typeof change?.opId !== 'string' || !/^[\w-]{1,64}$/.test(change.opId) || change.opId.startsWith('undo-') || typeof change.label !== 'string') return 'Aufbau'
     if (change.items !== undefined && !Array.isArray(change.items)) return 'Aufbau'
     const wrong = problemWith(change.records)
-    if (!wrong) this.apply(who, change)
-    return wrong
+    if (wrong) return wrong
+    if (this.sql.exec('select 1 from changes where op_id = ?', change.opId).toArray().length) return undefined // kam schon an
+    if (change.records.some((r) => r.patch !== null) && this.weight() + chars > MAX_DATA) return 'der Speicher ist voll'
+    if (!this.spend(who, change.records.length, chars)) return TOO_MUCH
+    this.apply(who, change)
+    return undefined
   }
 
   since(version: number): ServerMessage {
@@ -207,6 +240,7 @@ export class Household extends DurableObject<Env> {
       const version = this.sql.exec<{ version: number }>("select version from records where type = 'sent' and id = ?", job.listUuid).toArray()[0]?.version ?? 0
       // Jemand anderes hat gerade gesendet: Handy rechnet mit frischem Stand neu
       if (version !== job.ledger) return { ok: false, kind: 'stale', message: 'Gerade hat schon jemand gesendet.' }
+      if (!this.spend(who, job.needs.length, JSON.stringify(job).length)) return busy
       const book = (this.read('sent', job.listUuid) as unknown as SentBook | undefined) ?? { rows: [], written: [] }
       const person = this.env.PERSON.get(this.env.PERSON.idFromName(account))
       const state = (await person.bringRead(job.listUuid)) as Outcome<{ purchase: BringItem[] }>
@@ -243,7 +277,8 @@ export class Household extends DurableObject<Env> {
   changeLists(who: Who, account: string, job: { opId: string; label: string; items: string[]; parts: ListPart[] }): Promise<Outcome<Changed>> {
     return this.locked(async () => {
       const seen = this.sql.exec<{ seq: number }>('select seq from changes where op_id = ?', job.opId).toArray()[0]
-      return seen ? { ok: true, value: { seq: seen.seq } } : this.onLists(who, account, job)
+      if (seen) return { ok: true, value: { seq: seen.seq } }
+      return this.spend(who, job.parts.reduce((n, p) => n + p.changes.length, 0)) ? this.onLists(who, account, job) : busy
     })
   }
   undoLists(who: Who, account: string, seq: number): Promise<Outcome<Changed>> {
@@ -251,6 +286,7 @@ export class Household extends DurableObject<Env> {
       const row = this.sql.exec<{ label: string; items: string; records: string; undone_by: number | null }>('select label, items, records, undone_by from changes where seq = ?', seq).toArray()[0]
       const was = row && (JSON.parse(row.records) as Touched[]).find((t) => t.type === 'list')
       if (!row || !was || row.undone_by) return { ok: false, kind: 'rejected', message: 'Das lässt sich nicht mehr zurücknehmen.' }
+      if (!this.spend(who, 1)) return busy
       return this.onLists(who, account, { opId: `undo-${seq}`, label: `Rückgängig: ${row.label}`, items: JSON.parse(row.items) as string[], parts: JSON.parse(was.before!) as ListPart[] }, seq)
     })
   }
@@ -286,15 +322,16 @@ export class Household extends DurableObject<Env> {
   }
 
   // ── Bilder, Import-Seiten, Sicherung ────────────────────────────────────
-  putImage(id: string, mime: string, bytes: ArrayBuffer): boolean {
-    if (this.sql.exec<{ n: number }>('select count(*) as n from images where id <> ?', id).one().n >= 500) return false
+  putImage(who: Who, id: string, mime: string, bytes: ArrayBuffer): boolean {
+    if (!this.spend(who, 20) || this.sql.exec<{ n: number }>('select count(*) as n from images where id <> ?', id).one().n >= 500) return false
     this.sql.exec('insert or replace into images (id, mime, bytes) values (?, ?, ?)', id, mime, bytes)
     return true
   }
   getImage(id: string) { return this.sql.exec<{ mime: string; bytes: ArrayBuffer }>('select mime, bytes from images where id = ?', id).toArray()[0] ?? null }
-  putPage(html: string): string {
+  putPage(who: Who, html: string): string | null {
+    if (!this.spend(who, 20)) return null
     const token = random(18)
-    this.sql.exec('delete from pages where expires_at < ?', Date.now())
+    this.sql.exec('delete from pages where expires_at < ? or token in (select token from pages order by expires_at desc limit -1 offset 19)', Date.now())
     this.sql.exec('insert into pages (token, html, expires_at) values (?, ?, ?)', token, html, Date.now() + 3_600_000)
     return token
   }
@@ -304,6 +341,7 @@ export class Household extends DurableObject<Env> {
   restore(who: Who, records: { type: string; id: string; data: Record<string, unknown> }[]): string | undefined {
     if (this.role(who.id) !== 'owner') return 'Recht'
     if (records.length > 20_000) return 'Umfang'
+    if (this.weight() + JSON.stringify(records).length > 2 * MAX_DATA) return 'Umfang' // doppelt, weil meist dasselbe noch einmal kommt
     const patches = records.map(({ type, id, data }) => ({ type, id, patch: data }))
     for (let i = 0; i < patches.length; i += MAX_RECORDS) { const wrong = problemWith(patches.slice(i, i + MAX_RECORDS)); if (wrong) return wrong }
     for (let i = 0; i < patches.length; i += MAX_RECORDS) this.apply(who, { opId: crypto.randomUUID(), label: 'Sicherung eingespielt', records: patches.slice(i, i + MAX_RECORDS) })
@@ -313,11 +351,14 @@ export class Household extends DurableObject<Env> {
   // ── Live-Verbindung ─────────────────────────────────────────────────────
   override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url)
-    if (this.ctx.getWebSockets().length >= 60) return new Response('Zu viele Verbindungen', { status: 429 })
-    const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket]
     const who: Who = { id: request.headers.get('x-person')!, name: decodeURIComponent(request.headers.get('x-name')!) }
-    this.ctx.acceptWebSocket(server, [who.id])
-    server.serializeAttachment(who)
+    if (!this.role(who.id)) return new Response(null, { status: 403 }) // gerade eben entfernt
+    // Eine Person kann nicht alle Plätze belegen: die älteste Verbindung macht der neuen Platz
+    const since = (ws: WebSocket) => (ws.deserializeAttachment() as { at: number }).at, mine = this.ctx.getWebSockets(who.id).filter((ws) => ws.readyState === 1).sort((a, b) => since(a) - since(b))
+    for (const ws of mine.slice(0, Math.max(0, mine.length - MAX_SOCKETS + 1))) try { ws.send(JSON.stringify({ t: 'elsewhere' } satisfies ServerMessage)); ws.close(4008, 'zu viele Verbindungen') } catch { /* schon zu */ }
+    const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket]
+    this.ctx.acceptWebSocket(server, [who.id, request.headers.get('x-session')!])
+    server.serializeAttachment({ ...who, at: Date.now() })
     server.send(JSON.stringify(this.since(Number(url.searchParams.get('since')) || 0)))
     return new Response(null, { status: 101, webSocket: client })
   }
@@ -332,9 +373,9 @@ export class Household extends DurableObject<Env> {
       // "sent" steht nicht im Modell, das schreibt nur der Server selbst
       if (m.t === 'do') {
         if (typeof m.change?.opId === 'string') opId = m.change.opId.slice(0, 64)
-        const wrong = this.change(who, m.change)
+        const wrong = this.change(who, m.change, message.length)
         if (!wrong) ok(this.sql.exec<{ seq: number }>('select seq from changes where op_id = ?', m.change.opId).one().seq)
-        else ws.send(JSON.stringify({ t: 'error', message: `Änderung abgelehnt (${wrong})`, ...(opId && { opId }) } satisfies ServerMessage))
+        else ws.send(JSON.stringify({ t: 'error', message: wrong === TOO_MUCH ? wrong : `Änderung abgelehnt (${wrong})`, ...(opId && { opId }) } satisfies ServerMessage))
       } else if (m.t === 'undo' && Number.isSafeInteger(m.seq)) {
         if (typeof m.opId === 'string') opId = m.opId.slice(0, 64)
         const known = this.sql.exec<{ seq: number }>('select seq from changes where op_id = ?', `undo-${m.seq}`).toArray().length > 0

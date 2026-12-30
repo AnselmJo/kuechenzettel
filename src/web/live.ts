@@ -63,6 +63,12 @@ export class Live implements Backend {
     ws.onclose = (e) => { clearInterval(this.pulse); if (e.code === 4003) return this.gone(); void this.again() }
     this.pulse = setInterval(() => { if (Date.now() - this.heard > QUIET * 2) this.connect(); else if (ws.readyState === 1) ws.send('ping') }, QUIET)
   }
+  // Ab- und austreten: die Verbindung schweigt zuerst, sonst meldet der Server schneller „kein Zugang mehr“ als der eigene Weg
+  private async farewell(work: () => Promise<unknown>, why?: string) {
+    if (this.ws) { this.ws.onclose = null; this.ws.onmessage = null }
+    try { await work() } catch (error) { this.connect(); throw error }
+    this.end(); this.leave(why)
+  }
   private async again() {
     if (this.closed) return
     const pause = PAUSES[Math.min(this.tries++, PAUSES.length - 1)]!
@@ -93,6 +99,8 @@ export class Live implements Backend {
       case 'error': if (m.opId) { store.reject(m.opId, m.message); this.keepQueue(); this.flush() } else store.say(m.message); break
       case 'members': store.members = m.members; store.changed(); break
       case 'gone': this.gone(); break
+      // Zu viele offene Fenster: dieses ruht, bis man es wieder ansieht. Sonst verdrängten sie sich gegenseitig
+      case 'elsewhere': this.ws!.onclose = null; clearInterval(this.pulse); store.offline = true; store.changed(); break
     }
   }
   // Der Aufruf danach lässt den Server auch bei der Person aufräumen, sonst stünde der Haushalt dort noch
@@ -144,13 +152,13 @@ export class Live implements Backend {
 
   // ── Konto und Haushalt ────────────────────────────────────────────────────
   private makeAccount(): Account {
-    const { me } = this, out = (why?: string) => { this.end(); this.leave(why) }
+    const { me } = this
     const account: Account = {
       bring: me.bring, households: me.households, home,
       switchTo: (key) => { this.end(); keep('haushalt', key); this.leave() },
       invite: async () => (await api<{ url: string }>('POST', '/api/einladung')).url,
       dropInvites: async () => { await api('POST', '/api/einladung/widerrufen') },
-      remove: async (id) => { await api('POST', '/api/mitglied/entfernen', { id }); if (id === me.id) out() },
+      remove: async (id) => { const work = () => api('POST', '/api/mitglied/entfernen', { id }); if (id === me.id) await this.farewell(work); else await work() },
       // Wer als Gast dabei ist, bekommt mit Bring! einen eigenen Zugang. Die Einladung nimmt ihn gleich wieder in diesen Haushalt mit
       connectBring: async (email, password) => {
         const invite = account.bring ? undefined : (await account.invite()).split('#')[1]
@@ -160,11 +168,11 @@ export class Live implements Backend {
       },
       official: async (needs, title) => (await api<{ url: string }>('POST', '/api/bring/offiziell', { needs, title })).url,
       forgetBring: async () => { await api('POST', '/api/bring/trennen'); account.bring = false; store.items.clear(); store.lists = []; store.changed() },
-      signOut: async (all) => { await api('POST', '/api/abmelden', { all }); out() },
+      signOut: (all) => this.farewell(() => api('POST', '/api/abmelden', { all })),
       backup: async () => new Blob([JSON.stringify(await api('GET', '/api/sicherung'))], { type: 'application/json' }),
       restore: async (file) => { await api('POST', '/api/sicherung', file) },
-      deleteAccount: async () => { await api('POST', '/api/konto/loeschen'); out('Dein Konto ist gelöscht.') },
-      deleteHousehold: async () => { await api('POST', '/api/haushalt/loeschen'); out('Der Haushalt ist gelöscht.') },
+      deleteAccount: () => this.farewell(() => api('POST', '/api/konto/loeschen'), 'Dein Konto ist gelöscht.'),
+      deleteHousehold: () => this.farewell(() => api('POST', '/api/haushalt/loeschen'), 'Der Haushalt ist gelöscht.'),
     }
     return account
   }

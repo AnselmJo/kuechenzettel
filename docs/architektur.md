@@ -7,7 +7,7 @@ Handy (React)                      Cloudflare Worker
                            WebSocket │    Daten, Verlauf, Live, Senden
                            ◄───────► └─ Person (Durable Object, SQLite)
                                           Bring!-Zugang verschlüsselt, Geräte
-                                          Bremse (nur Speicher)
+                                          Bremse gegen Raten
                                               │
                                               ▼  Bring!
 ```

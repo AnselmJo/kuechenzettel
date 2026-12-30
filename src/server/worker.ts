@@ -11,7 +11,7 @@ import { pageFromHtml, recipeFromBringParser, recipeFromHtml, type BringParsed }
 import { random, same, sha256, sign, unsign } from './crypto.ts'
 import { Guard, network, Tally } from './guard.ts'
 import { body, fetchPage, imageType, json, Problem, publicUrl, readLimited, SHIELD, unsafe } from './http.ts'
-import { Household } from './household.ts'
+import { Household, TOO_MUCH } from './household.ts'
 import { Person, type Outcome } from './person.ts'
 
 export { Guard, Household, Person }
@@ -51,6 +51,9 @@ async function identify(request: Request, env: Env): Promise<Me> {
 
 const household = (env: Env, key: string) => env.HOUSEHOLD.get(env.HOUSEHOLD.idFromName(key))
 const personId = async (key: string) => (await sha256(key)).slice(0, 16) // im Haushalt steht nie die echte Bring!-Kennung
+const sessionId = async (me: Me) => (await sha256(me.secret)).slice(0, 32) // daran hängt jede Live-Verbindung, damit Abmelden auch sie trennt
+// Eine alte Anmeldung öffnet die Tür nur, solange man noch irgendwo dazugehört
+const belongs = async (env: Env, me: Me) => { const id = await personId(me.key); return (await Promise.all(me.households.map((h) => household(env, h.key).role(id)))).some(Boolean) }
 const asMember = async (me: Me) => ({ id: await personId(me.key), name: me.name, ...(me.photo && { photo: me.photo }) })
 
 async function member(request: Request, env: Env) {
@@ -74,7 +77,7 @@ const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice
 // Raten zwecklos machen: je Anschluss und insgesamt. Steht immer hinter der Tür:
 // Wer weder Code noch Einladung hat, kann damit niemanden aussperren und keine Datenbank wecken
 async function brake(request: Request, env: Env, what: string) {
-  const from = network(request.headers.get('cf-connecting-ip') ?? 'lokal')
+  const from = (await sha256(`${env.SECRET}:${network(request.headers.get('cf-connecting-ip') ?? 'lokal')}`)).slice(0, 22) // gespeichert wird nie die Internetadresse selbst
   const ok = await env.GUARD.get(env.GUARD.idFromName('tor')).allow([{ key: `${what}:${from}`, max: 8, seconds: 60 }, { key: `${what}:${from}:tag`, max: 40, seconds: 86_400 }, { key: `${what}:alle`, max: 120, seconds: 3600 }])
   if (!ok) throw new Problem(429, 'Zu viele Versuche. Bitte später noch einmal.', 'slow')
 }
@@ -85,19 +88,21 @@ async function door(request: Request, env: Env, code: unknown) {
   const limit = { key: network(request.headers.get('cf-connecting-ip') ?? 'lokal'), max: 10, seconds: 600 }
   if (guesses.full(limit)) throw new Problem(429, 'Zu viele Versuche. Bitte in zehn Minuten noch einmal.', 'slow')
   if (env.HAUSCODE && (await same(str(code, 200), env.HAUSCODE))) return
-  guesses.allow([limit])
+  guesses.add(limit)
   throw new Problem(403, 'Der Hauscode stimmt nicht.', 'code')
 }
 
 async function readInvite(env: Env, invite: unknown, use = false) {
   const plain = await unsign(env.SECRET, str(invite, 500)), at = plain?.indexOf('~') ?? -1
   if (!plain || at < 0) throw new Problem(404, 'Diese Einladung ist ungültig.', 'invite')
-  const key = atob(plain.slice(0, at)), home = household(env, key), createdAt = await home.invited(plain.slice(at + 1), use)
+  let key: string
+  try { key = atob(plain.slice(0, at)) } catch { throw new Problem(404, 'Diese Einladung ist ungültig.', 'invite') }
+  const home = household(env, key), createdAt = await home.invited(plain.slice(at + 1), use)
   if (createdAt === null) throw new Problem(404, 'Diese Einladung ist abgelaufen.', 'invite')
   return { key, home, createdAt, name: (await home.info())?.name ?? 'Haushalt' }
 }
 const enter = async (home: DurableObjectStub<Household>, who: { id: string; name: string; photo?: string }, via: 'bring' | 'link', invitedAt = 0) => {
-  if (!(await home.join(who, via, 'member', invitedAt))) throw new Problem(403, 'Der Besitzer muss dich neu einladen.', 'removed')
+  if (!(await home.join(who, via, 'member', invitedAt))) throw new Problem(403, 'Hier kommst du nur mit einer neuen Einladung hinein.', 'removed')
 }
 
 let articles: { at: number; data: Record<string, string> } | undefined
@@ -154,10 +159,13 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (path === '/live') {
     if (request.headers.get('upgrade') !== 'websocket') throw new Problem(426, 'WebSocket erwartet.')
     if (request.headers.get('origin') !== url.origin) throw new Problem(403, 'Falsche Herkunft.')
-    const { home, who } = await member(request, env)
+    const { home, who, me } = await member(request, env), session = await sessionId(me)
     const headers = new Headers(request.headers)
-    headers.delete('cookie'); headers.set('x-person', who.id); headers.set('x-name', encodeURIComponent(who.name))
-    return home.fetch(new Request(request.url, { headers }))
+    headers.delete('cookie'); headers.set('x-person', who.id); headers.set('x-name', encodeURIComponent(who.name)); headers.set('x-session', session)
+    const res = await home.fetch(new Request(request.url, { headers }))
+    // Kam das Abmelden genau dazwischen, darf diese Verbindung nicht übrig bleiben
+    if (!(await me.stub.check(me.secret))) { await home.kick(session); throw new Problem(401, 'Bitte anmelden.', 'login') }
+    return res
   }
 
   // Alles, was etwas ändert, muss aus der App selbst kommen
@@ -169,7 +177,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       const { email, password, code, invite } = await body<{ email: string; password: string; code: string; invite: string }>(request)
       // Die Tür: Türcode, Einladung oder schon angemeldet. Sonst könnten Fremde hier Bring!-Passwörter durchprobieren
       const before = await whoIs(request, env), invitation = invite ? await readInvite(env, invite) : undefined
-      if (!before && !invitation) await door(request, env, code)
+      if (!invitation && !(before && (await belongs(env, before)))) await door(request, env, code)
       await brake(request, env, 'anmelden')
       const bring = new Bring({ baseUrl: env.BRING_URL })
       const session = await bring.login(str(email, 200), typeof password === 'string' ? password.slice(0, 500) : '')
@@ -202,8 +210,11 @@ async function route(request: Request, env: Env): Promise<Response> {
     case 'GET /api/ich': { const { key, name, photo, bring, households } = await identify(request, env); return json({ id: await personId(key), name, photo, bring, households }) }
     case 'POST /api/abmelden': {
       const me = await identify(request, env), { all } = await body<{ all: boolean }>(request)
-      if (all === true) { await me.stub.signOutOthers(me.secret); const id = await personId(me.key); await Promise.all(me.households.map((h) => household(env, h.key).kick(id))) }
+      // Erst die Anmeldungen löschen, dann trennen: so kann sich dazwischen niemand neu verbinden
+      if (all === true) await me.stub.signOutOthers(me.secret)
       await me.stub.signOut(me.secret)
+      const whom = all === true ? await personId(me.key) : await sessionId(me)
+      await Promise.all(me.households.map((h) => household(env, h.key).kick(whom)))
       return json({ ok: true }, 200, { 'set-cookie': cookie('', 0) })
     }
     case 'POST /api/bring/trennen': { await (await identify(request, env)).stub.forgetBring(); return json({ ok: true }) }
@@ -248,7 +259,12 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
     case 'POST /api/einladung': { const { home, key, who } = await member(request, env); return json({ url: `${url.origin}/einladung#${await sign(env.SECRET, `${btoa(key)}~${await home.invite(who.id)}`)}` }) }
     case 'POST /api/einladung/widerrufen': { await (await owner(request, env)).home.dropInvites(); return json({ ok: true }) }
-    case 'POST /api/mitglied/entfernen': { const { home, who } = await member(request, env); if (!(await home.removeMember(who.id, str((await body<{ id: string }>(request)).id, 64)))) throw new Problem(403, 'Das geht nicht.', 'role'); return json({ ok: true }) }
+    case 'POST /api/mitglied/entfernen': {
+      const { home, who, me, key } = await member(request, env), id = str((await body<{ id: string }>(request)).id, 64)
+      if (!(await home.removeMember(who.id, id))) throw new Problem(403, 'Das geht nicht.', 'role')
+      if (id === who.id) await me.stub.removeHousehold(key)
+      return json({ ok: true })
+    }
     case 'POST /api/haushalt/loeschen': { const { home, who, me, key } = await owner(request, env); await home.wipe(who.id); await me.stub.removeHousehold(key); return json({ ok: true }) }
     case 'GET /api/protokoll': return json(await (await member(request, env)).home.history())
     case 'GET /api/sicherung': return json(await (await member(request, env)).home.backup(), 200, { 'content-disposition': `attachment; filename="kuechenzettel-${new Date().toISOString().slice(0, 10)}.json"` })
@@ -293,24 +309,25 @@ async function route(request: Request, env: Env): Promise<Response> {
       return json(value((await home.undoLists(who, me.key, seq!)) as Outcome<{ seq: number; note?: string }>))
     }
     case 'POST /api/bring/offiziell': { // Ersatzweg ohne Bring!-Anmeldung
-      const { key, home } = await member(request, env)
+      const { key, home, who } = await member(request, env)
       const { needs, title } = await body<{ needs: Need[]; title: string }>(request, 1_500_000)
       if (!validNeeds(needs)) throw new Problem(400, 'Anfrage nicht verstanden.')
       const catalog = createCatalog(await loadArticles())
       const { changes } = reconcile({ needs: needs!, purchase: [] })
-      const token = await home.putPage(importPage(str(title, 80) || 'Einkauf', itemsForOfficial(changes, catalog.label), url.origin))
+      const token = await home.putPage(who, importPage(str(title, 80) || 'Einkauf', itemsForOfficial(changes, catalog.label), url.origin))
+      if (!token) throw new Problem(429, TOO_MUCH, 'slow')
       return json({ url: deeplink(`${url.origin}/t/${env.HOUSEHOLD.idFromName(key).toString()}/${token}`) })
     }
   }
 
   if (path.startsWith('/api/bild/')) {
-    const { home } = await member(request, env), id = path.slice(10)
+    const { home, who } = await member(request, env), id = path.slice(10)
     if (!/^[\w-]{8,64}$/.test(id)) throw new Problem(404, 'Nicht gefunden.')
     if (request.method === 'GET') { const img = await home.getImage(id); return img ? new Response(img.bytes, { headers: { ...SHIELD, 'content-type': img.mime, 'cache-control': 'private, max-age=31536000, immutable' } }) : new Response(null, { status: 404, headers: SHIELD }) }
     if (request.method === 'PUT') {
       const bytes = await readLimited(request, 300_000), mime = bytes && imageType(bytes)
       if (!bytes || !mime) throw new Problem(400, 'Bild zu groß oder falsches Format.')
-      if (!(await home.putImage(id, mime, bytes.buffer))) throw new Problem(409, 'Zu viele Bilder.')
+      if (!(await home.putImage(who, id, mime, bytes.buffer))) throw new Problem(409, 'Zu viele Bilder.')
       return json({ url: `/api/bild/${id}` })
     }
   }

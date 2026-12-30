@@ -359,7 +359,8 @@ export function normalizeUrl(url: string): string {
     return u.toString().replace(/\?$/, '')
   } catch { return url }
 }
-export const isCookidoo = (url?: string) => Boolean(url && /^https?:\/\/(www\.)?cookidoo\./i.test(url))
+// Genau die Adressen von Cookidoo, nicht was nur so anfängt
+export const isCookidoo = (url?: string) => Boolean(url && /^https?:\/\/(www\.)?cookidoo\.(international|com|thermomix\.com|[a-z]{2}|com?\.[a-z]{2})(?=[/?#]|$)/i.test(url))
 
 // ── JSON ────────────────────────────────────────────────────────────────────
 
@@ -401,7 +402,7 @@ export function parseImport(text: string, options: ImportOptions): ImportResult 
   const structured = parseJson(input)
   if (structured) return { kind: 'list', lists: structured }
   const lines = input.split(/\r?\n/).map((l) => plain(l).trim()).filter(Boolean)
-  const links = [...new Set((input.match(URL_RE) ?? []).map(normalizeUrl))]
+  const links = [...new Set((input.match(URL_RE) ?? []).filter((u) => URL.canParse(u)).map(normalizeUrl))]
   const hasIngredients = lines.some((l) => INGREDIENTS.test(l))
   const dayLines = lines.filter((l) => /^[\s|#*•-]*(?:(?:mon|diens|donners|frei|sams|sonn)tag|mittwoch|sonnabend|(?:mo|di|mi|do|fr|sa|so)\b[.:\s–-]|\d{1,2}\.\s?\d{1,2}\.|\d{4}-\d{2}-\d{2})/i.test(l))
 

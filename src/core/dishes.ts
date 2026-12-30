@@ -9,7 +9,7 @@ const MARK = /^\s*(?:[-*•–—·▢☐☑✓✔□#>]|\[[ xX]?\]|\d{1,2}[.)](
 
 export function readDish(line: string): Dish | undefined {
   const link = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/i.exec(line)
-  const url = link?.[2] ?? LINK.exec(line)?.[0].replace(/[.,;:!?]+$/, '')
+  const found = link?.[2] ?? LINK.exec(line)?.[0].replace(/[.,;:!?]+$/, ''), url = found && URL.canParse(found) ? found : undefined
   const text = (link ? line.replace(link[0], link[1]!) : line.replace(LINK, '')).replace(/[*_`]{1,3}/g, '').replace(MARK, '').trim()
   const { course, rest } = readCourse(text.replace(LABEL, ''))
   const title = rest.replace(LABEL, '').replace(/\s+/g, ' ').replace(/[\s:–-]+$/, '').trim().slice(0, 120)

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { parseImport } from '../core/import.ts'
+import { isCookidoo, parseImport } from '../core/import.ts'
 import { freeDay, linkTitle, planDish } from '../core/plan.ts'
 import { shown } from './bereiche.ts'
 import { Dish } from './Dish.tsx'
@@ -16,7 +16,8 @@ const Settings = lazy(async () => ({ default: (await sheets()).Settings })), Lis
 const History = lazy(async () => ({ default: (await sheets()).History })), Paste = lazy(async () => ({ default: (await sheets()).Paste })), Ideas = lazy(async () => ({ default: (await sheets()).Ideas })), Phone = lazy(async () => ({ default: (await sheets()).Phone }))
 
 // Aus anderen Apps geteilt (Android: Teilen-Menü, iPhone: Kurzbefehl): /teilen?text=…
-// Ein einzelner Link kommt gleich auf den nächsten freien Tag. ask: Eine fremde Seite hat hierher geführt (worker.ts), dann entscheidet man selbst
+// Ein einzelner Link zu Cookidoo kommt gleich auf den nächsten freien Tag, den Namen holt die App dort. Alles andere zeigt erst das Einfügen-Blatt:
+// Eine fremde Adresse kann unbemerkt hierher weiterleiten und soll weder eigene Links noch Texte in die Woche setzen. ask: siehe worker.ts
 const sharedText = () => {
   if (location.pathname !== '/teilen') return undefined
   const p = new URLSearchParams(location.search), body = `${p.get('text') ?? ''}\n${p.get('url') ?? ''}`.trim()
@@ -26,9 +27,9 @@ const sharedText = () => {
 }
 function planShared(text: string): { date: string; said: string; seq: number } | undefined {
   const got = parseImport(text, { today: today() })
-  if (got.kind !== 'links' || got.links.length !== 1) return undefined
-  const url = got.links[0]!, date = freeDay(shared.plan, today()), title = (got.title ?? '').replace(/\s*[-–|]\s*Cookidoo.*$/i, '')
-  const { title: name, records } = planDish({ title, url }, date, [], { recipes: shared.recipes, servings: shared.settings.servings, by: shared.backend.me.id, newId })
+  if (got.kind !== 'links' || got.links.length !== 1 || !isCookidoo(got.links[0])) return undefined
+  const url = got.links[0]!, date = freeDay(shared.plan, today())
+  const { title: name, records } = planDish({ title: '', url }, date, [], { recipes: shared.recipes, servings: shared.settings.servings, by: shared.backend.me.id, newId })
   const seq = shared.do(`${name} geplant`, records)
   fillLinks(records)
   return { date, said: `${name === linkTitle(url) ? 'Rezept' : name} am ${longDay(date)}`, seq }

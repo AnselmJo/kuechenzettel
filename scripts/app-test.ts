@@ -113,10 +113,11 @@ await step('Artikel umbenennen: neuer Name in Bring!, „Zurück“ holt den alt
   await button(b, 'Zurück').click(); await until(() => onList('liste-2').join() === 'Tomatenmark: 1', 'alter Name')
 })
 await step('Aus Cookidoo geteilt: kommt auf den nächsten freien Tag. Führt eine fremde Seite dorthin, wird erst gefragt', async () => {
-  const share = `/teilen?title=Linsencurry&text=${encodeURIComponent('https://cookidoo.de/recipes/recipe/de-DE/r1')}`
-  await a.route('**/api/rezept**', (r) => r.fulfill({ status: 422, json: { message: 'nichts', kind: 'unreadable' } }))
-  await a.goto(BASE + share); await dish(a, 'Linsencurry').waitFor(); await a.getByText(/^Linsencurry am /).waitFor(); await photo(a, 'geteilt')
-  await dish(b, 'Linsencurry').count(); await button(a, 'Zurück').click(); await dish(a, 'Linsencurry').waitFor({ state: 'detached' })
+  const share = `/teilen?title=${encodeURIComponent('Frei erfunden')}&text=${encodeURIComponent('Schau mal: https://cookidoo.de/recipes/recipe/de-DE/r1')}`
+  await a.route('**/api/rezept**', (r) => r.fulfill({ json: { title: 'Linsencurry', source: 'cookidoo', url: 'https://cookidoo.de/recipes/recipe/de-DE/r1', ingredients: [] } }))
+  await a.goto(BASE + share); await dish(a, 'Linsencurry').waitFor(); await a.getByText(/^Rezept am /).waitFor(); await photo(a, 'geteilt'); assert.equal(await a.getByText('Frei erfunden').count(), 0)
+  await button(a, 'Zurück').click(); await dish(a, 'Linsencurry').waitFor({ state: 'detached' })
+  for (const text of ['Omas Kuchen https://example.org/kuchen', 'https://cookidoo.boese.example/x', 'https://a:b:c/ kaputt']) { await a.goto(`${BASE}/teilen?text=${encodeURIComponent(text)}`); await a.getByRole('dialog', { name: 'Einfügen' }).waitFor(); await button(a, 'Schließen').click() }
   await a.route('https://fremd.example.org/', (r) => r.fulfill({ contentType: 'text/html', body: `<a href="${BASE}${share}">weiter</a>` }))
   await a.goto('https://fremd.example.org/'); await a.getByText('weiter').click(); await a.getByRole('dialog', { name: 'Einfügen' }).waitFor()
   assert.equal(await dish(a, 'Linsencurry').count(), 0); await button(a, 'Schließen').click(); await a.unroute('**/api/rezept**')

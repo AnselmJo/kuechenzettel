@@ -15,5 +15,6 @@ export type ServerMessage =
   | { t: 'members'; members: Member[] }
   | { t: 'error'; message: string; opId?: string } // opId: diese Änderung verwerfen, nicht wiederholen
   | { t: 'gone' } // kein Zugang mehr: entfernt, abgemeldet oder Haushalt gelöscht. Lokale Daten löschen
+  | { t: 'elsewhere' } // dieselbe Person hat zu viele Verbindungen offen, diese ruht
 
 export type ClientMessage = { t: 'do'; change: Change } | { t: 'undo'; seq: number; opId?: string }

@@ -32,7 +32,9 @@ const step = async (name: string, work: () => Promise<void>) => {
   try { await work(); passed++; console.log(`  ✓ ${name}`) } catch (error) { console.error(`  ✗ ${name}\n`, error, '\n', output.slice(-1500)); await stop(); process.exit(1) }
 }
 
+let phones = 0
 class Phone {
+  ip = `198.51.100.${++phones}` // jedes hat seinen Anschluss, sonst greift die Bremse
   cookie = ''
   home = ''
   ws: WebSocket | undefined
@@ -40,7 +42,7 @@ class Phone {
   records = new Map<string, RecordRow>()
   async call<T = Record<string, unknown>>(method: string, path: string, data?: unknown): Promise<{ status: number; data: T }> {
     const url = `${BASE}${path}${this.home ? `${path.includes('?') ? '&' : '?'}h=${encodeURIComponent(this.home)}` : ''}`
-    const res = await fetch(url, { method, headers: { origin: BASE, ...(this.cookie && { cookie: this.cookie }), ...(data !== undefined && { 'content-type': 'application/json' }) }, ...(data !== undefined && { body: JSON.stringify(data) }) })
+    const res = await fetch(url, { method, headers: { origin: BASE, 'cf-connecting-ip': this.ip, ...(this.cookie && { cookie: this.cookie }), ...(data !== undefined && { 'content-type': 'application/json' }) }, ...(data !== undefined && { body: JSON.stringify(data) }) })
     const set = res.headers.get('set-cookie')
     if (set) this.cookie = set.split(';')[0]!
     return { status: res.status, data: (await res.json()) as T }
@@ -304,6 +306,11 @@ await step('Entfernte kommen weder über alte Einladung noch über die Bring!-Li
   assert.equal(b.inbox.length, seen)
   assert.equal((await b.call('POST', '/api/beitreten', { invite: old })).status, 404)
   assert.equal((await b.call<{ kind: string }>('POST', '/api/beitreten', { household: a.home })).data.kind, 'removed')
+  // Auch nicht mit einem zweiten Bring!-Konto auf derselben Liste, und die alte Anmeldung ist kein Türcode mehr
+  const second = new Phone(); second.cookie = b.cookie
+  assert.equal((await second.call('POST', '/api/anmelden', { email: 'drei@example.org', password: 'geheim' })).status, 403)
+  assert.equal((await second.call('POST', '/api/anmelden', { email: 'drei@example.org', password: 'geheim', code: CODE })).status, 200)
+  assert.equal((await second.call<{ kind: string }>('POST', '/api/beitreten', { household: a.home })).data.kind, 'removed')
   const fresh = (await a.call<{ url: string }>('POST', '/api/einladung', {})).data.url.split('#')[1]!
   assert.equal((await b.call('POST', '/api/beitreten', { invite: fresh })).status, 200)
   await a.call('POST', '/api/einladung/widerrufen', {})
@@ -321,6 +328,40 @@ await step('Handy verloren: überall abmelden trennt sofort alle Geräte', async
   assert.equal((await b.call('POST', '/api/abmelden', { all: true })).status, 200)
   await c.until(() => c.inbox.some((m) => m.t === 'gone') && c.ws!.readyState >= 2)
   assert.equal((await c.call('GET', '/api/ich')).status, 401)
+})
+// Eine Verbindung, die von selbst merkt, ob sie noch lebt
+const socket = (p: Phone) => new Promise<{ alive: () => boolean; last: () => unknown }>((ok) => { const ws = new WebSocket(`ws://127.0.0.1:${PORT}/live?since=0&h=${encodeURIComponent(p.home)}`, { headers: { cookie: p.cookie, origin: BASE } } as never); let last: unknown; const it = { alive: () => ws.readyState === 1, last: () => last }; ws.onmessage = (e) => { last = JSON.parse(String(e.data)) }; ws.onopen = () => ok(it); ws.onerror = () => ok(it); ws.onclose = () => ok(it) })
+const kimId = () => (a.inbox.findLast((m) => m.t === 'members') as { members: Member[] }).members.find((m) => m.name === 'Kim')!.id
+const again = async () => { const c = new Phone(), invite = (await a.call<{ url: string }>('POST', '/api/einladung', {})).data.url.split('#')[1]!; await c.call('POST', '/api/anmelden', { email: 'zwei@example.org', password: 'geheim', invite }); c.home = a.home; return c }
+await step('Abmelden trennt auch die zweite Verbindung derselben Anmeldung, andere Geräte bleiben', async () => {
+  const c = await again(), d = await again(), [one, two, other] = await Promise.all([socket(c), socket(c), socket(d)])
+  assert.deepEqual([one.alive(), two.alive(), other.alive()], [true, true, true])
+  assert.equal((await c.call('POST', '/api/abmelden', {})).status, 200); await sleep(100)
+  assert.deepEqual([one.alive(), two.alive(), other.alive()], [false, false, true])
+})
+await step('Wer sich beim Abmelden oder Entfernen dauernd neu verbindet, bleibt trotzdem draußen', async () => {
+  for (const out of ['all', 'remove', 'all', 'remove']) {
+    const c = await again(), thief = new Phone(); thief.cookie = c.cookie; thief.home = c.home
+    await a.until(() => (a.inbox.findLast((m) => m.t === 'members') as { members: Member[] }).members.some((m) => m.name === 'Kim'))
+    const storm = Array.from({ length: 16 }, async (_, i) => { await sleep(i * 2); return socket(thief) })
+    const done = out === 'all' ? sleep(12).then(() => c.call('POST', '/api/abmelden', { all: true })) : sleep(12).then(() => a.call('POST', '/api/mitglied/entfernen', { id: kimId() }))
+    const open = await Promise.all(storm); assert.equal((await done).status, 200); await sleep(150)
+    assert.equal(open.filter((s) => s.alive()).length, 0, out)
+  }
+})
+await step('Eine Person belegt nicht alle Plätze: die älteste Verbindung macht Platz', async () => {
+  const c = await again(), open = []
+  for (let i = 0; i < 11; i++) open.push(await socket(c))
+  await sleep(100)
+  assert.deepEqual(open.map((s) => s.alive()), [false, false, false, ...Array.from({ length: 8 }, () => true)])
+  assert.deepEqual(open[0]!.last(), { t: 'elsewhere' })
+  assert.ok((await socket(a)).alive())
+})
+await step('Zu viel an einem Tag wird abgelehnt und gesagt, andere arbeiten weiter', async () => {
+  const c = await again(); await c.connect()
+  for (let i = 0; i < 9; i++) c.ws!.send(JSON.stringify({ t: 'do', change: { opId: `flut-${i}`, label: 'Flut', records: Array.from({ length: 499 }, (_, k) => ({ type: 'plan', id: `flut-${i}-${k}`, patch: { title: 'x' } })) } }))
+  await c.until(() => c.inbox.some((m) => m.t === 'error' && m.message.includes('Morgen geht es weiter')))
+  a.do('Geht noch', 'plan', 'nach-der-flut', { title: 'Suppe' }); await a.until(() => Boolean(a.at('plan/nach-der-flut')))
 })
 await step('fremde Webseite darf keine Live-Verbindung öffnen', async () => {
   await assert.rejects(new Promise((ok, bad) => { const ws = new WebSocket(`ws://127.0.0.1:${PORT}/live?h=${encodeURIComponent(a.home)}`, { headers: { cookie: a.cookie, origin: 'https://boese.example' } } as never); ws.onopen = ok; ws.onerror = () => bad(new Error('abgelehnt')) }))
@@ -351,6 +392,15 @@ await step('Haushalt löschen entfernt alles, danach geht es von vorn', async ()
   assert.equal((await a.call('GET', '/api/ich')).status, 401)
   assert.equal((await a.call('POST', '/api/anmelden', { email: 'test@example.org', password: 'geheim', code: CODE })).status, 200)
   assert.equal((await a.call('GET', '/api/ich')).status, 200)
+  // Ein Cookie als Einladung ist keine
+  assert.equal((await a.call('POST', '/api/einladung/ansehen', { invite: a.cookie.split('=')[1] })).status, 404)
+})
+await step('Wer als Letzter geht, nimmt die Daten mit: später findet sie niemand auf der Bring!-Liste', async () => {
+  a.home = (await a.call<{ household: string }>('POST', '/api/haushalt', { name: 'Allein', listUuid: 'liste-1', code: CODE })).data.household
+  const c = new Phone(), look = async () => (await c.call<{ found: unknown[] }>('POST', '/api/anmelden', { email: 'zwei@example.org', password: 'geheim', code: CODE })).data.found.length
+  assert.equal(await look(), 1)
+  assert.equal((await a.call('POST', '/api/konto/loeschen', {})).status, 200)
+  assert.equal(await look(), 0)
 })
 console.log(`\n${passed} Prüfungen insgesamt.`)
 a.ws?.close(); b.ws?.close()

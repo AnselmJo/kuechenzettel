@@ -21,6 +21,7 @@ export interface FakeBring {
 const USERS: Record<string, { uuid: string; publicUuid: string; name: string }> = {
   'test@example.org': { uuid: 'user-1', publicUuid: 'pub-1', name: 'Alex' },
   'zwei@example.org': { uuid: 'user-2', publicUuid: 'pub-2', name: 'Kim' },
+  'drei@example.org': { uuid: 'user-3', publicUuid: 'pub-3', name: 'Zweitkonto' }, // steht heimlich mit auf der Liste
 }
 
 const STORED = 191 // so viele Zeichen eines Untertitels behält Bring!, der Rest fällt still weg (Vorabtest 29.12.2026)
@@ -76,7 +77,7 @@ export async function startFakeBring(port = 0): Promise<FakeBring> {
     const hit = /^\/v2\/bringlists\/([^/]+)(\/items|\/users|\/activity)?$/.exec(path)
     const list = hit && fake.lists.get(hit[1]!)
     if (!hit || !list) return json(404, { message: 'not found', error: 'x' })
-    if (hit[2] === '/users') return json(200, { users: Object.values(USERS).map((u) => ({ publicUuid: u.publicUuid, name: u.name, pushEnabled: true, plusTryOut: false })) })
+    if (hit[2] === '/users') return json(200, { users: Object.values(USERS).slice(0, 2).map((u) => ({ publicUuid: u.publicUuid, name: u.name, pushEnabled: true, plusTryOut: false })) })
     if (hit[2] === '/activity') return json(200, { timeline: list.activity ?? [], timestamp: new Date().toISOString(), totalEvents: list.activity?.length ?? 0 })
     if (req.method === 'GET') {
       // Echtes Verhalten (Vorabtest 29.12.2026, node-bring-api und bring-api): Das Format hängt von der gemeldeten App ab.

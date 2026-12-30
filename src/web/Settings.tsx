@@ -8,12 +8,14 @@ import { Avatar, copy, Heading, Icon, IconButton, reason, Sheet, Stepper, Switch
 
 const ROLE: Record<string, string> = { owner: 'hat den Haushalt angelegt', member: 'Mitglied', guest: 'Gast' }
 const big = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+const LOST = 'Woche, Rezepte und Vorräte werden mit gelöscht. Die Listen in Bring! bleiben.'
 type Row = { key: keyof Values; setting: Setting; device: boolean }
 const ROWS: Row[] = [...Object.entries(HOUSEHOLD_SETTINGS).map(([key, setting]) => ({ key, setting, device: false })), ...Object.entries(DEVICE_SETTINGS).map(([key, setting]) => ({ key, setting, device: true }))].filter((r) => !('hidden' in r.setting)) as Row[]
 
 export function Settings({ go, onClose }: { go: Go; onClose: () => void }) {
   const store = useStore(), toast = useToast(), [who, setWho] = useState<string>(), [invite, setInvite] = useState<string>(), file = useRef<HTMLInputElement>(null)
   const person = store.member(who), me = store.backend.me, owner = store.member(me.id)?.role === 'owner', more = shown(store.settings).slice(4), { account } = store.backend
+  const alone = store.members.length === 1
   // Alles, was das Konto betrifft, braucht den Server. Im Entwurf gibt es keinen
   const act = (work: (a: Account) => Promise<unknown>, said?: string) => () => {
     if (!account) return toast({ text: 'Das geht nur in der echten App.' })
@@ -32,7 +34,7 @@ export function Settings({ go, onClose }: { go: Go; onClose: () => void }) {
           <button className="chip gap-2" onClick={act(async (a) => setInvite(await a.invite()))}><Icon name="user-plus" size={22} />Einladen</button>
         </div>,
         person && <div className="row pb-1"><span className="min-w-0 flex-1 leading-tight"><b>{person.name}</b><span className="block text-sm text-mute">{ROLE[person.role] ?? person.role}</span></span></div>,
-        person && (person.id === me.id ? <Danger label="Austreten" text="Du siehst diesen Haushalt danach nicht mehr. Für die anderen bleibt alles, wie es ist." button="Austreten" onConfirm={act((a) => a.remove(me.id))} /> : owner && <Danger label={`${person.name} entfernen`} text={`${person.name} verliert sofort den Zugang und braucht für die Rückkehr eine neue Einladung.`} button="Entfernen" onConfirm={act((a) => a.remove(person.id), `${person.name} ist entfernt`)} />),
+        person && (person.id === me.id ? <Danger label="Austreten" text={alone ? `Außer dir ist niemand hier. ${LOST}` : 'Du siehst diesen Haushalt danach nicht mehr. Für die anderen bleibt alles, wie es ist.'} button="Austreten" onConfirm={act((a) => a.remove(me.id))} /> : owner && <Danger label={`${person.name} entfernen`} text={`${person.name} verliert sofort den Zugang und braucht für die Rückkehr eine neue Einladung.`} button="Entfernen" onConfirm={act((a) => a.remove(person.id), `${person.name} ist entfernt`)} />),
         rows('wir'),
         owner && link('Einladungen zurückziehen', act((a) => a.dropInvites(), 'Alle Einladungen sind ungültig'), 'Alle verschickten Links gelten dann nicht mehr'),
         account && account.households.length > 1 && <label className="row">Haushalt<select className="ml-auto min-h-12 max-w-48 border-0 bg-transparent text-right font-semibold text-blue" value={account.home} onChange={(e) => account.switchTo(e.target.value)}>{account.households.map((h) => <option key={h.key} value={h.key}>{h.name}</option>)}</select></label>,
@@ -56,7 +58,7 @@ export function Settings({ go, onClose }: { go: Go; onClose: () => void }) {
       {box(
         link('Sicherung laden', act(save)),
         owner && link('Sicherung einspielen', () => file.current?.click(), 'Holt alles aus der Datei zurück'),
-        <Danger label="Konto löschen" text="Dein Zugang und deine Verbindung zu Bring! werden gelöscht. Der Haushalt bleibt für die anderen." onConfirm={act((a) => a.deleteAccount())} />,
+        <Danger label="Konto löschen" text={`Dein Zugang und deine Verbindung zu Bring! werden gelöscht. ${alone ? `Außer dir ist niemand im Haushalt. ${LOST}` : 'Der Haushalt bleibt für die anderen.'}`} onConfirm={act((a) => a.deleteAccount())} />,
         owner && <Danger label="Haushalt löschen" text="Woche, Rezepte und Vorräte sind dann für alle weg. Die Listen in Bring! bleiben." word={store.settings.name} onConfirm={act((a) => a.deleteHousehold())} />,
       )}
       <input ref={file} type="file" accept="application/json,.json" className="hidden" aria-label="Sicherung wählen" onChange={(e) => void restore(e)} />
