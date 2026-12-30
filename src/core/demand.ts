@@ -123,7 +123,7 @@ export function buildDemand({ sources, catalog, pantry = [], staples = [], sent:
       need.checked = false
       const all = rows.length > 0
       need.state = all ? 'sent' : 'pantry'
-      need.hint = all ? 'Schon gesendet' : `Vorrat reicht${stock?.amount ? ` (${formatAmount(stock.amount)} da)` : ''}`
+      need.hint = all ? 'Schon gesendet' : stock?.amount ? `${formatAmount(stock.amount)} im Vorrat` : 'Im Vorrat'
     } else if (values.length && values.every((n) => n < 0)) {
       need.state = 'less'
       need.hint = 'Weniger gebraucht'

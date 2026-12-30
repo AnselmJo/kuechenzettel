@@ -4,9 +4,20 @@ Gemeinsame Essens- und Einkaufszentrale für den Haushalt: Woche planen, Zutaten
 
 Kostenlos, quelloffen, ohne Werbung und ohne eingebaute KI. Jeder Haushalt betreibt seine eigene Kopie im Gratis-Tarif von Cloudflare.
 
-> **Stand:** Die App läuft vollständig gegen ein nachgebautes Bring!, mit Anmelden, Einladen, Senden und mehreren Handys. Die Anmeldung bei Cloudflare mit echtem Konto klappt, jetzt läuft die Erprobung im Alltag. Was noch fehlt, steht in [docs/aufgaben.md](docs/aufgaben.md).
+> **Stand:** Läuft im Alltag mit echtem Bring!-Konto. Was noch fehlt, vor allem die Nutzung ohne Netz, steht in [docs/aufgaben.md](docs/aufgaben.md).
 
 Nicht verbunden mit Bring! Labs AG oder Vorwerk. Der direkte Weg zu Bring! nutzt eine Schnittstelle, die nicht offiziell zugesagt ist. Siehe [docs/sicherheit.md](docs/sicherheit.md).
+
+| Woche planen | Vor dem Senden durchgehen | Einkaufen | Rezept |
+|---|---|---|---|
+| ![Woche mit Gerichten je Tag](docs/bilder/woche.png) | ![Zutaten der ganzen Woche mit Haken](docs/bilder/durchgehen.png) | ![Einkaufsliste aus Bring!](docs/bilder/einkauf.png) | ![Rezept mit Zutaten](docs/bilder/rezept.png) |
+
+## So läuft der Alltag
+
+1. **Planen:** Tag antippen, Namen tippen oder Link einfügen. Mehr braucht es nicht. Aus Cookidoo geht es auch über „Teilen“
+2. **Durchgehen:** Auf „an Bring!“ tippen. Die Liste zeigt alle Zutaten der Planung, Haken weg bei allem, was noch da ist
+3. **Einkaufen:** in Bring! oder hier, alle sehen denselben Stand
+4. **Einräumen:** „5 gekauft, in den Vorrat?“, wer Vorräte führt
 
 ## Einrichten
 
@@ -34,6 +45,10 @@ Ohne Mac: `tee /dev/stderr` statt `tee >(pbcopy)`, dann steht der Wert einmal im
 - `HAUSCODE` ist der Türcode. Wer ihn oder eine Einladung hat, darf sich anmelden, alle anderen kommen nicht einmal bis zu Bring!.
 
 Bis beide gesetzt sind, lehnt der Server alles ab.
+
+Danach die Adresse aus der Ausgabe von `npm run deploy` auf dem Handy öffnen, anmelden, Haushalt anlegen und die anderen über Einstellungen, **Einladen** dazuholen. Auf Android am besten mit Chrome, nur dann erscheint die App im Teilen-Menü.
+
+Lieber zu Hause als bei Cloudflare? Siehe [Plan B](docs/planb.md).
 
 ## Entwickeln
 

@@ -91,7 +91,7 @@ export function Dish({ of, go, onClose }: { of: { entry?: string; recipe?: strin
       {list.length > 0 && <>
         <div className="flex items-center justify-between pt-4"><h2 className="m-0 text-lg font-bold">Zutaten</h2><Stepper label="Portionen" value={servings} onChange={(n) => (e ? setEntry('Portionen geändert', { servings: n }) : setOwn(n))} /></div>
         {e?.shop === false && <p className="m-0 pb-1 text-sm text-mute">Werden nicht eingekauft</p>}
-        <ul className="card m-0 mt-2 list-none px-4 py-1">{list.map((i, k) => <li key={k} className="grid grid-cols-[5rem_1fr] gap-3 border-t border-line py-2 leading-snug first:border-t-0"><span className="text-mute tabular-nums">{i.amount ? formatAmount(scaleAmount(i.amount, factor)) : ''}</span><span>{i.name}{(i.note || i.prep) && <span className="text-sm text-mute">, {[i.note, i.prep].filter(Boolean).join(', ')}</span>}</span></li>)}</ul>
+        <ul className="card m-0 mt-2 list-none px-4 py-1">{list.map((i, k) => <li key={k} className="grid grid-cols-[5rem_1fr] gap-3 border-t border-line py-2 leading-snug first:border-t-0"><span className="text-mute tabular-nums">{i.amount ? formatAmount(scaleAmount(i.amount, factor)) : ''}</span><span>{i.name}{(i.note || i.prep) && <span className="text-sm text-mute">, {[i.note?.replace(/(\d|à) (?=[\p{L}\d])/gu, '$1\u00a0'), i.prep].filter(Boolean).join(', ')}</span>}</span></li>)}</ul>
       </>}
       {r?.steps && r.steps.length > 0 && <><h2 className="m-0 pt-5 pb-1 text-lg font-bold">Zubereitung</h2><ol className="m-0 grid gap-2.5 pl-6">{r.steps.map((x, k) => <li key={k} className="list-decimal pl-1 leading-normal marker:text-mute">{x}</li>)}</ol></>}
 

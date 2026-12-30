@@ -155,7 +155,7 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
       Curry, Suppe
  Wohl im Haus
  ☐ 🍚 Reis                         300 g
-      Vorrat reicht (750 g da)
+      750 g im Vorrat
 
  [            1 an Bring!             ]
 ```

@@ -30,14 +30,16 @@ export function Check({ what, onClose }: { what: Checking; onClose: () => void }
   }
   const go = async () => { if (!chosen) return onClose(); setBusy(true); if (await send(rows, { removed, recount: count })) onClose(); else setBusy(false) }
   const row = (n: Need) => {
-    const amount = n.state === 'less' || (n.state === 'sent' && n.itemId in have) ? n.delta.flatMap((d) => d.amounts).map((a) => formatAmount({ ...a, value: Math.abs(a.value) })).join(' + ') : specOf(n)
+    const amount = n.state === 'less' || (n.state === 'sent' && n.itemId in have) ? n.delta.flatMap((d) => d.amounts).map((a) => formatAmount({ ...a, value: Math.abs(a.value) })).join(' + ') : specOf(n), [size = '', ...extra] = amount.split(' · ')
     const why = !n.checked && isHome(n) && n.state !== 'home' ? n.hint : n.state === 'less' || n.state === 'more' ? n.hint : undefined
     return (
       <label key={n.itemId} className="row cursor-pointer">
         <input type="checkbox" className="check" checked={n.checked} disabled={busy} onChange={() => flip(n)} />
         {symbols && <Pic name={n.name} size={26} className={n.checked ? '' : 'opacity-50'} />}
-        <span className={`min-w-0 flex-1 py-1.5 leading-tight ${n.checked ? '' : 'text-mute'}`}>{n.name}<span className="block truncate text-sm text-mute">{[why, n.dishes.join(', ')].filter(Boolean).join(' · ')}</span></span>
-        <span className="max-w-[42%] text-right text-sm text-mute">{amount}</span>
+        <span className={`min-w-0 flex-1 py-1.5 leading-tight ${n.checked ? '' : 'text-mute'}`}>
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="wrap-break-word hyphens-auto">{n.name}</span><span className="ml-auto text-sm text-mute">{size}</span></span>
+          <span className="block truncate text-sm text-mute">{!n.checked && why ? why : [why, ...extra, n.dishes.join(', ')].filter(Boolean).join(' · ')}</span>
+        </span>
       </label>
     )
   }
