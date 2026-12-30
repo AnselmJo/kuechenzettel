@@ -42,7 +42,7 @@ Alles in oberflaeche.md nachgetragen.
 
 ## Phase 2: Echt verbinden
 
-- [ ] **2.1 GitHub:** erst privat anlegen, Prüf-Ablauf grün, prüfen dass keine Zugangsdaten im Verlauf sind, dann öffentlich.
+- [x] **2.1 GitHub:** erst privat anlegen, Prüf-Ablauf grün, prüfen dass keine Zugangsdaten im Verlauf sind, dann öffentlich. Öffentlich seit 30.12.2026, GitHub sucht nach Geheimnissen und lehnt sie beim Hochladen ab.
   Privat angelegt am 30.12.2026, Verlauf ohne Zugangsdaten und ohne private Adressen. Öffentlich erst nach einem Ja des Nutzers.
 - [x] **2.2 Cloudflare** (Nutzer, 30.12.2026): Konto ohne Zahlungsdaten, Zwei-Faktor an, veröffentlichen, `SECRET` und `HAUSCODE` setzen (README).
   Fertig, wenn die Anmeldung von dort klappt. Vom Nutzer am echten Konto bestätigt. Blockt Bring! Anfragen von Cloudflare, ist Plan B dran (Aufgabe 5.4).
