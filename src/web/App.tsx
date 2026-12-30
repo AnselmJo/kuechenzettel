@@ -15,6 +15,7 @@ import { Icon, IconButton, ToastHost, useToast } from './ui.tsx'
 type Sheets = typeof import('./sheets.ts')
 let loaded: Sheets | undefined
 const sheets = async () => (loaded ??= await import('./sheets.ts'))
+const preload = (tries = 5) => { sheets().catch(() => { if (tries > 1) setTimeout(preload, 3000, tries - 1) }) } // ein kurzes Funkloch beim Start
 const late = <K extends keyof Sheets>(name: K) => lazy(() => (loaded ? { then: (done: (m: { default: Sheets[K] }) => void) => done({ default: loaded![name] }) } as unknown as Promise<{ default: Sheets[K] }> : sheets().then((m) => ({ default: m[name] }))))
 const Settings = late('Settings'), Lists = late('Lists'), Season = late('Season'), History = late('History'), Paste = late('Paste'), Ideas = late('Ideas'), Phone = late('Phone'), Check = late('Check'), Edit = late('Edit'), Bought = late('Bought')
 
@@ -53,7 +54,7 @@ export function App({ fresh = false, notice = '' }: { fresh?: boolean; notice?: 
   const [from] = useState(sharedText), [planned] = useState(() => (from && !from.ask ? planShared(from.text) : undefined))
   const [tab, setTab] = useState<Tab>(() => (shared.settings.start === 'einkauf' && !planned ? 'shopping' : 'week')), [dish, setDish] = useState<{ entry?: string; recipe?: string }>(), [pasting, setPasting] = useState<{ text: string; from?: Tab; list?: string | undefined } | undefined>(from && !planned ? { text: from.text } : undefined), [open, setOpen] = useState<Parameters<Go['open']>[0]>(), [placing, setPlacing] = useState<Placing>(), [typing, setTyping] = useState<string | undefined>(fresh ? today() : undefined), [checking, setChecking] = useState<Checking>(), [editing, setEditing] = useState<string>()
   useEffect(() => { Object.assign(document.documentElement.dataset, { theme, size }) }, [theme, size])
-  useEffect(() => { void shared.loadLists(); sheets().catch(console.error) }, [])
+  useEffect(() => { void shared.loadLists(); preload() }, [])
   const page = areas.find((a) => a.id === tab) ?? areas[0]!, Page = page.page
   const go: Go = {
     check: setChecking, edit: setEditing, tab: (t) => { setTab(t); setOpen(undefined); setPlacing(undefined); setTyping(undefined); scrollTo(0, 0) }, dish: setDish, paste: (text = '', list) => setPasting({ text, from: page.id, list }), open: setOpen, day: planned?.date, placing, typing, type: setTyping,

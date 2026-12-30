@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { loadPictures } from './food.tsx'
 import { watchInstall } from './install.ts'
 import { watchKeyboard } from './keyboard.ts'
+import { Mishap } from './Mishap.tsx'
 import { Start } from './Start.tsx'
 import { store } from './store.ts'
 import './styles.css'
@@ -14,4 +15,4 @@ const demo = import.meta.env.DEV || import.meta.env.MODE === 'entwurf' ? async (
 watchKeyboard()
 watchInstall()
 void loadPictures().catch(console.error)
-createRoot(document.getElementById('root')!).render(<Start {...(demo && { demo })} />)
+createRoot(document.getElementById('root')!).render(<Mishap><Start {...(demo && { demo })} /></Mishap>)
