@@ -21,7 +21,7 @@ const fake = await startFakeBring()
 if (!existsSync('dist')) { mkdirSync('dist'); writeFileSync('dist/index.html', '<!doctype html><title>Küchenzettel</title>') }
 const state = mkdtempSync(join(tmpdir(), 'kz-'))
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/proxy/i.test(k)))
-const wrangler = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', state, '--var', `BRING_URL:${fake.url}`, '--var', 'SECRET:nur-fuer-tests-0123456789-0123456789', '--var', `HAUSCODE:${CODE}`, '--log-level', 'warn', '--show-interactive-dev-session=false'], { env: { ...env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true })
+const wrangler = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--inspector-port', String(PORT + 1000), '--ip', '127.0.0.1', '--persist-to', state, '--var', `BRING_URL:${fake.url}`, '--var', 'SECRET:nur-fuer-tests-0123456789-0123456789', '--var', `HAUSCODE:${CODE}`, '--log-level', 'warn', '--show-interactive-dev-session=false'], { env: { ...env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true })
 let output = ''
 wrangler.stdout.on('data', (d) => (output += d)); wrangler.stderr.on('data', (d) => (output += d))
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))

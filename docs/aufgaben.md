@@ -71,7 +71,7 @@ Halt: ab hier eine Woche im Alltag benutzen, dann weiter.
 - [ ] **3.1 Offline:** Stand in IndexedDB, Oberfläche per Service Worker. Beim Abmelden und bei `gone` alles löschen.
   Fertig, wenn die App im Flugmodus startet, die Woche zeigt und Änderungen später ankommen.
 - [ ] **3.2 Installieren:** Hinweis mit zwei Schritten, nur einmal.
-- [ ] **3.3 Teilen:** Android über das Teilen-Menü, iPhone über einen Kurzbefehl, Anleitung in der App. Gebaut und im Browser geprüft (30.12.2026), am echten Handy offen. Mit Cookidoo, ChatGPT, WhatsApp und Browser prüfen.
+- [ ] **3.3 Teilen:** Android über das Teilen-Menü, iPhone über einen Kurzbefehl, Anleitung in der App. Gebaut und im Browser geprüft. Android mit Cookidoo klappt am echten Handy, wenn Chrome die App installiert hat (30.12.2026). Offen: iPhone, dazu ChatGPT, WhatsApp und Browser.
 - [ ] **3.4 PDF und Foto:** PDF-Text im Handy lesen (pdf.js erst bei Bedarf). Foto mit fertiger Anweisung an die KI-App teilen.
 
 ## Phase 4: Komplett

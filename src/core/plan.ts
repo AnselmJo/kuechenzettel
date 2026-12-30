@@ -1,6 +1,7 @@
 // Vom getippten oder eingefügten Gericht zum Eintrag in der Woche.
 // Ein Name genügt. Ein Rezept entsteht nur, wenn ein Link oder Zutaten dabei sind.
 import { guessCourse, type Course } from './course.ts'
+import { nameIn } from './dishes.ts'
 import { isCookidoo, mondayOf, normalizeUrl, toIngredient, addDays } from './import.ts'
 import { problemWith } from './model.ts'
 import type { Change } from './sync.ts'
@@ -38,9 +39,11 @@ function recipeFor(dish: NewDish, { recipes, by, newId }: PlanContext, always = 
   return { title, id, recipe, records: [recipeRecord(recipe, id, by)] }
 }
 
-// Was eine Seite über das Rezept verrät. Ergänzt nur, was fehlt. Der Name ändert sich, solange dort noch der Platzhalter steht
+// Noch kein richtiger Name: der Platzhalter oder der Satz, den eine App beim Teilen davorsetzt
+export const needsName = ({ title, url }: Pick<Recipe, 'title' | 'url'>) => Boolean(url && (title === linkTitle(url) || nameIn(title, url) !== title))
+// Was eine Seite über das Rezept verrät. Ergänzt nur, was fehlt, eigene Namen bleiben
 export function linkPatch(known: Stored, page: Recipe, plan: PlanEntry[]): Records {
-  const patch: Record<string, unknown> = {}, rename = Boolean(known.url && page.title && page.title !== known.title && known.title === linkTitle(known.url)), title = page.title.slice(0, 120)
+  const patch: Record<string, unknown> = {}, title = page.title.slice(0, 120), sentence = known.title.endsWith(title) && /[:：]\s*$/.test(known.title.slice(0, -title.length)), rename = Boolean(known.url && title && title !== known.title && (sentence || needsName(known)))
   const { title: _title, source: _source, url: _url, id: _id, ingredients, ...rest } = page
   if (rename) patch.title = title
   if (!known.ingredients.length && ingredients.length) patch.ingredients = recipePatch({ ingredients }).ingredients

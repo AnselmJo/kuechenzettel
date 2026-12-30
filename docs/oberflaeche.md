@@ -196,7 +196,7 @@ Eine Seite, Gruppen untereinander. Die Zeilen entstehen aus `settings.ts`, nicht
 
 ## Aus anderen Apps teilen
 
-Ein geteilter Link zu Cookidoo kommt ohne Rückfrage auf den **nächsten freien Tag**, die Woche springt dorthin, „Zurück“ nimmt es weg. Den Namen holt die App bei Cookidoo. Alles andere (andere Seiten, mehrere Links, Text, Liste) öffnet das Einfügen-Blatt.
+Ein geteilter Link zu Cookidoo kommt ohne Rückfrage auf den **nächsten freien Tag**, die Woche springt dorthin, „Zurück“ nimmt es weg. **Den Namen gibt immer die Rezeptseite**, nie der Satz, den Cookidoo je nach Sprache davorsetzt („Schau dir dieses köstliche Rezept an …“, Rückmeldung vom 30.12.2026). Nur wenn die Seite nicht lesbar ist, nimmt das Einfügen-Blatt den Namen aus dem Text, ohne den Satz. Was schon mit Satz gespeichert ist, berichtigt sich beim nächsten Start. Alles andere (andere Seiten, Sammlungen, selbst Angelegtes bei Cookidoo, mehrere Links, Text, Liste) öffnet das Einfügen-Blatt.
 Android: Teilen-Menü der installierten App. **Das geht nur, wenn Chrome sie installiert hat** (auf Samsung-Handys auch Samsung Internet). Ecosia, Firefox, Edge, Brave und andere legen nur eine Verknüpfung ab, die im Teilen-Menü fehlt (Rückmeldung vom 30.12.2026). Die App erkennt das und sagt es, in Chrome bietet sie „Jetzt installieren“ an. iPhone: ein Kurzbefehl, einmal eingerichtet. Die Anleitung steht unter „Startbildschirm und Teilen“, erreichbar aus Einstellungen, Rezepten und Einfügen.
 Führt eine fremde Webseite auf `/teilen`, wird erst gefragt. Sonst könnte ein Link irgendwo im Netz euch etwas in die Woche setzen.
 

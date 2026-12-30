@@ -1,6 +1,6 @@
 // Das eine Importfeld: erkennt selbst, ob Link, Liste, Rezept oder Wochenplan.
 import { readCourse, type Course } from './course.ts'
-import { parseDishes, type Dish } from './dishes.ts'
+import { nameIn, parseDishes, type Dish } from './dishes.ts'
 import type { Ingredient, ParsedItem, Recipe } from './types.ts'
 import { formatAmount, readAmount, readTrailingAmount } from './units.ts'
 import { cleanName } from './names.ts'
@@ -9,7 +9,7 @@ export interface ImportList { target?: string; items: ParsedItem[] }
 export interface ImportDay { date: string; title: string; course?: Course; url?: string; recipe?: Recipe }
 export type ImportResult =
   | { kind: 'empty' }
-  | { kind: 'links'; links: string[]; title?: string }
+  | { kind: 'links'; links: string[]; title?: string } // title: aus dem Text drum herum, nur falls die Seite keinen Namen hergibt
   | { kind: 'list'; lists: ImportList[] }
   | { kind: 'recipes'; recipes: Recipe[] }
   | { kind: 'dishes'; dishes: Dish[] } // nur Namen, höchstens mit Link
@@ -359,7 +359,8 @@ export function normalizeUrl(url: string): string {
     return u.toString().replace(/\?$/, '')
   } catch { return url }
 }
-// Genau die Adressen von Cookidoo, nicht was nur so anfängt
+// Genau die Adressen von Cookidoo, nicht was nur so anfängt. isCookidooRecipe: ein Rezept von dort, keine Sammlung und nichts selbst Angelegtes
+export const isCookidooRecipe = (url?: string) => isCookidoo(url) && /^https?:\/\/[^/]+\/recipes\/recipe\/[\w-]+\/r\d+$/.test(normalizeUrl(url!))
 export const isCookidoo = (url?: string) => Boolean(url && /^https?:\/\/(www\.)?cookidoo\.(international|com|thermomix\.com|[a-z]{2}|com?\.[a-z]{2})(?=[/?#]|$)/i.test(url))
 
 // ── JSON ────────────────────────────────────────────────────────────────────
@@ -408,7 +409,7 @@ export function parseImport(text: string, options: ImportOptions): ImportResult 
 
   // Geteilter Link, oft mit etwas Text davor
   if (links.length && !hasIngredients && dayLines.length < 2) {
-    const other = lines.map((l) => l.replace(URL_RE, '').trim()).filter((l) => l.length > 2)
+    const around = lines.map((l) => l.replace(URL_RE, '').trim()), other = (links.length === 1 ? [...new Set(around.map((l) => nameIn(l, links[0]!)))] : around).filter((l) => l.length > 2)
     if (links.length > 1 && other.length >= links.length) return { kind: 'dishes', dishes: parseDishes(input) } // je Link ein Name
     if (other.length <= Math.max(2, links.length)) return { kind: 'links', links, ...(other[0] && links.length === 1 && { title: other[0].replace(/[:–-]+$/, '').trim() }) }
   }

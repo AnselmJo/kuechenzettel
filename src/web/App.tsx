@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { isCookidoo, parseImport } from '../core/import.ts'
+import { isCookidooRecipe, parseImport } from '../core/import.ts'
 import { freeDay, linkTitle, planDish } from '../core/plan.ts'
 import { shown } from './bereiche.ts'
 import { Dish } from './Dish.tsx'
@@ -16,18 +16,19 @@ const Settings = lazy(async () => ({ default: (await sheets()).Settings })), Lis
 const History = lazy(async () => ({ default: (await sheets()).History })), Paste = lazy(async () => ({ default: (await sheets()).Paste })), Ideas = lazy(async () => ({ default: (await sheets()).Ideas })), Phone = lazy(async () => ({ default: (await sheets()).Phone }))
 
 // Aus anderen Apps geteilt (Android: Teilen-Menü, iPhone: Kurzbefehl): /teilen?text=…
-// Ein einzelner Link zu Cookidoo kommt gleich auf den nächsten freien Tag, den Namen holt die App dort. Alles andere zeigt erst das Einfügen-Blatt:
-// Eine fremde Adresse kann unbemerkt hierher weiterleiten und soll weder eigene Links noch Texte in die Woche setzen. ask: siehe worker.ts
+// Ein einzelnes Rezept von Cookidoo kommt gleich auf den nächsten freien Tag, den Namen holt die App dort. Alles andere zeigt erst das Einfügen-Blatt:
+// Eine fremde Adresse kann unbemerkt hierher weiterleiten und soll weder eigene Links noch Texte in die Woche setzen.
+// ask: Der Aufruf kam nicht direkt vom Handy (worker.ts). Android meldet das auch beim Teilen, deshalb zählt es nur im Browser, nicht in der abgelegten App
 const sharedText = () => {
   if (location.pathname !== '/teilen') return undefined
   const p = new URLSearchParams(location.search), body = `${p.get('text') ?? ''}\n${p.get('url') ?? ''}`.trim()
   const text = /https?:/.test(body) && p.get('title') && !body.includes(p.get('title')!) ? `${p.get('title')}\n${body}` : body // der Titel ist nur bei Links nützlich
   history.replaceState(null, '', '/')
-  return text ? { text, ask: p.has('fragen') } : undefined
+  return text ? { text, ask: p.has('fragen') && !matchMedia('(display-mode: standalone)').matches } : undefined
 }
 function planShared(text: string): { date: string; said: string; seq: number } | undefined {
   const got = parseImport(text, { today: today() })
-  if (got.kind !== 'links' || got.links.length !== 1 || !isCookidoo(got.links[0])) return undefined
+  if (got.kind !== 'links' || got.links.length !== 1 || !isCookidooRecipe(got.links[0])) return undefined
   const url = got.links[0]!, date = freeDay(shared.plan, today())
   const { title: name, records } = planDish({ title: '', url }, date, [], { recipes: shared.recipes, servings: shared.settings.servings, by: shared.backend.me.id, newId })
   const seq = shared.do(`${name} geplant`, records)

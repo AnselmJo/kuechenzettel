@@ -53,12 +53,12 @@ export function Paste({ text: initial, from, list: opened, go, onClose }: { text
   const shop = async () => { const { needs, wish } = make(); setBusy(true); if (await send(needs, { target, wish: (n) => wish.get(n) })) onClose(); setBusy(false) }
 
   // ── Gerichte ──
-  const dishes: (NewDish & { date?: string })[] = result.kind === 'dishes' ? result.dishes : result.kind === 'links' ? result.links.map((url) => ({ title: result.title ?? '', url })) : result.kind === 'recipes' ? result.recipes.map((recipe) => ({ title: recipe.title, recipe, ...(recipe.url && { url: recipe.url }) }))
+  const dishes: (NewDish & { date?: string })[] = result.kind === 'dishes' ? result.dishes : result.kind === 'links' ? result.links.map((url) => ({ title: '', url })) : result.kind === 'recipes' ? result.recipes.map((recipe) => ({ title: recipe.title, recipe, ...(recipe.url && { url: recipe.url }) }))
     : result.kind === 'week' ? result.days.map((d) => ({ ...d, date: addDays(d.date, weeks * 7) })) : []
   const to = result.kind === 'week' || (result.kind === 'dishes' ? from !== 'recipes' : result.kind === 'links' && from === 'week') ? 'week' : 'recipes', first = dishes[0]
   const urls = dishes.flatMap((d) => (d.url && !d.title && !d.recipe && !knownRecipe(d, store.recipes) ? [d.url] : [])).slice(0, 5), waits = urls.join(' ')
   useEffect(() => { let on = true; for (const url of waits.split(' ').filter(Boolean)) void readLink(url).then((page) => { if (on) setPages((p) => ({ ...p, [url]: page ?? null })) }); return () => { on = false } }, [waits])
-  const name = (d: NewDish) => d.title || knownRecipe(d, store.recipes)?.title || (d.url ? pages[d.url]?.title || linkTitle(d.url) : '')
+  const name = (d: NewDish) => d.title || knownRecipe(d, store.recipes)?.title || (d.url ? pages[d.url]?.title || (pages[d.url] === null && result.kind === 'links' && result.title) || linkTitle(d.url) : '') // die Seite weiß es besser als der Text drum herum
   const only = result.kind === 'links' && to === 'recipes' && dishes.length === 1 ? knownRecipe(first!, store.recipes) : undefined // Bekanntes gleich öffnen
   const take = () => {
     if (only) { onClose(); return go.dish({ recipe: only.id }) }

@@ -12,7 +12,7 @@ import { startFakeBring } from './bring-attrappe.ts'
 const PORT = 8798, BASE = `http://localhost:${PORT}`, CODE = 'haus-code-im-test'
 const fake = await startFakeBring(), state = mkdtempSync(join(tmpdir(), 'kz-app-'))
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/proxy/i.test(k)))
-const wrangler = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', state, '--var', `BRING_URL:${fake.url}`, '--var', 'SECRET:nur-fuer-tests-0123456789-0123456789', '--var', `HAUSCODE:${CODE}`, '--log-level', 'warn', '--show-interactive-dev-session=false'], { env: { ...env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true })
+const wrangler = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--inspector-port', String(PORT + 1000), '--ip', '127.0.0.1', '--persist-to', state, '--var', `BRING_URL:${fake.url}`, '--var', 'SECRET:nur-fuer-tests-0123456789-0123456789', '--var', `HAUSCODE:${CODE}`, '--log-level', 'warn', '--show-interactive-dev-session=false'], { env: { ...env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true })
 let output = ''
 wrangler.stdout.on('data', (d) => (output += d)); wrangler.stderr.on('data', (d) => (output += d))
 const browser = await chromium.launch({ channel: 'chrome' })
@@ -112,15 +112,32 @@ await step('Artikel umbenennen: neuer Name in Bring!, „Zurück“ holt den alt
   await until(() => onList('liste-2').join() === 'Passata: 1', 'umbenannt'); await b.getByRole('button', { name: /^Passata, 1, abhaken/ }).waitFor()
   await button(b, 'Zurück').click(); await until(() => onList('liste-2').join() === 'Tomatenmark: 1', 'alter Name')
 })
-await step('Aus Cookidoo geteilt: kommt auf den nächsten freien Tag. Führt eine fremde Seite dorthin, wird erst gefragt', async () => {
-  const share = `/teilen?title=${encodeURIComponent('Frei erfunden')}&text=${encodeURIComponent('Schau mal: https://cookidoo.de/recipes/recipe/de-DE/r1')}`
-  await a.route('**/api/rezept**', (r) => r.fulfill({ json: { title: 'Linsencurry', source: 'cookidoo', url: 'https://cookidoo.de/recipes/recipe/de-DE/r1', ingredients: [] } }))
-  await a.goto(BASE + share); await dish(a, 'Linsencurry').waitFor(); await a.getByText(/^Rezept am /).waitFor(); await photo(a, 'geteilt'); assert.equal(await a.getByText('Frei erfunden').count(), 0)
+await step('Aus Cookidoo geteilt: kommt mit dem richtigen Namen auf den nächsten freien Tag. Führt eine fremde Seite im Browser dorthin, wird erst gefragt', async () => {
+  const link = 'https://cookidoo.de/recipes/recipe/de-DE/r1', sentence = 'Schau dir dieses köstliche Rezept an, das ich auf Cookidoo gefunden habe: ', share = `/teilen?title=${encodeURIComponent('Frei erfunden')}&text=${encodeURIComponent(`${sentence}\n\nLinsencurry ${link}`)}`, phone = a.context()
+  await phone.route('**/api/rezept**', (r) => r.fulfill({ json: { title: 'Linsencurry', source: 'cookidoo', url: link, ingredients: [] } }))
+  await phone.route('https://fremd.example.org/', (r) => r.fulfill({ contentType: 'text/html', body: `<a href="${BASE}${share}">weiter</a>` }))
+  const clean = async (p: Page) => { for (const text of ['Frei erfunden', 'Schau dir dieses']) assert.equal(await p.getByText(text).filter({ visible: true }).and(p.locator(':not(textarea)')).count(), 0, text) }
+  await a.goto(BASE + share); await dish(a, 'Linsencurry').waitFor(); await a.getByText(/^Rezept am /).waitFor(); await photo(a, 'geteilt'); await clean(a)
   await button(a, 'Zurück').click(); await dish(a, 'Linsencurry').waitFor({ state: 'detached' })
-  for (const text of ['Omas Kuchen https://example.org/kuchen', 'https://cookidoo.boese.example/x', 'https://a:b:c/ kaputt']) { await a.goto(`${BASE}/teilen?text=${encodeURIComponent(text)}`); await a.getByRole('dialog', { name: 'Einfügen' }).waitFor(); await button(a, 'Schließen').click() }
-  await a.route('https://fremd.example.org/', (r) => r.fulfill({ contentType: 'text/html', body: `<a href="${BASE}${share}">weiter</a>` }))
-  await a.goto('https://fremd.example.org/'); await a.getByText('weiter').click(); await a.getByRole('dialog', { name: 'Einfügen' }).waitFor()
-  assert.equal(await dish(a, 'Linsencurry').count(), 0); await button(a, 'Schließen').click(); await a.unroute('**/api/rezept**')
+  for (const text of ['Omas Kuchen https://example.org/kuchen', 'https://cookidoo.boese.example/x', 'https://cookidoo.de/created-recipes/public/recipes/de-DE/1', 'https://a:b:c/ kaputt']) { await a.goto(`${BASE}/teilen?text=${encodeURIComponent(text)}`); await a.getByRole('dialog', { name: 'Einfügen' }).waitFor(); await button(a, 'Schließen').click() }
+  await a.goto('https://fremd.example.org/'); await a.getByText('weiter').click(); const sheet = a.getByRole('dialog', { name: 'Einfügen' }); await sheet.getByText('Linsencurry', { exact: true }).waitFor(); await photo(a, 'geteilt-fragen'); await clean(a)
+  assert.equal(await dish(a, 'Linsencurry').count(), 0); await button(a, 'Schließen').click()
+  // Android meldet beim Teilen dasselbe wie eine fremde Seite. In der abgelegten App wird trotzdem gleich geplant
+  const app = await phone.newPage(); await app.addInitScript(() => { const real = matchMedia; window.matchMedia = (q) => (q.includes('standalone') ? { ...real(q), matches: true } as MediaQueryList : real(q)) })
+  await app.goto('https://fremd.example.org/'); const [live] = await Promise.all([app.waitForEvent('websocket'), app.getByText('weiter').click()]); await dish(app, 'Linsencurry').waitFor(); await clean(app)
+  // Was früher mit dem Satz davor gespeichert wurde, berichtigt sich beim nächsten Start von selbst
+  await app.evaluate(([url, title]) => new Promise<void>((ok, no) => {
+    const ws = new WebSocket(url!.replace(/since=\d+/, 'since=0')); setTimeout(() => no(new Error('keine Antwort')), 5000)
+    ws.onmessage = (e) => {
+      const m = JSON.parse(String(e.data)) as { t: string; records: { type: string; id: string; data: Record<string, unknown> | null }[] }
+      if (m.t === 'ok') { ws.close(); ok() }
+      if (m.t !== 'state') return
+      const recipe = m.records.find((r) => r.type === 'recipe' && r.data?.title === 'Linsencurry' && r.data.url)!
+      ws.send(JSON.stringify({ t: 'do', change: { opId: 'alter-name', label: 'alt', records: [recipe, ...m.records.filter((r) => r.type === 'plan' && r.data?.recipeId === recipe.id)].map(({ type, id }) => ({ type, id, patch: { title } })) } }))
+    }
+  }), [live.url(), `${sentence}Linsencurry`])
+  await dish(app, `${sentence}Linsencurry`).waitFor(); await app.goto(BASE); await dish(app, 'Linsencurry').waitFor(); await clean(app)
+  await dish(app, 'Linsencurry').click(); await button(app, 'Aus der Woche löschen').click(); await dish(a, 'Linsencurry').waitFor({ state: 'detached' }); await app.close(); await phone.unroute('**/api/rezept**')
 })
 await step('Löschen im Gericht-Blatt ist ein eigener Knopf', async () => {
   await dish(a, 'Nudelauflauf').click(); await photo(a, 'gericht'); await button(a, 'Aus der Woche löschen').click(); await dish(a, 'Nudelauflauf').waitFor({ state: 'detached' })

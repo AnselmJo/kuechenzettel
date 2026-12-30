@@ -7,11 +7,21 @@ const LINK = /https?:\/\/[^\s<>"')\]|]+/i
 const LABEL = /^(?:rezept(?:name|titel)?|gericht|essen|titel)\s*[:–-]\s*/i
 const MARK = /^\s*(?:[-*•–—·▢☐☑✓✔□#>]|\[[ xX]?\]|\d{1,2}[.)](?=\s))+\s*/
 
+// Apps schicken beim Teilen einen Satz mit: „Schau dir … an, das ich auf Cookidoo gefunden habe: Linsencurry“. Der Wortlaut hängt von App und Sprache ab.
+// Verlass ist nur darauf, dass er die Seite nennt. Ein Gericht heißt so nicht, und der Name steht höchstens noch hinter dem nächsten Doppelpunkt
+const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+const siteOf = (url: string) => { const labels = URL.canParse(url) ? new URL(url).hostname.split('.').slice(0, -1) : []; return labels.includes('cookidoo') ? 'cookidoo' : squash(labels.reverse().find((l) => l.length > 3) ?? '') }
+export function nameIn(text: string, url: string): string {
+  const site = siteOf(url), parts = text.slice(0, 1000).split(/(?<=[:：])/), at = site ? parts.findIndex((_, i) => squash(parts.slice(0, i + 1).join('')).includes(site)) : -1
+  if (at < 0) return text
+  return parts.slice(at + 1).join('').trim() || (/[:：]\s*$/.test(text) || text.trim().split(/\s+/).length > 3 ? '' : text)
+}
+
 export function readDish(line: string): Dish | undefined {
   const link = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/i.exec(line)
   const found = link?.[2] ?? LINK.exec(line)?.[0].replace(/[.,;:!?]+$/, ''), url = found && URL.canParse(found) ? found : undefined
   const text = (link ? line.replace(link[0], link[1]!) : line.replace(LINK, '')).replace(/[*_`]{1,3}/g, '').replace(MARK, '').trim()
-  const { course, rest } = readCourse(text.replace(LABEL, ''))
+  const { course, rest } = readCourse((url ? nameIn(text, url) : text).replace(LABEL, ''))
   const title = rest.replace(LABEL, '').replace(/\s+/g, ' ').replace(/[\s:–-]+$/, '').trim().slice(0, 120)
   return title || url ? { title, ...(url && { url }), ...(course && { course }) } : undefined
 }

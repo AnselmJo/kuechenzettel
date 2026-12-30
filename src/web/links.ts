@@ -1,5 +1,5 @@
 // Links im Hintergrund lesen: Titel, Bild und Zutaten der Seite. Klappt es nicht, bleibt still der Link.
-import { linkPatch, linkTitle } from '../core/plan.ts'
+import { linkPatch, needsName } from '../core/plan.ts'
 import type { Change } from '../core/sync.ts'
 import type { Recipe } from '../core/types.ts'
 import { store } from './store.ts'
@@ -20,5 +20,5 @@ async function fill(id: string, url: string) {
 }
 // Nach dem Eintragen: neue Rezepte, die bisher nur ein Link sind
 export const fillLinks = (records: Change['records']) => { for (const { type, id, patch } of records) if (type === 'recipe' && typeof patch?.url === 'string' && !(patch.ingredients as unknown[] | undefined)?.length) void fill(id, patch.url) }
-// Beim Start: was beim letzten Mal nicht geklappt hat, höchstens fünf auf einmal
-export const retryLinks = () => { for (const r of store.recipes.filter((r) => r.url && !r.ingredients.length && r.title === linkTitle(r.url)).slice(0, 5)) void fill(r.id, r.url!) }
+// Beim Start: was noch keinen richtigen Namen hat, höchstens fünf auf einmal
+export const retryLinks = () => { for (const r of store.recipes.filter(needsName).slice(0, 5)) void fill(r.id, r.url!) }
