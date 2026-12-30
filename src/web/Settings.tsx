@@ -41,7 +41,7 @@ export function Settings({ go, onClose }: { go: Go; onClose: () => void }) {
       <Heading>Essen</Heading>{box(link('Ideen bearbeiten', () => go.open('ideas')), rows('essen'))}
       <Heading>Einkauf</Heading>{box(link('Listen verwalten', () => go.open('lists'), 'Reihenfolge, feste Listen und Markierungen'), rows('einkauf'))}
       <Heading>Vorrat</Heading>{box(rows('vorrat'))}
-      <Heading>Aussehen auf diesem Handy</Heading>{box(rows('aussehen'))}
+      <Heading>Dieses Handy</Heading>{box(link('Startbildschirm und Teilen', () => go.open('phone'), 'Als App ablegen, Rezepte aus Cookidoo holen'), rows('aussehen'))}
       {more.length > 0 && <><Heading>Mehr</Heading>{box(...more.map((b) => link(b.name, () => go.tab(b.id))))}</>}
 
       <Heading>Konto</Heading>

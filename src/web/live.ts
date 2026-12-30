@@ -19,8 +19,8 @@ export async function api<T = unknown>(method: 'GET' | 'POST', path: string, dat
 }
 
 // Was auf dem Gerät bleibt: welcher Haushalt, und Änderungen, die noch nicht angekommen sind
-const keep = (key: string, value?: string) => { try { if (value === undefined) localStorage.removeItem(key); else localStorage.setItem(key, value) } catch { /* privater Modus */ } }
-const kept = (key: string) => { try { return localStorage.getItem(key) ?? undefined } catch { return undefined } }
+export const keep = (key: string, value?: string) => { try { if (value === undefined) localStorage.removeItem(key); else localStorage.setItem(key, value) } catch { /* privater Modus */ } }
+export const kept = (key: string) => { try { return localStorage.getItem(key) ?? undefined } catch { return undefined } }
 export const lastHome = () => kept('haushalt')
 
 const QUIET = 25_000, PAUSES = [500, 1000, 2000, 5000, 10_000, 20_000]

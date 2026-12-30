@@ -74,7 +74,7 @@ export function Paste({ text: initial, from, list: opened, go, onClose }: { text
   return (
     <Sheet label={from === 'shopping' && (!text || result.kind === 'list') ? 'Liste schreiben' : 'Einfügen'} tall={!text.trim()} onClose={onClose} footer={button}>
       <textarea aria-label="Text oder Link einfügen" className="field block resize-none !py-3" rows={text ? 3 : 4} placeholder={from === 'shopping' ? '2 Tomatenmark\nMilch 1 l\nBrot' : 'Gerichte, Einkaufsliste, Rezept, Woche oder Link'} data-first={from === 'shopping' || undefined} value={text} onChange={(e) => fill(e.target.value)} />
-      {text.trim() ? <p className="m-0 flex min-h-13 flex-wrap items-center gap-x-1.5" role="status"><b>{found(result)}</b>{other && <><span className="text-mute" aria-hidden="true">·</span><button className="link" onClick={() => setAs(other)}>doch {other === 'list' ? 'Einkaufsliste' : 'Gerichte'}?</button></>}</p> : <Empty from={from} fill={fill} />}
+      {text.trim() ? <p className="m-0 flex min-h-13 flex-wrap items-center gap-x-1.5" role="status"><b>{found(result)}</b>{other && <><span className="text-mute" aria-hidden="true">·</span><button className="link" onClick={() => setAs(other)}>doch {other === 'list' ? 'Einkaufsliste' : 'Gerichte'}?</button></>}</p> : <Empty from={from} fill={fill} go={go} />}
 
       {groups.length > 0 && <div className="grid gap-3 pb-3">
         {lists.length > 1 && !groups.every((g) => g.to) && <div className="scroll-x" role="group" aria-label="Auf welche Liste?">{lists.map((l) => <button key={l.listUuid} className="chip" aria-pressed={target === l.listUuid} onClick={() => setList(l.listUuid)}>{l.name}</button>)}</div>}
@@ -113,7 +113,7 @@ function Line({ line, item, on, note, onToggle, onFix }: { line: string; item: P
 }
 
 // Noch nichts eingefügt: Fragen für die KI, von der Woche aus auch der Weg hinaus
-function Empty({ from, fill }: { from: Tab | undefined; fill: (text: string) => void }) {
+function Empty({ from, fill, go }: { from: Tab | undefined; fill: (text: string) => void; go: Go }) {
   const store = useStore(), toast = useToast(), { servings, weekStart } = store.settings, diet = store.settings.diet as Diet
   const days = weekDays(today(), 0, weekStart), week = store.plan.filter((e) => e.date && days.includes(e.date)).sort((a, b) => a.date!.localeCompare(b.date!)), stock = store.pantry.filter((p) => p.state !== 'out')
   const row = (label: string, text: string, said: string) => <button key={label} className="row" onClick={async () => toast({ text: (await copy(text)) ? said : 'Kopieren hat nicht geklappt' })}><span className="flex-1">{label}</span><Icon name="copy" size={20} className="text-blue" /></button>
@@ -121,6 +121,7 @@ function Empty({ from, fill }: { from: Tab | undefined; fill: (text: string) => 
   const list = ask('Einkaufsliste aus Text oder Foto', prompts.list)
   return <>
     {from === 'shopping' && <p className="m-0 pt-3 text-mute">Je Zeile ein Artikel, gern mit Menge. Was schon auf der Liste steht, wird zusammengezählt.</p>}
+    {from !== 'shopping' && <button className="link gap-2 pt-1" onClick={() => go.open('phone')}><Icon name="share" size={22} />Aus Cookidoo hierher teilen</button>}
     <Heading>Frage für deine KI kopieren</Heading>
     <div className="card px-4">{from === 'shopping' ? list : <>
       {ask('Woche, nur Namen', prompts.ideas('', 7, diet))}

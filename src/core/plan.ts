@@ -81,6 +81,9 @@ export const nextFree = (days: string[], after: string, plan: PlanEntry[], today
   return days.find((d) => d > after && d >= today && !taken.has(d))
 }
 
+// Für Geteiltes aus anderen Apps: der nächste Tag ab heute, an dem noch nichts steht
+export const freeDay = (plan: PlanEntry[], today: string): string => Array.from({ length: 60 }, (_, i) => addDays(today, i)).find((d) => !plan.some((e) => e.date === d)) ?? today
+
 // Verschieben: Auf einem belegten Tag tauschen die Gerichte mit demselben Gang den Platz. Der Gang bleibt
 export function moveDishes(ids: string[], date: string, plan: PlanEntry[]): Records {
   const mine = plan.filter((e) => ids.includes(e.id)), from = mine[0]?.date ?? null

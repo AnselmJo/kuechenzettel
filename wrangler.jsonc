@@ -8,9 +8,10 @@
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    // Nur diese Pfade kosten Worker-Aufrufe, alles andere ist unbegrenzt gratis
-    "run_worker_first": ["/api/*", "/live", "/t/*"]
+    // Auch die Seite selbst läuft durch den Worker, nur so lässt sich http sperren. Was schwer ist, bleibt unbegrenzt gratis
+    "run_worker_first": ["/*", "!/assets/*", "!/*.png", "!/*.svg", "!/*.webmanifest"]
   },
   "durable_objects": {
     "bindings": [

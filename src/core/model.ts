@@ -14,6 +14,7 @@ const listOf = (max: number, check: Check): Check => (v) => Array.isArray(v) && 
 const shape = (fields: Record<string, Check>, needed: string[] = []): Check => (v) => typeof v === 'object' && v !== null && !Array.isArray(v) && needed.every((k) => k in v) && Object.entries(v).every(([k, x]) => x === undefined || (Object.hasOwn(fields, k) && fields[k]!(x)))
 const day: Check = (v) => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)
 const id: Check = (v) => typeof v === 'string' && /^[\w-]{1,64}$/.test(v)
+const own: Check = (v) => id(v) && !(v as string).startsWith('undo-') // „undo-“ vergibt nur der Server, sonst ließe sich etwas aus dem Verlauf verstecken
 // Nur echte Webadressen: "javascript:" und Ähnliches käme sonst als Link in die App
 export const isWebLink = (v: unknown): v is string => { if (typeof v !== 'string' || v.length > 2000) return false; try { return /^https?:$/.test(new URL(v).protocol) } catch { return false } }
 const image: Check = (v) => (isWebLink(v) && v.startsWith('https:')) || (typeof v === 'string' && /^\/api\/bild\/[\w-]{8,64}$/.test(v))
@@ -54,8 +55,8 @@ const need = shape({
   parts: listOf(100, shape({ source: text(80), dish: text(200), variant: text(80), amounts }, ['source', 'variant', 'amounts'])), total: listOf(20, shape({ variant: text(80), amounts }, ['variant', 'amounts'])), delta: listOf(20, shape({ variant: text(80), amounts }, ['variant', 'amounts'])),
 }, ['itemId', 'name', 'state', 'checked', 'notes', 'dishes', 'parts', 'total', 'delta'])
 export const validNeeds = listOf(500, need)
-const job = shape({ sendId: id, listUuid: id, needs: validNeeds, removed: listOf(500, text(80)), ledger: number(0, Number.MAX_SAFE_INTEGER), showDishes: flag }, ['sendId', 'listUuid', 'needs', 'removed', 'ledger', 'showDishes'])
+const job = shape({ sendId: own, listUuid: id, needs: validNeeds, removed: listOf(500, text(80)), ledger: number(0, Number.MAX_SAFE_INTEGER), showDishes: flag }, ['sendId', 'listUuid', 'needs', 'removed', 'ledger', 'showDishes'])
 export const validJob = (v: unknown): boolean => job(v)
-const listJob = shape({ opId: id, label: text(200), items: listOf(500, text(200)), parts: listOf(10, shape({ listUuid: id, changes: listOf(500, shape({ itemId: text(200), spec: text(191), uuid: id, operation: oneOf('TO_PURCHASE', 'TO_RECENTLY', 'REMOVE', 'ATTRIBUTE_UPDATE'), marks }, ['itemId', 'spec', 'operation'])) }, ['listUuid', 'changes'])) }, ['opId', 'label', 'items', 'parts'])
+const listJob = shape({ opId: own, label: text(200), items: listOf(500, text(200)), parts: listOf(10, shape({ listUuid: id, changes: listOf(500, shape({ itemId: text(200), spec: text(191), uuid: id, operation: oneOf('TO_PURCHASE', 'TO_RECENTLY', 'REMOVE', 'ATTRIBUTE_UPDATE'), marks, was: text(200) }, ['itemId', 'spec', 'operation'])) }, ['listUuid', 'changes'])) }, ['opId', 'label', 'items', 'parts'])
 export const validListJob = (v: unknown): boolean => listJob(v)
 export const validId = id

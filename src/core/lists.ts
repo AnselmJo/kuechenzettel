@@ -69,19 +69,19 @@ export function inverse(list: BringItem[], changes: BringChange[]): BringChange[
 }
 export const tickOff = (i: BringItem): BringChange => ({ itemId: i.itemId, spec: i.specification, ...(i.uuid && { uuid: i.uuid }), operation: 'TO_RECENTLY' })
 
-// Auf eine andere Liste. Steht der Artikel dort schon, bleibt der Text stehen und unserer kommt dahinter
-export function moveItem(item: BringItem, spec: string, from: string, to: string, there: BringItem[], newId: () => string): ListPart[] {
-  const same = there.find((i) => nameKey(i.itemId) === nameKey(item.itemId)), theirs = same?.specification.trim() ?? ''
+// Auf eine andere Liste oder unter einen anderen Namen, auch beides. Steht der Artikel dort schon, bleibt der Text stehen und unserer kommt dahinter
+export function moveItem(item: BringItem, spec: string, from: string, to: string, there: BringItem[], newId: () => string, itemId = item.itemId): ListPart[] {
+  const self = (i: BringItem) => from === to && i.itemId === item.itemId && i.uuid === item.uuid, same = there.find((i) => nameKey(i.itemId) === nameKey(itemId) && !self(i)), theirs = same?.specification.trim() ?? ''
   const joined = !theirs ? spec : !spec || theirs.includes(spec) ? theirs : `${theirs} + ${spec}`, fits = same && joined.length <= SPEC_MAX
   const uuid = (fits && same.uuid) || newId(), marks = joinMarks(fits ? same.marks : [], item.marks)
-  const add: BringChange[] = [...(fits && joined === theirs ? [] : [{ itemId: item.itemId, spec: fits ? joined : spec, uuid, operation: 'TO_PURCHASE' as const }]), ...(marks.length ? [{ itemId: item.itemId, spec: '', uuid, operation: 'ATTRIBUTE_UPDATE' as const, marks }] : [])]
+  const add: BringChange[] = [...(fits && joined === theirs ? [] : [{ itemId, spec: fits ? joined : spec, uuid, operation: 'TO_PURCHASE' as const, ...(itemId !== item.itemId && { was: item.itemId }) }]), ...(marks.length ? [{ itemId, spec: '', uuid, operation: 'ATTRIBUTE_UPDATE' as const, marks }] : [])]
   return [{ listUuid: from, changes: [{ ...tickOff(item), operation: 'REMOVE' }] }, { listUuid: to, changes: add }]
 }
 // Gegen den frischen Stand prüfen, bevor etwas rausgeht. gone: Artikel, die inzwischen jemand abgehakt hat. Sonst käme er durch Ändern oder Verschieben wieder
 export function planChange(parts: ListPart[], read: (listUuid: string) => BringItem[], trusted = false): { parts: ListPart[]; back: ListPart[]; gone: string[] } {
-  const gone: string[] = [], leaves = (c: BringChange) => c.operation === 'REMOVE' || c.operation === 'TO_RECENTLY'
-  const comes = (c: BringChange, but: ListPart) => parts.some((p) => p !== but && p.changes.some((x) => x.operation === 'TO_PURCHASE' && nameKey(x.itemId) === nameKey(c.itemId)))
-  const moved = (c: BringChange, but: ListPart) => parts.some((p) => p !== but && p.changes.some((x) => x.operation === 'REMOVE' && nameKey(x.itemId) === nameKey(c.itemId)))
+  const gone: string[] = [], key = (c: BringChange) => nameKey(c.was ?? c.itemId), leaves = (c: BringChange) => c.operation === 'REMOVE' || c.operation === 'TO_RECENTLY'
+  const comes = (c: BringChange, but: ListPart) => parts.some((p) => p !== but && p.changes.some((x) => x.operation === 'TO_PURCHASE' && key(x) === key(c)))
+  const moved = (c: BringChange, but: ListPart) => parts.some((p) => p !== but && p.changes.some((x) => x.operation === 'REMOVE' && key(x) === key(c)))
   const out = parts.map((part) => {
     let now = read(part.listUuid)
     const changes = part.changes.filter((c) => {
@@ -101,7 +101,7 @@ export function moveBooks(parts: ListPart[], read: (listUuid: string) => Book): 
   const books = new Map(parts.map((p) => [p.listUuid, read(p.listUuid)]))
   for (const from of parts) for (const gone of from.changes.filter((c) => c.operation === 'REMOVE')) {
     const key = nameKey(gone.itemId), is = (x: { itemId: string }) => nameKey(x.itemId) === key
-    const to = parts.find((p) => p !== from && (p.changes.every((c) => c.operation === 'ATTRIBUTE_UPDATE') || p.changes.some((c) => c.operation === 'TO_PURCHASE' && is(c))))
+    const to = parts.find((p) => p.listUuid !== from.listUuid && (p.changes.every((c) => c.operation === 'ATTRIBUTE_UPDATE') || p.changes.some((c) => c.operation === 'TO_PURCHASE' && is(c))))
     if (!to) continue
     const a = books.get(from.listUuid)!, b = books.get(to.listUuid)!, spec = to.changes.find(is)?.spec
     books.set(from.listUuid, { rows: a.rows.filter((r) => !is(r)), written: a.written.filter((w) => !is(w)) })

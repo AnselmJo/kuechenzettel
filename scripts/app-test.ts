@@ -49,7 +49,7 @@ const signIn = async (p: Page, email: string, password = 'geheim') => { await p.
 const dish = (p: Page, name: string) => p.getByRole('main').getByRole('button', { name, exact: true })
 
 await step('Anmelden: falscher Hauscode und falsches Passwort werden erklärt', async () => {
-  await a.goto(BASE); await photo(a, 'anmelden')
+  await a.goto(BASE); await a.getByText('Woche planen').waitFor(); await photo(a, 'vorstellung'); await button(a, 'Los geht’s').click(); await photo(a, 'anmelden')
   await a.getByLabel('Hauscode').fill('geraten'); await signIn(a, 'test@example.org'); await button(a, 'Anmelden').click()
   await a.getByRole('alert').filter({ hasText: 'Hauscode' }).waitFor()
   await a.getByLabel('Hauscode').fill(CODE); await signIn(a, 'test@example.org', 'falsch'); await button(a, 'Anmelden').click()
@@ -72,7 +72,7 @@ await step('Zweites Handy kommt per Einladung dazu, das Geheimnis verschwindet a
   const link = (await a.getByText(`${BASE}/einladung#`).innerText()).trim()
   await photo(a, 'einladen'); await button(a, 'Schließen').click(); await button(a, 'Schließen').click()
   await b.goto(link); await b.getByText('Einladung zu „Unser Haus“').waitFor(); assert.equal(b.url(), `${BASE}/`)
-  await photo(b, 'einladung'); await signIn(b, 'zwei@example.org'); await button(b, 'Anmelden').click()
+  await photo(b, 'einladung'); await button(b, 'Mit Bring! mitmachen').click(); await signIn(b, 'zwei@example.org'); await button(b, 'Anmelden').click()
   await dish(b, 'Linsensuppe').waitFor()
 })
 await step('Name antippen und ändern, erscheint sofort auf dem anderen Handy', async () => {
@@ -105,6 +105,25 @@ await step('Abhaken und Verschieben kommen auf dem anderen Handy an', async () =
   await button(a, 'Zurück').click(); await until(() => onList().join() === 'Tomatenmark: 1', 'wieder da')
   await b.getByRole('button', { name: /^Tomatenmark, 1, abhaken/ }).click({ button: 'right' }); await button(b, 'Drogerie').click(); await button(b, 'Fertig').click()
   await until(() => onList('liste-2').join() === 'Tomatenmark: 1' && !onList().length, 'verschoben')
+})
+await step('Artikel umbenennen: neuer Name in Bring!, „Zurück“ holt den alten', async () => {
+  await b.getByRole('tab', { name: 'Drogerie' }).click(); await b.getByRole('button', { name: /^Tomatenmark, 1, abhaken/ }).click({ button: 'right' })
+  await b.getByLabel('Name', { exact: true }).fill('Passata'); await photo(b, 'umbenennen'); await button(b, 'Fertig').click()
+  await until(() => onList('liste-2').join() === 'Passata: 1', 'umbenannt'); await b.getByRole('button', { name: /^Passata, 1, abhaken/ }).waitFor()
+  await button(b, 'Zurück').click(); await until(() => onList('liste-2').join() === 'Tomatenmark: 1', 'alter Name')
+})
+await step('Aus Cookidoo geteilt: kommt auf den nächsten freien Tag. Führt eine fremde Seite dorthin, wird erst gefragt', async () => {
+  const share = `/teilen?title=Linsencurry&text=${encodeURIComponent('https://cookidoo.de/recipes/recipe/de-DE/r1')}`
+  await a.route('**/api/rezept**', (r) => r.fulfill({ status: 422, json: { message: 'nichts', kind: 'unreadable' } }))
+  await a.goto(BASE + share); await dish(a, 'Linsencurry').waitFor(); await a.getByText(/^Linsencurry am /).waitFor(); await photo(a, 'geteilt')
+  await dish(b, 'Linsencurry').count(); await button(a, 'Zurück').click(); await dish(a, 'Linsencurry').waitFor({ state: 'detached' })
+  await a.route('https://fremd.example.org/', (r) => r.fulfill({ contentType: 'text/html', body: `<a href="${BASE}${share}">weiter</a>` }))
+  await a.goto('https://fremd.example.org/'); await a.getByText('weiter').click(); await a.getByRole('dialog', { name: 'Einfügen' }).waitFor()
+  assert.equal(await dish(a, 'Linsencurry').count(), 0); await button(a, 'Schließen').click(); await a.unroute('**/api/rezept**')
+})
+await step('Löschen im Gericht-Blatt ist ein eigener Knopf', async () => {
+  await dish(a, 'Nudelauflauf').click(); await photo(a, 'gericht'); await button(a, 'Aus der Woche löschen').click(); await dish(a, 'Nudelauflauf').waitFor({ state: 'detached' })
+  await button(a, 'Zurück').click(); await dish(a, 'Nudelauflauf').waitFor()
 })
 await step('Funkloch: Änderungen warten auf dem Handy und kommen genau einmal an', async () => {
   await tab(a, 'Woche'); await tab(b, 'Woche'); await b.context().setOffline(true)

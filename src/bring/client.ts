@@ -86,6 +86,7 @@ export class Bring {
     if (res.status === 401 || res.status === 400 || res.status === 403) throw new BringError('login', 'E-Mail oder Passwort stimmt nicht.', res.status)
     if (!res.ok) throw new BringError('busy', 'Bring! antwortet gerade nicht.', res.status)
     const d = (await res.json()) as Record<string, string | number>
+    if (![d.uuid, d.access_token, d.refresh_token].every((v) => typeof v === 'string' && v)) throw new BringError('format', 'Bring! antwortet in einem unbekannten Format. Bitte die App aktualisieren.')
     await this.keep({
       userUuid: String(d.uuid), publicUuid: String(d.publicUuid ?? ''), name: String(d.name ?? email.split('@')[0]),
       accessToken: String(d.access_token), refreshToken: String(d.refresh_token), expiresAt: this.now() + Number(d.expires_in) * 1000,
@@ -117,9 +118,10 @@ export class Bring {
     return { ...HEADERS, Authorization: `Bearer ${s.accessToken}`, 'X-BRING-USER-UUID': s.userUuid, 'X-BRING-PUBLIC-USER-UUID': s.publicUuid }
   }
 
+  // POST trägt Passwort oder Schlüssel, das folgt keiner Weiterleitung
   private async raw(path: string, init: RequestInit): Promise<Response> {
     try {
-      return await this.http(this.base + path, { ...init, signal: AbortSignal.timeout(this.timeout) })
+      return await this.http(this.base + path, { ...init, ...(init.method === 'POST' && { redirect: 'manual' as const }), signal: AbortSignal.timeout(this.timeout) })
     } catch (cause) {
       throw new BringError('network', 'Bring! ist nicht erreichbar.', undefined)
     }

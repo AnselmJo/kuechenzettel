@@ -51,18 +51,19 @@ export class Person extends DurableObject<Env> {
   async signOutOthers(secret: string) { this.ctx.storage.sql.exec('delete from sessions where hash <> ?', await sha256(secret)) }
   // Bring! trennen, ohne sich abzumelden
   forgetBring() { this.bring = undefined; this.ctx.storage.sql.exec("delete from meta where key = 'bring'") }
-  async wipe() { this.bring = undefined; await this.ctx.storage.deleteAll() }
+  async wipe() { this.bring = undefined; await this.ctx.storage.deleteAll(); this.ctx.storage.sql.exec(PERSON_SCHEMA) } // leere Tabellen, sonst scheitert die nächste Anmeldung
   addHousehold(key: string, name: string) { this.ctx.storage.sql.exec('insert into households (key, name) values (?, ?) on conflict (key) do update set name = excluded.name', key, name) }
   removeHousehold(key: string) { this.ctx.storage.sql.exec('delete from households where key = ?', key) }
 
-  private async keep(session: BringSession) { this.set('bring', await encrypt(this.env.SECRET, session, this.ctx.id.toString())) }
+  private async keep(session: BringSession, still = () => true) { const sealed = await encrypt(this.env.SECRET, session, this.ctx.id.toString()); if (still()) this.set('bring', sealed) }
 
   private async client(): Promise<Bring> {
     if (this.bring) return this.bring
     const stored = this.get('bring')
     if (!stored) throw new BringError('expired', 'Bitte zuerst mit Bring! verbinden.')
-    this.bring = new Bring({ baseUrl: this.env.BRING_URL, onSession: (s) => this.keep(s) }, await decrypt<BringSession>(this.env.SECRET, stored, this.ctx.id.toString()))
-    return this.bring
+    // Kommt der neue Schlüssel erst an, wenn die Verbindung schon getrennt oder das Konto gelöscht ist, wird er nicht mehr gespeichert
+    const bring: Bring = new Bring({ baseUrl: this.env.BRING_URL, onSession: async (s) => { if (this.bring === bring) await this.keep(s, () => this.bring === bring) } }, await decrypt<BringSession>(this.env.SECRET, stored, this.ctx.id.toString()))
+    return (this.bring ??= bring)
   }
 
   private async run<T>(work: (bring: Bring) => Promise<T>): Promise<Outcome<T>> {

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseImport } from '../src/core/import.ts'
 import { problemWith } from '../src/core/model.ts'
-import { addDishes, knownRecipe, moveDishes, nextFree, planDish, recipeRecord, weekDays, type PlanContext, type Stored } from '../src/core/plan.ts'
+import { addDishes, freeDay, knownRecipe, moveDishes, nextFree, planDish, recipeRecord, weekDays, type PlanContext, type Stored } from '../src/core/plan.ts'
 import { readDish } from '../src/core/dishes.ts'
 import type { PlanEntry } from '../src/core/types.ts'
 
@@ -47,6 +47,7 @@ describe('Tage', () => {
     expect(nextFree(days, '2026-12-29', plan, '2026-12-29')).toBe('2026-12-31')
     expect(nextFree(days, '2026-12-28', plan, '2026-12-29')).toBe('2026-12-29')
     expect(nextFree(days, '2027-01-03', plan, '2026-12-29')).toBeUndefined()
+    expect([freeDay(plan, '2026-12-30'), freeDay([], '2026-12-29')]).toEqual(['2026-12-31', '2026-12-29'])
   })
   it('verschieben tauscht nur den gleichen Gang', () => {
     const plan: PlanEntry[] = [{ id: 'a', date: '2026-12-29', title: 'A' }, { id: 'b', date: DAY, title: 'B', course: 'main' }, { id: 'c', date: DAY, title: 'C', course: 'dessert' }]

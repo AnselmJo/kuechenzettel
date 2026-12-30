@@ -2,6 +2,7 @@
 //   npm run test:server
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { request } from 'node:http'
 import { mkdtempSync, rmSync, mkdirSync, existsSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -66,6 +67,15 @@ await step('ohne Anmeldung kein Zugriff, gefälschtes Cookie nützt nichts', asy
   a.cookie = '__Host-kz=bring:user-1~abc.xyz'
   assert.equal((await a.call('GET', '/api/ich')).status, 401)
   a.cookie = ''
+})
+// Wie von draußen: fremder Name, eigene Kopfzeilen. fetch() ließe das nicht zu
+const outside = (method: string, path: string, headers: Record<string, string>, body = '') => new Promise<{ status: number; to: string | undefined; csp: string }>((done, fail) => { const r = request({ host: '127.0.0.1', port: PORT, method, path, headers: { ...headers, ...(body && { 'content-length': String(Buffer.byteLength(body)) }) } }, (res) => { res.resume(); done({ status: res.statusCode!, to: res.headers.location, csp: String(res.headers['content-security-policy'] ?? '') }) }); r.on('error', fail); r.end(body) })
+await step('die Seite selbst trägt die strenge Inhaltsregel, Teilen von fremden Seiten fragt erst', async () => {
+  const page = await outside('GET', '/', {})
+  assert.equal(page.status, 200); assert.match(page.csp, /script-src 'self'/)
+  assert.equal((await outside('GET', '/teilen?text=x', { 'sec-fetch-site': 'none' })).status, 200)
+  for (const from of ['cross-site', 'same-site', '']) assert.equal((await outside('GET', '/teilen?text=x', from ? { 'sec-fetch-site': from } : {})).to, '/teilen?text=x&fragen=1')
+  assert.equal((await outside('GET', '/teilen?text=x&fragen=1', { 'sec-fetch-site': 'cross-site' })).status, 200)
 })
 await step('Tür: ohne Hauscode oder Einladung wird Bring! gar nicht erst gefragt', async () => {
   const asked = fake.log.length
@@ -256,6 +266,7 @@ await step('unerlaubte Änderungen werden abgelehnt und nirgends gespeichert', a
   const asked = fake.log.length
   assert.equal((await send(a, needsFrom('1 Brot', 'p5'), { listUuid: '../../bringusers/user-1' })).status, 400)
   assert.equal((await send(a, [{ itemId: 'x' }] as never)).status, 400)
+  assert.equal((await send(a, needsFrom('1 Brot', 'p6'), { sendId: 'undo-1' })).status, 400)
   assert.equal((await a.call('GET', '/api/bring/liste?id=..%2F..%2Fbringusers')).status, 502)
   assert.equal(fake.log.length, asked)
 })
@@ -328,7 +339,7 @@ for (const [latency, n] of [[0, 20], [0, 100], [100, 20], [100, 100]] as const) 
   speed.push(`  ${String(n).padStart(3)} Artikel, Bring! antwortet in ${String(latency).padStart(3)} ms: ${median(runs).toFixed(0)} ms`)
 }
 console.log(`\nTempo (Median)\n  Änderung bis zum anderen Handy, lokal: ${median(live).toFixed(1)} ms\n  Tippen auf "An Bring!" bis erledigt:\n${speed.join('\n')}`)
-await step('Haushalt löschen entfernt alles', async () => {
+await step('Haushalt löschen entfernt alles, danach geht es von vorn', async () => {
   assert.equal((await a.call('POST', '/api/konto/loeschen', {})).status, 409)
   assert.equal((await a.call('POST', '/api/haushalt/loeschen', {})).status, 200)
   await a.until(() => a.inbox.some((m) => m.t === 'gone'))
@@ -336,6 +347,8 @@ await step('Haushalt löschen entfernt alles', async () => {
   a.home = ''
   assert.equal((await a.call('POST', '/api/konto/loeschen', {})).status, 200)
   assert.equal((await a.call('GET', '/api/ich')).status, 401)
+  assert.equal((await a.call('POST', '/api/anmelden', { email: 'test@example.org', password: 'geheim', code: CODE })).status, 200)
+  assert.equal((await a.call('GET', '/api/ich')).status, 200)
 })
 console.log(`\n${passed} Prüfungen insgesamt.`)
 a.ws?.close(); b.ws?.close()

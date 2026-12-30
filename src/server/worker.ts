@@ -9,8 +9,8 @@ import { validId, validJob, validListJob, validNeeds } from '../core/model.ts'
 import { reconcile } from '../core/reconcile.ts'
 import { pageFromHtml, recipeFromBringParser, recipeFromHtml, type BringParsed } from '../core/schema-org.ts'
 import { random, same, sha256, sign, unsign } from './crypto.ts'
-import { Guard, network } from './guard.ts'
-import { body, fetchPage, imageType, json, Problem, publicUrl, readLimited, SHIELD } from './http.ts'
+import { Guard, network, Tally } from './guard.ts'
+import { body, fetchPage, imageType, json, Problem, publicUrl, readLimited, SHIELD, unsafe } from './http.ts'
 import { Household } from './household.ts'
 import { Person, type Outcome } from './person.ts'
 
@@ -20,6 +20,7 @@ export interface Env {
   HOUSEHOLD: DurableObjectNamespace<Household>
   PERSON: DurableObjectNamespace<Person>
   GUARD: DurableObjectNamespace<Guard>
+  ASSETS: Fetcher
   SECRET: string
   HAUSCODE?: string
   BRING_URL: string
@@ -78,6 +79,16 @@ async function brake(request: Request, env: Env, what: string) {
   if (!ok) throw new Problem(429, 'Zu viele Versuche. Bitte später noch einmal.', 'slow')
 }
 
+// Der Hauscode. Falsche Versuche zählt schon diese Instanz im Speicher, so weckt Raten keine Datenbank
+const guesses = new Tally()
+async function door(request: Request, env: Env, code: unknown) {
+  const limit = { key: network(request.headers.get('cf-connecting-ip') ?? 'lokal'), max: 10, seconds: 600 }
+  if (guesses.full(limit)) throw new Problem(429, 'Zu viele Versuche. Bitte in zehn Minuten noch einmal.', 'slow')
+  if (env.HAUSCODE && (await same(str(code, 200), env.HAUSCODE))) return
+  guesses.allow([limit])
+  throw new Problem(403, 'Der Hauscode stimmt nicht.', 'code')
+}
+
 async function readInvite(env: Env, invite: unknown, use = false) {
   const plain = await unsign(env.SECRET, str(invite, 500)), at = plain?.indexOf('~') ?? -1
   if (!plain || at < 0) throw new Problem(404, 'Diese Einladung ist ungültig.', 'invite')
@@ -119,6 +130,15 @@ async function readRecipe(env: Env, link: string) {
   throw new Problem(422, 'Auf dieser Seite habe ich kein Rezept gefunden. Name und Link genügen aber.', 'unreadable')
 }
 
+// Die App selbst. Unverschlüsselt gibt es nur den Umweg auf https
+function page(request: Request, env: Env, url: URL): Response | Promise<Response> {
+  const go = (to: string, status: number) => new Response(null, { status, headers: { ...SHIELD, location: to, 'cache-control': 'no-store' } })
+  if (unsafe(url)) return go(`https://${url.host}${url.pathname}${url.search}`, 301)
+  // Geteiltes plant die App sofort ein. Schickt eine fremde Seite jemanden hierher, fragt sie erst
+  if (url.pathname === '/teilen' && url.search && !url.searchParams.has('fragen') && request.headers.get('sec-fetch-site') !== 'none') return go(`/teilen${url.search}&fragen=1`, 303)
+  return env.ASSETS.fetch(request)
+}
+
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url), path = url.pathname, at = `${request.method} ${path}`
 
@@ -147,7 +167,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       const { email, password, code, invite } = await body<{ email: string; password: string; code: string; invite: string }>(request)
       // Die Tür: Türcode, Einladung oder schon angemeldet. Sonst könnten Fremde hier Bring!-Passwörter durchprobieren
       const before = await whoIs(request, env), invitation = invite ? await readInvite(env, invite) : undefined
-      if (!before && !invitation && !(env.HAUSCODE && (await same(str(code, 200), env.HAUSCODE)))) throw new Problem(403, 'Der Hauscode stimmt nicht.', 'code')
+      if (!before && !invitation) await door(request, env, code)
       await brake(request, env, 'anmelden')
       const bring = new Bring({ baseUrl: env.BRING_URL })
       const session = await bring.login(str(email, 200), typeof password === 'string' ? password.slice(0, 500) : '')
@@ -200,7 +220,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       const me = await identify(request, env)
       await brake(request, env, 'haushalt')
       const { name, listUuid, code } = await body<{ name: string; listUuid: string; code: string }>(request)
-      if (!env.HAUSCODE || !(await same(str(code, 200), env.HAUSCODE))) throw new Problem(403, 'Der Hauscode stimmt nicht.', 'code')
+      await door(request, env, code)
       if (listUuid && !value(await me.stub.bringLists()).some((l) => l.listUuid === listUuid)) throw new Problem(403, 'Diese Bring!-Liste gehört dir nicht.')
       const key = listUuid ? `liste:${listUuid}` : `frei:${random(16)}`, clean = str(name, 60) || 'Zuhause'
       if (!(await household(env, key).found(clean, listUuid ?? null, await asMember(me)))) throw new Problem(409, 'Für diese Liste gibt es schon einen Haushalt. Du kannst beitreten.', 'exists')
@@ -261,7 +281,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     case 'POST /api/bring/aendern': { // abhaken, Menge, Markierung, verschieben, leeren
       const { me, home, who } = await member(request, env)
       const job = await body(request, 1_000_000)
-      if (!validListJob(job) || String((job as { opId: string }).opId).startsWith('undo-')) throw new Problem(400, 'Anfrage nicht verstanden.')
+      if (!validListJob(job)) throw new Problem(400, 'Anfrage nicht verstanden.')
       if (!me.bring) throw new Problem(409, 'Bitte zuerst mit Bring! verbinden.', 'expired')
       return json(value((await home.changeLists(who, me.key, job as Parameters<Household['changeLists']>[2])) as Outcome<{ seq: number; note?: string }>))
     }
@@ -297,6 +317,9 @@ async function route(request: Request, env: Env): Promise<Response> {
 
 export default {
   async fetch(request, env): Promise<Response> {
+    const url = new URL(request.url)
+    if (!/^\/(api\/|t\/|live$)/.test(url.pathname)) return page(request, env, url)
+    if (unsafe(url)) return json({ message: 'Bitte die Adresse mit https:// öffnen.', kind: 'https' }, 403)
     if ((env.SECRET ?? '').length < 32) return json({ message: 'SECRET fehlt oder ist zu kurz (mindestens 32 Zeichen). Siehe README, Abschnitt Einrichten.' }, 500)
     if (env.HAUSCODE && env.HAUSCODE.length < 12) return json({ message: 'HAUSCODE ist zu kurz (mindestens 12 Zeichen). Siehe README, Abschnitt Einrichten.' }, 500)
     try { return await route(request, env) } catch (error) {

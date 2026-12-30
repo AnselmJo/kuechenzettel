@@ -53,7 +53,7 @@ export function Shopping({ go }: { go: Go }) {
       {store.trouble && <p className="card m-0 mt-3 flex items-center justify-between gap-3 px-4 py-2 text-bad" role="alert"><span>{store.trouble}</span><button className="link shrink-0" onClick={() => void (store.unlinked ? store.askBring() : Promise.resolve()).then(() => store.loadLists())}>{store.unlinked ? 'Verbinden' : 'Nochmal'}</button></p>}
       {items && items.length > 0 ? <>
         <div className={rows ? 'card mt-3 px-4' : 'tiles pt-3'}>{[...items].reverse().map(item)}</div>
-        <p className="m-0 pt-3 text-sm text-mute">{rows ? 'Antippen hakt ab. Die drei Punkte öffnen Menge, Liste und Markierung.' : 'Antippen hakt ab. Lange drücken öffnet Menge, Liste und Markierung.'}</p>
+        <p className="m-0 pt-3 text-sm text-mute">{rows ? 'Antippen hakt ab. Die drei Punkte öffnen Name, Menge, Liste und Markierung.' : 'Antippen hakt ab. Lange drücken öffnet Name, Menge, Liste und Markierung.'}</p>
       </> : !store.trouble && <Empty text={items ? `${list?.name ?? 'Die Liste'} ist leer` : 'Wird geladen …'} />}
       <div className="flex items-center gap-2 pt-4">
         <button className="btn flex-1" onClick={() => go.open('history')}>Verlauf</button>
@@ -76,7 +76,7 @@ function Line(v: View) {
   return (
     <div className="row !gap-1">
       <button className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 leading-tight" aria-label={`${said(v)}, abhaken`} {...usePress(v.onTap, v.onLong)}><span className="size-7 shrink-0 rounded-full border-2 border-mute" /><Pic name={v.name} size={30} /><span className="min-w-0 flex-1"><span className="name">{v.name}</span>{v.spec && <span className="amount block">{v.spec}</span>}</span><MarkTags marks={v.marks} /></button>
-      <IconButton name="dots-three" label={`${v.name}: Menge, Liste und Markierung`} className="-mr-2 text-mute" onClick={v.onLong} />
+      <IconButton name="dots-three" label={`${v.name}: Name, Menge, Liste und Markierung`} className="-mr-2 text-mute" onClick={v.onLong} />
     </div>
   )
 }
@@ -113,27 +113,30 @@ function FromWeek({ preview }: { preview?: number | undefined }) {
 // Lange gedrückt: alles zu einem Artikel, ein Knopf übernimmt es
 function Details({ item, from, lists, onClose }: { item: BringItem; from: List; lists: List[]; onClose: () => void }) {
   const store = useStore(), toast = useToast(), name = store.catalog.label(item.itemId), { assign, marks: fixedMap } = store.settings, fixed = fixedList(assign, item.itemId), before = item.marks ?? [], usual = fixedMarks(fixedMap, item.itemId)
-  const [spec, setSpec] = useState(item.specification), [to, setTo] = useState(from.listUuid), [touched, setAlways] = useState<boolean>(), always = touched ?? fixed === to // Die feste Liste ändert nur, wer den Schalter antippt
+  const [called, setCalled] = useState(name), [spec, setSpec] = useState(item.specification), [to, setTo] = useState(from.listUuid), [touched, setAlways] = useState<boolean>(), always = touched ?? fixed === to // Die feste Liste ändert nur, wer den Schalter antippt
   const [marks, setMarks] = useState(before), [touchedMarks, setKeep] = useState<boolean>(), keep = touchedMarks ?? (usual.length > 0 && same(usual, marks))
   const save = async () => {
+    const typed = called.replace(/\s+/g, ' ').trim(), renamed = Boolean(typed) && typed !== name, hit = store.catalog.find(typed).itemId, itemId = !renamed ? item.itemId : hit === item.itemId ? typed : hit, now = store.catalog.label(itemId) // Bekanntes bekommt so sein Bild. Führt der neue Name zum selben Artikel, gilt er wörtlich
     const text = spec.trim(), goal = lists.find((l) => l.listUuid === to)!, moved = to !== from.listUuid, wish = touched ? to : touched === false && fixed === to ? undefined : fixed, usually = touchedMarks ? marks : touchedMarks === false && same(usual, marks) ? [] : usual, seqs: number[] = []
     onClose()
-    const label = moved ? `${name} auf ${goal.name}` : `${name} geändert`, notes: string[] = [], patch: Record<string, unknown> = {}
-    if (wish !== fixed) { notes.push(wish ? `immer auf ${goal.name}` : 'ohne feste Liste'); patch.assign = assignTo(assign, item.itemId, wish) }
-    if (!same(usually, usual)) { notes.push(usually.length ? `immer ${markNames(usually).join(' und ')}` : 'ohne feste Markierung'); patch.marks = fixMarks(fixedMap, item.itemId, usually) }
-    const note = `${name} ${notes.join(', ')}`
-    if (notes.length) seqs.push(store.do(note, [{ type: 'setting', id: 'app', patch }], { items: [name] }))
+    const label = moved ? `${now} auf ${goal.name}` : renamed ? `${name} heißt jetzt ${now}` : `${name} geändert`, notes: string[] = [], patch: Record<string, unknown> = {}
+    if (wish !== fixed) { notes.push(wish ? `immer auf ${goal.name}` : 'ohne feste Liste'); patch.assign = assignTo(assign, itemId, wish) }
+    if (!same(usually, usual)) { notes.push(usually.length ? `immer ${markNames(usually).join(' und ')}` : 'ohne feste Markierung'); patch.marks = fixMarks(fixedMap, itemId, usually) }
+    const note = `${now} ${notes.join(', ')}`
+    if (notes.length) seqs.push(store.do(note, [{ type: 'setting', id: 'app', patch }], { items: [now] }))
     const uuid = item.uuid && { uuid: item.uuid }
-    const parts = moved ? moveItem({ ...item, marks }, text, from.listUuid, to, store.items.get(to) ?? [], newId) : [{ listUuid: to, changes: [...(text === item.specification ? [] : [{ itemId: item.itemId, spec: text, ...uuid, operation: 'TO_PURCHASE' as const }]), ...(same(marks, before) ? [] : [{ itemId: item.itemId, spec: '', ...uuid, operation: 'ATTRIBUTE_UPDATE' as const, marks }])] }]
+    const parts = moved || itemId !== item.itemId ? moveItem({ ...item, marks }, text, from.listUuid, to, store.items.get(to) ?? [], newId, itemId) : [{ listUuid: to, changes: [...(text === item.specification ? [] : [{ itemId: item.itemId, spec: text, ...uuid, operation: 'TO_PURCHASE' as const }]), ...(same(marks, before) ? [] : [{ itemId: item.itemId, spec: '', ...uuid, operation: 'ATTRIBUTE_UPDATE' as const, marks }])] }]
     if (!parts.some((p) => p.changes.length)) { if (seqs.length) toast({ text: note, undo: () => store.undo(...seqs) }); return }
-    const done = store.change({ label, items: [name], parts })
+    const done = store.change({ label, items: [now], parts })
     toast({ text: label, undo: async () => store.undo(...seqs, await done) })
     try { await done } catch (error) { await store.undo(...seqs); toast({ text: reason(error), tone: 'bad' }) }
   }
   const title = (text: string) => <p className="m-0 pt-5 pb-2 font-semibold">{text}</p>, always_ = (label: string, on: boolean, set: (on: boolean) => void) => <div className="flex min-h-14 items-center justify-between pt-2"><span>{label}</span><Switch label={label} on={on} onChange={set} /></div>
   return (
     <Sheet label={name} title={<span className="flex items-center gap-3"><Pic name={name} size={40} />{name}</span>} onClose={onClose} footer={<button className="btn btn-go w-full" onClick={() => void save()}>Fertig</button>}>
-      <label className="block pb-2 font-semibold" htmlFor="menge">Menge und Zusatz</label>
+      <label className="block pb-2 font-semibold" htmlFor="name">Name</label>
+      <input id="name" className="field" maxLength={120} autoComplete="off" enterKeyHint="done" value={called} onChange={(e) => setCalled(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void save() }} />
+      <label className="block pt-5 pb-2 font-semibold" htmlFor="menge">Menge und Zusatz</label>
       <input id="menge" className="field" maxLength={191} enterKeyHint="done" placeholder="zum Beispiel 2 l, laktosefrei" value={spec} onChange={(e) => setSpec(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void save() }} />
       {title('Markierung')}<MarkPicker marks={marks} onFlip={(m) => { setMarks(flipMark(marks, m)); setKeep(touchedMarks || undefined) }} />
       {(marks.length > 0 || usual.length > 0) && always_('Immer so markieren', keep && marks.length > 0, setKeep)}

@@ -11,7 +11,7 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 4. **Symbol nur, wenn es ohne Erklärung klar ist.** Sonst steht dort ein Wort oder das Wort daneben: ⏳ „noch 3 Tage“, ∞ „immer da“.
 5. **Eine Farbe.** Grün für alles, was man antippt oder sendet. Rot nur für Löschen, Leeres und „dringend“, Gelb für „läuft bald ab“, Angebot und Jahreszeit.
 6. **Alles hat einen Weg zurück.** Nach jeder Änderung kurz unten: was passiert ist und „Zurück“.
-7. **Jeder kann es bedienen, auch Senioren** (Wunsch vom 30.12.2026). Große Schrift, große Flächen, klare Wörter. Was per Wischen oder langem Drücken geht, hat auch einen sichtbaren Weg: „Entfernen“ im Menü ⋯, im Einkauf die Zeilenansicht mit Knopf je Artikel.
+7. **Jeder kann es bedienen, auch Senioren** (Wunsch vom 30.12.2026). Große Schrift, große Flächen, klare Wörter. Was per Wischen oder langem Drücken geht, hat auch einen sichtbaren Weg: der Papierkorb im Gericht-Blatt, im Einkauf die Zeilenansicht mit Knopf je Artikel.
 
 ## Wie viele Tipps
 
@@ -66,13 +66,13 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 - **Lang nach rechts wischen löscht**, mit „Zurück“. Kurz wischen federt zurück.
 - **Ideen gehören dem Haushalt:** hinzufügen, löschen, einplanen. Dazu Vorschläge aus eigenen Rezepten, lange nicht Gegessenem und bekannten Gerichten der Jahreszeit (`ideas.ts`), passend zur Ernährung. `✕` schlägt etwas nie wieder vor, abschaltbar in den Einstellungen.
 - Der grüne Knopf erscheint nur, wenn es Zutaten gibt. Ohne Zutaten keine leere Fläche und kein Hinweis.
-- Verschieben: Im Gericht-Blatt „Verschieben“, dann den Tag in der Woche antippen. Ist er belegt, wird getauscht.
+- Verschieben: im Gericht-Blatt auf den Kalender mit Pfeil, dann den Tag in der Woche antippen. Ist er belegt, wird getauscht.
 
 ## Gericht (ein Blatt für Woche und Rezepte)
 
 ```
  Linsen-Lasagne                    ◯  ✕
- 105 Min. · mittel · hat Saison: Lauch
+ 105 Min. · mittel · hat Saison: Lauch  ♥
 
  [        In Cookidoo öffnen  ↗       ]
 
@@ -85,17 +85,19 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 
  Notiz …
  ─────────────────────────────────────
- [      Verschieben      ]   ✓   ⋯
+    ✓       📅→       🗑       ⋯
 ```
 
 - Öffnet **in voller Höhe mit dem ganzen Rezept**, aus Woche, Ideen, Rezepten und Einkauf gleich.
 - **Der Name ist ein Eingabefeld**, antippen und ändern.
 - **Wer kocht** steht als Bild neben dem Titel, antippen öffnet die Auswahl.
 - `✓` heißt gekocht, noch ein Tipp nimmt es zurück.
+- **Verschieben und Löschen sind eigene Symbole** in der Fußzeile, nicht im Menü versteckt (Wunsch vom 30.12.2026). Löschen fragt nicht nach, „Zurück“ holt es wieder.
+- **Favorit** ist ein kleines Herz am rechten Rand neben den Eckdaten, blass oder gefüllt. In der Rezeptliste sitzt es klein an der Ecke des Bildes.
 - Nur ein Name: Titel, darunter leise „Link hinzufügen“ und „Zutaten hinzufügen“. Mehr nicht.
 - Kein Foto im Kopf. Hat das Rezept eins, steht es klein (56 px) neben dem Titel.
-- „Nicht einkaufen“ im Menü ⋯ nimmt die Zutaten dieses Gerichts heraus (`shop: false`). Dort auch: Bearbeiten, Duplizieren, Als Text kopieren, Nicht mehr vorschlagen, Entfernen.
-- Aus den Rezepten geöffnet steht unten „Einplanen“ und „An Bring!“.
+- „Nicht einkaufen“ im Menü ⋯ nimmt die Zutaten dieses Gerichts heraus (`shop: false`). Dort auch: Bearbeiten, Duplizieren, Als Text kopieren, Nicht mehr vorschlagen.
+- Aus den Rezepten geöffnet steht unten „Einplanen“, daneben Einkaufswagen (Zutaten an Bring!), Papierkorb und ⋯.
 - Passt eine Zutat nicht zur Ernährung des Haushalts (`unsuitable`), steht oben eine Zeile: „Nicht vegetarisch: Speck“. Nur ein Hinweis, nie eine Sperre.
 
 ## Rezepte
@@ -106,7 +108,7 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
  Favoriten   Schnell   Saison
 
  Kürbis-Curry                 30 Min.   ↗
- Linsen-Lasagne          ♥   105 Min.  TM
+ Linsen-Lasagne ♥            105 Min.  TM
  Tomatensuppe
 ```
 
@@ -134,7 +136,8 @@ Rein fürs Handy: eine Spalte, höchstens 480 px breit, auch am Notebook.
 ```
 
 - **Listen** als Reiter oben, ein Tipp wechselt, Zahl der offenen Artikel dahinter. `✎` öffnet „Listen verwalten“.
-- Kacheln mit kleinem Bild (28 px), Name, Menge. Antippen hakt ab, lange drücken öffnet Details: Menge, Markierung, auf andere Liste verschieben, „Immer auf diese Liste“. In den Einstellungen auch als Zeilen statt Kacheln, dann mit sichtbarem Knopf für die Details.
+- Kacheln mit kleinem Bild (28 px), Name, Menge. Antippen hakt ab, lange drücken öffnet Details: Name, Menge, Markierung, auf andere Liste verschieben, „Immer auf diese Liste“. In den Einstellungen auch als Zeilen statt Kacheln, dann mit sichtbarem Knopf für die Details.
+- **Name ändern:** Bring! kennt kein Umbenennen, deshalb kommt der alte Artikel weg und der neue dazu, in einem Schritt und mit „Zurück“. Steht der neue Name schon auf der Liste, bleibt dessen Text stehen und unserer kommt dahinter.
 - **Markierungen wie in Bring!:** Dringend, Angebot, Wenn’s passt. Mehrere zugleich, mit „Immer so markieren“ fest je Artikel, beim Schreiben einer Liste für alle auf einmal.
 - **Ganze Liste schreiben:** je Zeile ein Artikel. Was schon auf der Bring!-Liste steht, wird zusammengezählt (`Tomatenmark 1` und `Tomatenmark 1` wird `2`), das steht vorher in der Vorschau.
 - „Neu aus der Woche“ zugeklappt mit Zahl. Aufklappen zeigt die Auswahl mit Haken, den Zeitraum (Start: 7 Tage) und was im Haus ist. Gibt es nichts Neues, ist die Zeile weg.
@@ -187,8 +190,15 @@ Eine Seite, Gruppen untereinander. Die Zeilen entstehen aus `settings.ts`, nicht
 
 ## Erster Start
 
-1. Einladungslink oder Hauscode, dann Bring!-Anmeldung. Darunter ein Satz: Das Passwort wird nicht gespeichert.
-2. Liste wählen, Ernährung wählen. Fertig, die Woche ist offen und der Cursor steht auf heute.
+1. **Kurze Vorstellung:** drei Zeilen, was die App tut, ein Knopf „Los geht’s“. Mit Einladung steht dort gleich der Haushalt und „Mit Bring! mitmachen“ oder „Ohne Bring!-Konto mitmachen“. Wer auf diesem Handy schon angemeldet war, sieht sie nicht noch einmal.
+2. Einladungslink oder Hauscode, dann Bring!-Anmeldung. Darunter ein Satz: Das Passwort wird nicht gespeichert.
+3. Liste wählen, Ernährung wählen. Fertig, die Woche ist offen und der Cursor steht auf heute.
+
+## Aus anderen Apps teilen
+
+Ein geteilter Link kommt ohne Rückfrage auf den **nächsten freien Tag**, die Woche springt dorthin, „Zurück“ nimmt es weg. Alles andere (mehrere Links, Text, Liste) öffnet das Einfügen-Blatt.
+Android: Teilen-Menü der installierten App. iPhone: ein Kurzbefehl, einmal eingerichtet. Die Anleitung steht unter „Startbildschirm und Teilen“, erreichbar aus Einstellungen, Rezepten und Einfügen.
+Führt eine fremde Webseite auf `/teilen`, wird erst gefragt. Sonst könnte ein Link irgendwo im Netz euch etwas in die Woche setzen.
 
 ## Farben und Schrift
 

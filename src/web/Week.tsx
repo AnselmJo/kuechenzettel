@@ -18,7 +18,7 @@ import { weekdayOf } from '../core/import.ts'
 
 export function Week({ go }: { go: Go }) {
   const store = useStore(), toast = useToast(), send = useSend(), now = today(), s = store.settings
-  const [page, setPage] = useState(0), [busy, setBusy] = useState(false)
+  const [page, setPage] = useState(() => (go.day ? Math.max(0, Array.from({ length: 12 }, (_, i) => i).findIndex((i) => weekDays(now, i, s.weekStart).includes(go.day!))) : 0)), [busy, setBusy] = useState(false)
   const days = weekDays(now, page, s.weekStart), { placing, typing } = go
   const on = (date: string) => store.plan.filter((e) => e.date === date).sort((a, b) => order(a.course) - order(b.course))
   const ideas = store.plan.filter((e) => !e.date), gaps = fillEmptyDays(days.filter((d) => d >= now), store.plan, store.recipes.filter((r) => (r.course ?? 'main') === 'main'))

@@ -33,6 +33,7 @@ export const SYMBOLS = {
 "urgent": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"28\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M128 40v112\"/><path d=\"M128 208v1\"/></g>",
 "discounted": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M196 60 60 196\"/><circle cx=\"80\" cy=\"80\" r=\"26\"/><circle cx=\"176\" cy=\"176\" r=\"26\"/></g>",
 "convenient": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"128\" cy=\"128\" r=\"92\"/><path d=\"M128 72v56h40\"/></g>",
+"calendar-move": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M84 28v32M172 28v32M216 108V60a8 8 0 0 0-8-8H48a8 8 0 0 0-8 8v140a8 8 0 0 0 8 8h64M40 100h176\"/><path d=\"M140 172h84M192 140l32 32-32 32\"/></g>",
 "swap": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M48 88h152l-36-36M208 168H56l36 36\"/></g>",
 "share": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M128 152V32M88 68l40-36 40 36\"/><path d=\"M80 112H52v104h152V112h-28\"/></g>",
 }

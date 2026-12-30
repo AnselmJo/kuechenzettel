@@ -29,6 +29,15 @@ describe('Anmelden', () => {
   it('falsches Passwort wird klar gemeldet', async () => {
     await expect(new Bring({ baseUrl: fake.url }).login('test@example.org', 'falsch')).rejects.toMatchObject({ kind: 'login', message: 'E-Mail oder Passwort stimmt nicht.' })
   })
+  it('ohne Kennung oder Schlüssel in der Antwort wird niemand angemeldet, sonst teilten sich alle ein Konto', async () => {
+    for (const answer of [{ access_token: 'a', refresh_token: 'b', expires_in: 1 }, { uuid: 'user-1', expires_in: 1 }, { uuid: '', access_token: 'a', refresh_token: 'b' }]) await expect(new Bring({ fetch: async () => Response.json(answer) }).login('test@example.org', 'geheim')).rejects.toMatchObject({ kind: 'format' })
+  })
+  it('das Passwort folgt keiner Weiterleitung', async () => {
+    const asked: string[] = []
+    const http = (async (url: string, init: RequestInit) => { asked.push(`${url} ${init.redirect}`); return new Response(null, { status: 307, headers: { location: 'https://woanders.example/' } }) }) as unknown as typeof fetch
+    await expect(new Bring({ fetch: http }).login('test@example.org', 'geheim')).rejects.toMatchObject({ kind: 'busy' })
+    expect(asked).toEqual(['https://api.getbring.com/rest/v2/bringauth manual'])
+  })
   it('Listen und Mitglieder kommen aus Bring!', async () => {
     expect((await bring.lists()).map((l) => l.name)).toEqual(['Zuhause', 'Drogerie', 'Küchenzettel-Test'])
     expect((await bring.members(LIST)).map((m) => m.name)).toEqual(['Alex', 'Kim'])

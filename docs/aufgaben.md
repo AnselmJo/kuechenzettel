@@ -44,8 +44,8 @@ Alles in oberflaeche.md nachgetragen.
 
 - [ ] **2.1 GitHub:** erst privat anlegen, Prüf-Ablauf grün, prüfen dass keine Zugangsdaten im Verlauf sind, dann öffentlich.
   Privat angelegt am 30.12.2026, Verlauf ohne Zugangsdaten und ohne private Adressen. Öffentlich erst nach einem Ja des Nutzers.
-- [ ] **2.2 Cloudflare** (Nutzer): Konto ohne Zahlungsdaten, Zwei-Faktor an, veröffentlichen, `SECRET` und `HAUSCODE` setzen (README).
-  Fertig, wenn die Anmeldung von dort klappt. Blockt Bring! Anfragen von Cloudflare, ist Plan B dran (Aufgabe 5.4).
+- [x] **2.2 Cloudflare** (Nutzer, 30.12.2026): Konto ohne Zahlungsdaten, Zwei-Faktor an, veröffentlichen, `SECRET` und `HAUSCODE` setzen (README).
+  Fertig, wenn die Anmeldung von dort klappt. Vom Nutzer am echten Konto bestätigt. Blockt Bring! Anfragen von Cloudflare, ist Plan B dran (Aufgabe 5.4).
 - [x] **2.3 Anmelden und Haushalt:** Hauscode oder Einladung, Bring!, Liste, Ernährung. Einladungsseite `/einladung#…`. Das Geheimnis nach dem Lesen aus der Adresse entfernen.
 - [x] **2.4 live.ts:** `Backend` aus store.ts gegen den Server, `/live` verbinden, bei Abbruch mit `since` neu verbinden. Bei `gone` lokale Daten löschen und zur Anmeldung.
   Fertig, wenn zwei Browser dieselbe Woche sehen und Änderungen sofort erscheinen.
@@ -56,6 +56,14 @@ Alles in oberflaeche.md nachgetragen.
 - [x] **2.8 Link im Hintergrund:** Titel und Zutaten nachladen. Klappt es nicht, bleibt still der Link.
 - [x] **2.9 Durchgehender Test** im Browser gegen `wrangler dev` und Attrappe: anmelden, planen, senden, zurück, zweites Handy. Als `npm run test:app`.
 
+## Rückmeldung zu Phase 2 (30.12.2026)
+
+- [x] **Gericht-Blatt:** Löschen und Verschieben als eigene Symbole, Favorit als kleines Herz am Rand.
+- [x] **Aus Cookidoo teilen:** landet am nächsten freien Tag, Anleitung für iPhone und Android in der App.
+- [x] **Artikel auf der Einkaufsliste umbenennen**, mit Rückweg.
+- [x] **Kurze Vorstellung** vor der Anmeldung.
+- [x] **Sicherheit noch einmal durchgesehen**, gefundene Lücken geschlossen und mit Tests belegt (sicherheit.md, „Durchsicht vom 30.12.2026“).
+
 Halt: ab hier eine Woche im Alltag benutzen, dann weiter.
 
 ## Phase 3: Überall und offline
@@ -63,7 +71,7 @@ Halt: ab hier eine Woche im Alltag benutzen, dann weiter.
 - [ ] **3.1 Offline:** Stand in IndexedDB, Oberfläche per Service Worker. Beim Abmelden und bei `gone` alles löschen.
   Fertig, wenn die App im Flugmodus startet, die Woche zeigt und Änderungen später ankommen.
 - [ ] **3.2 Installieren:** Hinweis mit zwei Schritten, nur einmal.
-- [ ] **3.3 Teilen:** Android über das Teilen-Menü (Ziel `/teilen` ist fertig). iPhone über einen Kurzbefehl. Mit Cookidoo, ChatGPT, WhatsApp und Browser prüfen.
+- [ ] **3.3 Teilen:** Android über das Teilen-Menü, iPhone über einen Kurzbefehl, Anleitung in der App. Gebaut und im Browser geprüft (30.12.2026), am echten Handy offen. Mit Cookidoo, ChatGPT, WhatsApp und Browser prüfen.
 - [ ] **3.4 PDF und Foto:** PDF-Text im Handy lesen (pdf.js erst bei Bedarf). Foto mit fertiger Anweisung an die KI-App teilen.
 
 ## Phase 4: Komplett

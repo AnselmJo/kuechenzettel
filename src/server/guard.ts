@@ -4,9 +4,10 @@ import type { Env } from './worker.ts'
 
 export interface Limit { key: string; max: number; seconds: number }
 
-export class Guard extends DurableObject<Env> {
+export class Tally {
   private hits = new Map<string, number[]>()
 
+  full({ key, max, seconds }: Limit): boolean { return (this.hits.get(key) ?? []).filter((t) => Date.now() - t < seconds * 1000).length >= max }
   // Zählt den Versuch und sagt, ob er noch erlaubt ist
   allow(limits: Limit[]): boolean {
     const now = Date.now()
@@ -18,6 +19,11 @@ export class Guard extends DurableObject<Env> {
       return recent.length < max
     }).every(Boolean)
   }
+}
+
+export class Guard extends DurableObject<Env> {
+  private tally = new Tally()
+  allow(limits: Limit[]): boolean { return this.tally.allow(limits) }
 }
 
 // IPv6-Anschlüsse haben sehr viele Adressen, gezählt wird deshalb das Netz

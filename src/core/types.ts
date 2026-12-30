@@ -88,4 +88,5 @@ export interface BringChange {
   uuid?: string
   operation: BringOperation
   marks?: Mark[] // nur bei ATTRIBUTE_UPDATE: so soll es danach sein, leer = keine
+  was?: string // umbenannt: so hieß der Artikel vorher. Geht nicht an Bring!
 }

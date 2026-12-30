@@ -6,6 +6,9 @@ export const SHIELD: Record<string, string> = {
 }
 export const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => Response.json(data, { status, headers: { 'cache-control': 'no-store', ...SHIELD, ...headers } })
 
+// Ohne https könnte jeder im selben Netz mitlesen, auch das Passwort. Ausnahme ist nur der eigene Rechner beim Entwickeln
+export const unsafe = (url: URL) => url.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+
 // Liest höchstens max Bytes, auch wenn die Gegenseite keine oder eine falsche Größe nennt
 export async function readLimited(source: Request | Response, max: number): Promise<Uint8Array<ArrayBuffer> | undefined> {
   if (Number(source.headers.get('content-length') ?? 0) > max) return undefined

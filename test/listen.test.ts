@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createCatalog } from '../src/bring/catalog.ts'
 import { FALLBACK_ARTICLES } from '../src/bring/catalog-fallback.ts'
 import { bookSent, buildDemand, type NeedSource } from '../src/core/demand.ts'
-import { applyChanges, assignTo, bookedLists, fixedList, inverse, moveBooks, moveItem, splitByList, tickOff, visibleLists, type Book } from '../src/core/lists.ts'
+import { applyChanges, assignTo, bookedLists, fixedList, inverse, moveBooks, moveItem, planChange, splitByList, tickOff, visibleLists, type Book } from '../src/core/lists.ts'
 import { reconcile } from '../src/core/reconcile.ts'
 import { shortSpec } from '../src/core/spec.ts'
 import type { BringChange, BringItem } from '../src/core/types.ts'
@@ -47,6 +47,25 @@ describe('von Hand ändern', () => {
   it('verschieben lässt fremden Text auf der anderen Liste stehen', () => {
     const go = (there: BringItem[], spec = '2 l') => moveItem(list[0]!, spec, 'a', 'b', there, newId)[1]!.changes.map(({ spec, uuid }) => [spec, uuid?.slice(0, 3)])
     expect([go([]), go([item('9', 'Milch', 'bio')]), go([item('9', 'Milch', '2 l')]), go([item('9', 'Milch', 'x'.repeat(190))])]).toEqual([[['2 l', 'neu']], [['bio + 2 l', '9']], [], [['2 l', 'neu']]])
+  })
+  it('umbenennen: neuer Name, gleiche Liste, mit Weg zurück', () => {
+    const lists = new Map([['a', list]]), read = (l: string) => lists.get(l) ?? []
+    const run = (parts: ReturnType<typeof moveItem>, trusted = false) => { const plan = planChange(parts, read, trusted); for (const p of plan.parts) lists.set(p.listUuid, applyChanges(read(p.listUuid), p.changes)); return plan }
+    const names = () => read('a').map((i) => `${i.itemId}: ${i.specification}`).sort()
+    const { back, gone } = run(moveItem({ ...list[1]!, marks: ['urgent'] }, 'dunkel', 'a', 'a', list, newId, 'Vollkornbrot'))
+    expect([names(), gone, read('a').find((i) => i.itemId === 'Vollkornbrot')?.marks]).toEqual([['Milch: 1 l', 'Milch: für Oma', 'Vollkornbrot: dunkel'], [], ['urgent']])
+    run(back, true)
+    expect(names()).toEqual(['Brot: ', 'Milch: 1 l', 'Milch: für Oma'])
+    // Den neuen Namen gibt es schon: dort steht danach beides
+    run(moveItem(list[1]!, 'dunkel', 'a', 'a', list, newId, 'Milch'))
+    expect(names()).toEqual(['Milch: 1 l + dunkel', 'Milch: für Oma'])
+  })
+  it('umbenennen, was gerade jemand abgehakt hat, bringt nichts zurück', () => {
+    expect(planChange(moveItem(list[1]!, '', 'a', 'a', list, newId, 'Vollkornbrot'), () => [list[0]!]).gone.length).toBeGreaterThan(0)
+  })
+  it('unsere Vermerke bleiben beim Umbenennen, wo sie sind', () => {
+    const book: Book = { rows: [{ source: 'x', itemId: 'Brot', name: 'Brot', amounts: [] } as unknown as Book['rows'][number]], written: [] }
+    expect(moveBooks(moveItem(list[1]!, '', 'a', 'a', list, newId, 'Vollkornbrot'), () => book).get('a')!.rows).toHaveLength(1)
   })
 })
 

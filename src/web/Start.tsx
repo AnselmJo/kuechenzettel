@@ -3,9 +3,10 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { List } from '../core/lists.ts'
 import { DIETS, type Diet } from '../core/diet.ts'
 import { App } from './App.tsx'
-import { api, ApiError, lastHome, Live, type Me } from './live.ts'
+import { api, ApiError, keep, kept, lastHome, Live, type Me } from './live.ts'
 import { retryLinks } from './links.ts'
 import { store, useStore } from './store.ts'
+import type { SymbolName } from './symbols.ts'
 import { Icon, reason, Sheet } from './ui.tsx'
 
 interface Signed { name: string; lists: List[]; found: { key: string; name: string }[]; household?: string }
@@ -30,6 +31,7 @@ export function Start({ demo }: { demo?: () => Promise<void> }) {
     await live.open()
     clearTimeout(late)
     if (setup && setup.diet !== store.settings.diet) store.do(`Ernährung: ${setup.diet}`, [{ type: 'setting', id: 'app', patch: { diet: setup.diet } }])
+    keep('kennt', '1')
     setInvite(undefined); setView({ at: 'app', fresh: Boolean(setup) })
     void live.loadCatalog(); setTimeout(retryLinks, 3000)
   }, [])
@@ -86,28 +88,44 @@ function BringFields() {
 }
 const read = (form: HTMLFormElement) => Object.fromEntries(new FormData(form)) as Record<string, string>
 
+const HELLO: [SymbolName, string, string][] = [
+  ['calendar-blank', 'Woche planen', 'Ein Name genügt, oder ein Link aus Cookidoo'],
+  ['shopping-cart-simple', 'Einkaufen mit Bring!', 'Zutaten mit einem Tipp auf eure Liste'],
+  ['user-plus', 'Gemeinsam', 'Alle im Haushalt sehen sofort dasselbe'],
+]
+// Zuerst kurz, worum es geht. Wer schon einmal angemeldet war, landet gleich beim Formular
 function Login({ why, invite, onDone }: { why: string; invite: string | undefined; onDone: (signed: Signed, code: string) => void }) {
-  const { busy, bad, run } = useWork(), [home, setHome] = useState<string>(), [guest, setGuest] = useState(false), [ended, setEnded] = useState(false)
+  const { busy, bad, run } = useWork(), [home, setHome] = useState<string>(), [step, setStep] = useState<'hello' | 'bring' | 'guest'>(!invite && (why || kept('kennt')) ? 'bring' : 'hello'), [ended, setEnded] = useState(false)
   useEffect(() => { if (invite) api<{ name: string }>('POST', '/api/einladung/ansehen', { invite }).then((r) => setHome(r.name), () => setEnded(true)) }, [invite])
-  const invited = invite && !ended
-  if (guest && invited) return (
+  const invited = invite && !ended, back = <button type="button" className="link justify-self-center" onClick={() => setStep('hello')}>Zurück</button>
+  if (step === 'hello') return (
+    <Frame title={invited ? `Einladung zu „${home ?? '…'}“` : 'Was essen wir, und was fehlt noch?'}>
+      {ended && <p className="card m-0 px-5 py-3 text-warn" role="status">Diese Einladung ist abgelaufen. Lass dir eine neue schicken.</p>}
+      <ul className="card m-0 grid list-none gap-4 p-5">{HELLO.map(([icon, title, text]) => <li key={icon} className="flex items-center gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-soft text-blue"><Icon name={icon} size={28} /></span><span className="leading-snug"><b className="block">{title}</b><span className="text-mute">{text}</span></span></li>)}</ul>
+      <div className="grid gap-3">
+        <button className="btn btn-go" onClick={() => setStep('bring')}>{invited ? 'Mit Bring! mitmachen' : 'Los geht’s'}</button>
+        {invited && <button className="btn" onClick={() => setStep('guest')}>Ohne Bring!-Konto mitmachen</button>}
+      </div>
+      <p className="m-0 text-center text-sm text-mute">Kostenlos und ohne Werbung. Nicht verbunden mit Bring! oder Cookidoo</p>
+    </Frame>
+  )
+  if (step === 'guest' && invited) return (
     <Frame title={`Einladung zu „${home ?? '…'}“`}>
       <form className="card grid gap-4 p-5" onSubmit={(e) => { e.preventDefault(); const { name = '' } = read(e.currentTarget); void run(async () => { const r = await api<{ name: string; household: string }>('POST', '/api/gast', { name, invite }); onDone({ name: r.name, lists: [], found: [], household: r.household }, '') }) }}>
         <Field label="Wie heißt du?" name="name" required maxLength={40} autoComplete="given-name" autoCapitalize="words" autoFocus />
-        <Wrong text={bad} /><button className="btn btn-go" disabled={busy}>{busy ? 'Einen Moment …' : 'Mitmachen'}</button><button type="button" className="link justify-self-center" onClick={() => setGuest(false)}>Doch mit Bring! anmelden</button>
+        <Wrong text={bad} /><button className="btn btn-go" disabled={busy}>{busy ? 'Einen Moment …' : 'Mitmachen'}</button>{back}
       </form>
     </Frame>
   )
   return (
-    <Frame title={invited ? `Einladung zu „${home ?? '…'}“` : 'Woche planen, Einkaufen mit Bring!'}>
+    <Frame title={invited ? `Einladung zu „${home ?? '…'}“` : 'Mit Bring! anmelden'}>
       {(why || ended) && <p className="card m-0 px-5 py-3 text-warn" role="status">{ended ? 'Diese Einladung ist abgelaufen. Lass dir eine neue schicken.' : why}</p>}
       <form className="card grid gap-4 p-5" onSubmit={(e) => { e.preventDefault(); const { email = '', password = '', code = '' } = read(e.currentTarget); void run(async () => onDone(await api<Signed>('POST', '/api/anmelden', { email, password, ...(invited ? { invite } : { code }) }), code)) }}>
-        {!invited && <Field label="Hauscode" hint="Den kennt, wer den Küchenzettel eingerichtet hat" name="code" type="password" autoComplete="off" required maxLength={200} />}
+        {!invited && <Field label="Hauscode" hint="Kennst du ihn nicht? Lass dir einen Einladungslink schicken, dann brauchst du keinen" name="code" type="password" autoComplete="off" required maxLength={200} />}
         <BringFields />
         <Wrong text={bad} /><button className="btn btn-go" disabled={busy}>{busy ? 'Einen Moment …' : 'Anmelden'}</button>
-        {invited && <button type="button" className="link justify-self-center" onClick={() => setGuest(true)}>Ohne Bring!-Konto mitmachen</button>}
+        {back}
       </form>
-      <p className="m-0 text-center text-sm text-mute">Inoffiziell, nicht verbunden mit Bring!</p>
     </Frame>
   )
 }

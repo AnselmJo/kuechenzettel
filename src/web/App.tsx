@@ -1,28 +1,43 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { parseImport } from '../core/import.ts'
+import { freeDay, linkTitle, planDish } from '../core/plan.ts'
 import { shown } from './bereiche.ts'
 import { Dish } from './Dish.tsx'
 import type { Go, Placing, Tab } from './go.ts'
+import { longDay } from './dates.ts'
+import { fillLinks } from './links.ts'
 import { Connect } from './Start.tsx'
-import { store as shared, today, useStore } from './store.ts'
+import { newId, store as shared, today, useStore } from './store.ts'
 import { Icon, IconButton, ToastHost, useToast } from './ui.tsx'
 
 // Was nicht zum ersten Bild gehört, kommt direkt danach. Beim Antippen ist es dann schon da
 const sheets = () => import('./sheets.ts')
 const Settings = lazy(async () => ({ default: (await sheets()).Settings })), Lists = lazy(async () => ({ default: (await sheets()).Lists })), Season = lazy(async () => ({ default: (await sheets()).Season }))
-const History = lazy(async () => ({ default: (await sheets()).History })), Paste = lazy(async () => ({ default: (await sheets()).Paste })), Ideas = lazy(async () => ({ default: (await sheets()).Ideas }))
+const History = lazy(async () => ({ default: (await sheets()).History })), Paste = lazy(async () => ({ default: (await sheets()).Paste })), Ideas = lazy(async () => ({ default: (await sheets()).Ideas })), Phone = lazy(async () => ({ default: (await sheets()).Phone }))
 
 // Aus anderen Apps geteilt (Android: Teilen-Menü, iPhone: Kurzbefehl): /teilen?text=…
+// Ein einzelner Link kommt gleich auf den nächsten freien Tag. ask: Eine fremde Seite hat hierher geführt (worker.ts), dann entscheidet man selbst
 const sharedText = () => {
   if (location.pathname !== '/teilen') return undefined
   const p = new URLSearchParams(location.search), body = `${p.get('text') ?? ''}\n${p.get('url') ?? ''}`.trim()
   const text = /https?:/.test(body) && p.get('title') && !body.includes(p.get('title')!) ? `${p.get('title')}\n${body}` : body // der Titel ist nur bei Links nützlich
   history.replaceState(null, '', '/')
-  return text || undefined
+  return text ? { text, ask: p.has('fragen') } : undefined
+}
+function planShared(text: string): { date: string; said: string; seq: number } | undefined {
+  const got = parseImport(text, { today: today() })
+  if (got.kind !== 'links' || got.links.length !== 1) return undefined
+  const url = got.links[0]!, date = freeDay(shared.plan, today()), title = (got.title ?? '').replace(/\s*[-–|]\s*Cookidoo.*$/i, '')
+  const { title: name, records } = planDish({ title, url }, date, [], { recipes: shared.recipes, servings: shared.settings.servings, by: shared.backend.me.id, newId })
+  const seq = shared.do(`${name} geplant`, records)
+  fillLinks(records)
+  return { date, said: `${name === linkTitle(url) ? 'Rezept' : name} am ${longDay(date)}`, seq }
 }
 
 // Meldungen ohne eigenen Tipp: der Server hat etwas abgelehnt, oder warum man hier gelandet ist
-function Voice({ notice }: { notice: string }) {
+function Voice({ notice, planned }: { notice: string; planned: ReturnType<typeof planShared> }) {
   const toast = useToast()
+  useEffect(() => { if (planned) toast({ text: planned.said, undo: () => shared.undo(planned.seq) }) }, [toast, planned])
   useEffect(() => { shared.say = (text) => toast({ text, tone: 'bad' }); if (notice) toast({ text: notice }); return () => { shared.say = () => {} } }, [toast, notice])
   return null
 }
@@ -30,12 +45,13 @@ function Voice({ notice }: { notice: string }) {
 // fresh: gerade eingerichtet, dann steht der Cursor auf heute
 export function App({ fresh = false, notice = '' }: { fresh?: boolean; notice?: string }) {
   const store = useStore(), areas = shown(store.settings), { theme, size } = store.settings
-  const [tab, setTab] = useState<Tab>(() => (shared.settings.start === 'einkauf' ? 'shopping' : 'week')), [dish, setDish] = useState<{ entry?: string; recipe?: string }>(), [pasting, setPasting] = useState<{ text: string; from?: Tab; list?: string | undefined } | undefined>(() => { const text = sharedText(); return text ? { text } : undefined }), [open, setOpen] = useState<Parameters<Go['open']>[0]>(), [placing, setPlacing] = useState<Placing>(), [typing, setTyping] = useState<string | undefined>(fresh ? today() : undefined), [preview, setPreview] = useState<number>()
+  const [from] = useState(sharedText), [planned] = useState(() => (from && !from.ask ? planShared(from.text) : undefined))
+  const [tab, setTab] = useState<Tab>(() => (shared.settings.start === 'einkauf' && !planned ? 'shopping' : 'week')), [dish, setDish] = useState<{ entry?: string; recipe?: string }>(), [pasting, setPasting] = useState<{ text: string; from?: Tab; list?: string | undefined } | undefined>(from && !planned ? { text: from.text } : undefined), [open, setOpen] = useState<Parameters<Go['open']>[0]>(), [placing, setPlacing] = useState<Placing>(), [typing, setTyping] = useState<string | undefined>(fresh ? today() : undefined), [preview, setPreview] = useState<number>()
   useEffect(() => { Object.assign(document.documentElement.dataset, { theme, size }) }, [theme, size])
   useEffect(() => { void shared.loadLists(); sheets().catch(console.error) }, [])
   const page = areas.find((a) => a.id === tab) ?? areas[0]!, Page = page.page
   const go: Go = {
-    tab: (t, days) => { setTab(t); setPreview(days); setOpen(undefined); setPlacing(undefined); setTyping(undefined); scrollTo(0, 0) }, dish: setDish, paste: (text = '', list) => setPasting({ text, from: page.id, list }), open: setOpen, placing, preview, typing, type: setTyping,
+    tab: (t, days) => { setTab(t); setPreview(days); setOpen(undefined); setPlacing(undefined); setTyping(undefined); scrollTo(0, 0) }, dish: setDish, paste: (text = '', list) => setPasting({ text, from: page.id, list }), open: setOpen, day: planned?.date, placing, preview, typing, type: setTyping,
     place: (what) => { setPlacing(what); setTyping(undefined); setDish(undefined); if (what) { setTab('week'); setOpen(undefined); scrollTo(0, 0) } },
   }
   const button = ({ id, name, icon }: (typeof areas)[number]) => (
@@ -61,12 +77,13 @@ export function App({ fresh = false, notice = '' }: { fresh?: boolean; notice?: 
       {open === 'history' && <History onClose={() => setOpen(undefined)} />}
       {open === 'lists' && <Lists onClose={() => setOpen(undefined)} />}
       {open === 'ideas' && <Ideas go={go} onClose={() => setOpen(undefined)} />}
+      {open === 'phone' && <Phone onClose={() => setOpen(undefined)} />}
       {open === 'season' && <Season go={go} onClose={() => setOpen(undefined)} />}
       {dish && <Dish key={dish.entry ?? dish.recipe} of={dish} go={go} onClose={() => setDish(undefined)} />}
       {pasting && <Paste {...pasting} go={go} onClose={() => setPasting(undefined)} />}
       </Suspense>
       {store.asking && <Connect />}
-      <Voice notice={notice} />
+      <Voice notice={notice} planned={planned} />
     </ToastHost>
   )
 }

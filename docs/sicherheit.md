@@ -13,10 +13,13 @@ Absolut dicht ist nichts. Hier steht, wovor die App schützt, wie, und was bleib
 | Gefahr | Schutz | Geprüft |
 |---|---|---|
 | Fremde probieren über den Server Bring!-Passwörter durch | Tür: ohne Hauscode, Einladung oder bestehende Anmeldung wird Bring! nicht gefragt und keine Datenbank geweckt. Dahinter Bremse je Anschluss und insgesamt | server-test |
+| Fremde raten den Hauscode | mindestens 12 Zeichen, nach der README 24 zufällige. Nach zehn falschen Versuchen je Anschluss zehn Minuten Pause, auch für den richtigen | https.test |
+| Jemand liest im selben Netz mit | nur https: Die Seite leitet um, alle Wege dahinter lehnen ab, bevor etwas gelesen wird. Danach merkt sich der Browser https für ein Jahr | https.test |
 | Passwort gelangt in falsche Hände | wird einmal an Bring! weitergereicht, nie gespeichert, nie geloggt | Code, Sicherung im server-test |
 | Datenbank wird ausgelesen | Bring!-Zugang liegt verschlüsselt (AES-GCM), gebunden an die Person. Sitzungen und Einladungen nur als Fingerabdruck | sicherheit.test |
 | Sitzung wird gestohlen | Cookie nur über HTTPS, für Skripte unsichtbar, nur für diese Adresse, nie von fremden Seiten aus. Läuft nach 180 Tagen ohne Nutzung ab, höchstens 20 Geräte | server-test |
 | Fremde Webseite löst etwas aus | jede Änderung und die Live-Verbindung verlangen die eigene Herkunft | server-test |
+| Link im Netz setzt etwas in die Woche (`/teilen`) | nur was aus dem Teilen-Menü oder einem Kurzbefehl kommt, wird gleich eingeplant. Kommt man von einer anderen Seite, fragt die App erst | server-test, app-test |
 | Eingeschleuste Skripte | strenge Inhaltsregel (`public/_headers`), Links nur http und https, Bilder am Inhalt erkannt | server-test, gerichte.test |
 | Handy verloren | „überall abmelden“ trennt alle Geräte sofort | server-test |
 | Entferntes Mitglied kommt zurück | Entfernen macht alle Einladungen ungültig und sperrt auch den Weg über die Bring!-Liste, bis der Besitzer neu einlädt | server-test |
@@ -39,6 +42,16 @@ Absolut dicht ist nichts. Hier steht, wovor die App schützt, wie, und was bleib
 - `SECRET` und `HAUSCODE` zufällig erzeugen (README) und nur im Passwortspeicher aufheben. Nie ins Projekt, nie in einen Chat
 - Bei GitHub „Secret scanning“ und „Push protection“ einschalten
 - Verdacht auf Missbrauch: Bring!-Passwort ändern, `SECRET` neu setzen. Das meldet alle ab und macht gespeicherte Zugänge unlesbar
+
+## Durchsicht vom 30.12.2026
+
+Der ganze Server und die App, einmal beim Schreiben und einmal unabhängig gelesen. Gefunden und geschlossen:
+
+1. Die App ließ sich auch ohne https öffnen und nahm dort Anmeldungen an
+2. Falsche Hauscodes wurden nicht gezählt
+3. Eine Übergabe konnte sich mit einer Kennung, die nur der Server vergibt, aus dem Verlauf heraushalten
+4. Wurde Bring! getrennt, während gerade ein neuer Schlüssel kam, wurde der noch gespeichert
+5. Nach „Konto löschen“ scheiterte die nächste Anmeldung
 
 ## Was bleibt
 

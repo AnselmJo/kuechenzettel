@@ -14,7 +14,8 @@ Alles gehört zu Version 1. **Kern ja** heißt: Logik oder Server fertig und get
 | Aus der Woche löschen | lang nach rechts wischen oder im Menü, rückgängig | ja | Rückmeldung |
 | Antippen öffnet das ganze Rezept | ein Tipp, kein Zwischenblatt | – | 1.3 |
 | Mehrere Wochen voraus, beginnt heute oder montags | blättern, heute hervorgehoben | ja | 1.2 |
-| Verschieben und tauschen | belegter Tag tauscht, Gang bleibt | ja | 1.3 |
+| Verschieben und löschen | eigene Symbole im Gericht-Blatt, „Zurück“ holt Gelöschtes wieder | ja | Rückmeldung |
+| Tauschen | belegter Tag tauscht, Gang bleibt | ja | 1.3 |
 | Mehrere Gerichte am Tag mit Gängen | Frühstück, Vorspeise, Hauptgericht, Beilage, Nachspeise | ja | 1.2 |
 | Ideen je Haushalt | hinzufügen, löschen, einplanen, dazu Vorschläge nach Rezepten und Jahreszeit | ja | 1.2, Rückmeldung |
 | Leere Tage füllen | erst Ideen, dann lange nicht Gekochtes, rückgängig | ja | 1.2 |
@@ -51,6 +52,7 @@ Alles gehört zu Version 1. **Kern ja** heißt: Logik oder Server fertig und get
 | **Mehrere Listen** | Reiter, Auswahl, Reihenfolge, Hauptliste | ja | 1.5, 1.6 |
 | Artikel mit fester Liste | Zahnpasta landet immer in der Drogerie | ja | 1.6 |
 | Zwischen Listen verschieben, abhaken, leeren | rückgängig | ja | 2.7 |
+| Artikel umbenennen | neuer Name auf der Bring!-Liste, rückgängig | ja | Rückmeldung |
 | Markierungen: dringend, Angebot, wenn’s passt | gehen an Bring! mit, fest je Artikel oder für alle auf einmal | ja, am echten Konto offen | Rückmeldung |
 | Geschriebene Liste mit der Bring!-Liste zusammenzählen | Tomatenmark 1 und 1 wird 2 | ja | Rückmeldung |
 | Einlesen und ausgeben | Text für KI, Abhakliste, CSV, JSON, alles wieder einfügbar | ja | 1.5 |
@@ -65,7 +67,7 @@ Alles gehört zu Version 1. **Kern ja** heißt: Logik oder Server fertig und get
 | Art mit einem Tipp ändern | Gerichte oder Einkaufsliste | ja | 1.9 |
 | Menge vorn oder hinten, Untertitel, Unklares markiert | alle Beispiele in formate.md | ja | 1.9 |
 | Anweisung für KI kopieren | Liste, Rezept, Woche nur mit Namen, Woche mit Rezepten, Kochen mit Vorräten | ja | 1.9 |
-| Aus jeder App teilen | Android Teilen-Menü, iPhone Kurzbefehl | Ziel ja | 3.3 |
+| Aus jeder App teilen | Android Teilen-Menü, iPhone Kurzbefehl. Ein Link landet am nächsten freien Tag | ja, am echten Handy offen | 3.3 |
 | PDF, Foto und Screenshot | Text im Handy gelesen oder an die KI-App geteilt | nein | 3.4 |
 
 ## Vorrat
