@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { prompts } from '../src/core/ai.ts'
 import { exportLists, exportRecipe, exportWeek, type ExportList } from '../src/core/export.ts'
 import { parseImport } from '../src/core/import.ts'
-import { consumption, expiring, expiryText, missing, restock, shelves, stockUp, type ListBook } from '../src/core/pantry.ts'
+import { answer, consumption, expiring, expiryText, missing, restock, shelves, stockUp, type ListBook } from '../src/core/pantry.ts'
 import { bundle, withDirect, type Area, type HistoryRow } from '../src/core/bundles.ts'
 import { guessCourse } from '../src/core/course.ts'
 import { comingSoon, fromStore, inSeason, seasonal } from '../src/core/season.ts'
@@ -80,6 +80,10 @@ describe('Nach dem Einkauf und leere Tage', () => {
     expect(restock([book()], stock, done, catalog)).toEqual([])
     expect(restock([book({ sendId: undefined })], stock, done, catalog)).toEqual([]) // ein Artikel zog auf eine andere Liste um
     expect(restock([book({ sendId: 's2', written: [sent('Milch')] })], stock, done, catalog).map((b) => b.name)).toEqual(['Milch'])
+  })
+  it('die Antwort gilt je Artikel, auch für Listen, die dieses Handy nicht kennt', () => {
+    const shown = restock([book({ written: [sent('Milch')], open: [] })], stock, {}, catalog)
+    expect(answer({ Seife: 's9', Uralt: 's0' }, shown, [sent('Milch'), sent('Seife')])).toEqual({ Milch: 's1', Uralt: null }) // Seife steht auf einer anderen Liste und bleibt beantwortet
   })
   it('dazulegen: addiert, rechnet um, legt neu an', () => {
     const g = (value: number): Amount => ({ value, unit: 'g', dimension: 'mass' })

@@ -1,6 +1,6 @@
 // Bindeglied zwischen Speicher und Kern: Bedarf berechnen und absenden.
-import { useCallback } from 'react'
-import { buildDemand, sourcesFromPlan, type Need } from '../core/demand.ts'
+import { useCallback, useRef } from 'react'
+import { buildDemand, sourcesFromPlan, stillHave, type Need } from '../core/demand.ts'
 import { bookedLists, splitByList } from '../core/lists.ts'
 import { fixedMarks, joinMarks } from '../core/marks.ts'
 import { restock, type Bought, type ListBook } from '../core/pantry.ts'
@@ -16,7 +16,7 @@ export function needsForRange(from: string, to: string): { needs: Need[]; remove
   return { needs: buildDemand({ sources: sourcesFromPlan(plan, recipeMap, from, to), catalog, sent, removed, ...athome() }), removed }
 }
 // Was schon da ist: Vorrat, Grundzutaten und beim Durchgehen Abgewähltes
-const athome = () => { const { pantry, settings: s } = store, now = today(); return { pantry: s.pantry ? pantry : [], staples: s.staples, have: Object.fromEntries(Object.entries(s.have).filter(([, day]) => day >= now)) } }
+const athome = () => { const { pantry, settings: s } = store; return { pantry: s.pantry ? pantry : [], staples: s.staples, have: stillHave(s.have, today()) } }
 // Ein Rezept, das nicht geplant ist
 export const needsForRecipe = (dish: string, ingredients: Ingredient[]): Need[] => buildDemand({ sources: [{ id: `import:${newId()}`, dish, date: today(), ingredients }], catalog: store.catalog, ...athome() })
 
@@ -34,12 +34,21 @@ const listName = (id: string) => store.lists.find((l) => l.listUuid === id)?.nam
 interface More {
   removed?: string[]; target?: string
   wish?: (n: Need) => string | undefined // im Text ausdrücklich genannte Liste
+  onSent?: (needs: Need[]) => void // das ist angekommen, auch wenn anderes scheitert
   recount?: () => { needs: Need[]; removed: string[] } // hat gerade jemand anderes gesendet, wird damit neu gerechnet
 }
+// Was zu keinem geplanten Gericht gehört, steht in keinem Buch
+const loose = (n: Need) => n.parts.every((p) => p.source.startsWith('import:')), keyOf = (n: Need) => JSON.stringify([n.itemId, n.parts.map((p) => [p.variant, p.amounts])])
 // Verteilt auf die Listen, je Liste eine Übergabe. „Zurück“ nimmt alle zurück
 export function useSend() {
   const toast = useToast()
-  return useCallback(async (needs: Need[], more: More = {}): Promise<boolean> => {
+  // Klappt nur ein Teil oder geht die Antwort verloren, darf der zweite Versuch nichts doppelt senden. tries: Kennung je Versuch, done: was sicher angekommen ist
+  const memo = useRef({ tries: new Map<string, { sendId: string; items: string[] }>(), done: new Set<string>() })
+  return useCallback(async (all: Need[], more: More = {}): Promise<boolean> => {
+    const { tries, done } = memo.current
+    for (const { sendId, items } of tries.values()) if (store.history.some((h) => h.send?.id === sendId)) items.forEach((k) => done.add(k))
+    const needs = all.filter((n) => !(loose(n) && done.has(keyOf(n))))
+    if (!needs.some((n) => n.checked) && all.some((n) => n.checked)) { tries.clear(); done.clear(); toast({ text: 'Steht schon alles auf der Liste' }); return true }
     if (!needs.some((n) => n.checked)) return false
     const { account } = store.backend
     if (account && !account.bring) { try { location.assign(await account.official(needs.filter((n) => n.checked), 'Einkauf')); return true } catch (error) { toast({ text: reason(error), tone: 'bad' }); return false } }
@@ -49,12 +58,16 @@ export function useSend() {
     const sent: { seq: number; text: string }[] = [], failed: string[] = [], notes = new Set<string>(), { settings } = store
     let count = 0, whole = true
     const pass = async (all: Need[], removed: string[], again: boolean): Promise<void> => {
-      const done = all.filter((n) => n.checked).map((n) => { const marks = joinMarks(n.marks, fixedMarks(settings.marks, n.itemId)); return { ...n, ...(marks.length && { marks }) } })
-      const jobs = splitByList(done, more.target ?? store.main, settings.assign, store.lists.map((l) => l.listUuid), bookedLists(done, removed, store.sentRows), more.wish && ((n) => more.wish!(all.find((x) => x.itemId === n.itemId)!)))
+      const ready = all.filter((n) => n.checked).map((n) => { const marks = joinMarks(n.marks, fixedMarks(settings.marks, n.itemId)); return { ...n, ...(marks.length && { marks }) } })
+      const jobs = splitByList(ready, more.target ?? store.main, settings.assign, store.lists.map((l) => l.listUuid), bookedLists(ready, removed, store.sentRows), more.wish && ((n) => more.wish!(all.find((x) => x.itemId === n.itemId)!)))
       const retry = (await Promise.all(jobs.map(async ({ listUuid, items }) => {
+        const free = items.every(loose), keys = items.map(keyOf), key = `${listUuid} ${keys.join()}`, sendId = (free && tries.get(key)?.sendId) || crypto.randomUUID()
+        if (free) tries.set(key, { sendId, items: keys })
         try {
-          const { seq, note } = await store.linked(() => store.backend.send({ sendId: crypto.randomUUID(), listUuid, needs: items, removed, ledger: store.sent(listUuid).version, showDishes: settings.showDishes }))
+          const { seq, note } = await store.linked(() => store.backend.send({ sendId, listUuid, needs: items, removed, ledger: store.sent(listUuid).version, showDishes: settings.showDishes }))
           sent.push({ seq, text: `${items.length === 1 ? items[0]!.name : items.length} auf ${listName(listUuid)}` }); count += items.length
+          if (free) keys.forEach((k) => done.add(k))
+          more.onSent?.(items)
           if (note) notes.add(note)
           await store.loadList(listUuid)
           return []
@@ -73,7 +86,8 @@ export function useSend() {
     }
     await pass(needs, more.removed ?? [], true)
     const text = [sent.length === 1 && whole && count > 1 ? `${count} an Bring! gesendet` : sent.map((s) => s.text).join(', ') || (failed.length ? '' : 'Steht schon alles auf der Liste'), ...failed, ...notes].filter(Boolean).join('. ')
-    toast({ text, ...((failed.length || notes.size) && { tone: 'bad' as const }), ...(sent.length && { undo: () => store.undo(...sent.map((s) => s.seq)) }) })
+    toast({ text, ...((failed.length || notes.size) && { tone: 'bad' as const }), ...(sent.length && { undo: () => { tries.clear(); done.clear(); store.undo(...sent.map((s) => s.seq)) } }) })
+    if (!failed.length) { tries.clear(); done.clear() }
     return !failed.length
   }, [toast])
 }

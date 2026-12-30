@@ -54,7 +54,9 @@ describe('Text aus ChatGPT, WhatsApp und Browser', () => {
   })
   it('eine Bitte als Satz', () => {
     expect(list('Kannst du noch Milch, 6 Eier und Brot mitbringen?')).toEqual(['Milch', 'Eier 6', 'Brot'])
-    expect(list('Bringst du bitte Butter mit?')).toEqual(['Butter']); expect(list('Wir brauchen noch Mehl und 2 Zitronen')).toEqual(['Mehl', 'Zitronen 2'])
+    expect(list('Bringst du bitte Butter mit?')).toEqual(['Butter'])
+    const soup = shared('Rezept: Nudeln\nZutaten:\n500 g Nudeln\nZubereitung:\nBring 2 l Wasser mit Salz zum Kochen und gib die Nudeln hinein.'); expect(soup.kind === 'recipes' && soup.recipes[0]!.steps).toEqual(['Bring 2 l Wasser mit Salz zum Kochen und gib die Nudeln hinein.']) // im Rezept ist es ein Schritt
+    expect(list('Wir brauchen noch Mehl und 2 Zitronen')).toEqual(['Mehl', 'Zitronen 2'])
   })
   it('Daten: ein Artikel, der so ähnlich anfängt, bleibt', () => expect(list('Brauner Zucker 500 g\nMitbringsel\nKannenreiniger')).toEqual(['Brauner Zucker 500', 'Mitbringsel', 'Kannenreiniger']))
   it('ChatGPT: Personen und Zeit in einer Zeile, Geplauder fällt weg', () => {

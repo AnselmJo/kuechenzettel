@@ -11,5 +11,5 @@ const run = (part: string) => new Promise<number>((done) => {
   child.stdout.on('data', (d) => (output += d)); child.stderr.on('data', (d) => (output += d))
   child.on('close', (code) => { console.log(`\nApp-Test: ${part}\n\n${output}`); done(code ?? 1) })
 })
-const codes = await Promise.all(['ablauf', 'extras', 'teilen'].map(run))
+const codes = await Promise.all(['ablauf', 'extras', 'teilen', 'doppelt'].map(run))
 process.exit(codes.some(Boolean) ? 1 : 0)

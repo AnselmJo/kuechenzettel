@@ -52,7 +52,7 @@ export interface ListBook { sendId?: string | undefined; written: Written[]; ope
 export interface Bought { itemId: string; name: string; amount: Amount; sendId: string; item?: PantryItem }
 export type Stored = Record<string, string> // schon beantwortet: Artikel und die Übergabe, zu der die Antwort gehört
 
-const answered = (stored: Stored, itemId: string, sendId?: string) => itemId in stored && (!sendId || stored[itemId] === sendId)
+export const answered = (stored: Stored, itemId: string, sendId?: string) => Object.hasOwn(stored, itemId) && (!sendId || stored[itemId] === sendId)
 export function restock(books: ListBook[], items: PantryItem[], stored: Stored, catalog: Catalog): Bought[] {
   return books.flatMap(({ sendId, written, open }) => {
     const still = new Set(open.map((i) => nameKey(i.itemId)))
@@ -63,10 +63,10 @@ export function restock(books: ListBook[], items: PantryItem[], stored: Stored, 
     })
   })
 }
-// Merkt sich die Antwort, und vergisst, was keine Übergabe mehr kennt
-export const answer = (stored: Stored, shown: Bought[], books: ListBook[]): Stored => {
-  const known = new Set(books.flatMap((b) => b.written.map((w) => w.itemId)))
-  return Object.fromEntries([...Object.entries(stored), ...shown.map((b) => [b.itemId, b.sendId] as const)].filter(([id]) => known.has(id) && id.length <= 80).slice(-500))
+// Merkt sich die Antwort, und vergisst, was keine Übergabe mehr kennt. sent: alles Gesendete des Haushalts, auch von Listen, die dieses Handy nicht sieht
+export function answer(stored: Stored, shown: Bought[], sent: Written[]): Record<string, string | null> {
+  const known = new Set(sent.map((w) => w.itemId)), now = Object.fromEntries(shown.filter((b) => b.itemId.length <= 80).map((b) => [b.itemId, b.sendId]))
+  return { ...Object.fromEntries(Object.keys(stored).filter((id) => !known.has(id)).map((id) => [id, null])), ...now }
 }
 // Dazulegen: gleiche Einheit wird addiert, sonst umgerechnet, sonst zählt das Neue
 export function stockUp(item: PantryItem | undefined, name: string, more: Amount): Pick<PantryItem, 'name' | 'state'> & { amount: Amount } {

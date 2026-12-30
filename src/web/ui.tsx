@@ -97,7 +97,7 @@ function ToastView() {
     <div aria-live="polite" className="px-4">
       {toast && <div className={`pop pointer-events-auto mx-auto mb-3 flex w-fit max-w-full items-center gap-1 rounded-xl pl-3.5 text-sm text-white shadow-lg ${toast.undo ? 'pr-1' : 'pr-4'} ${toast.tone === 'bad' ? 'bg-[#b3261e]' : 'bg-[#14241b] dark-line'}`}>
         <span className="clamp py-2 leading-tight">{toast.text}</span>
-        {toast.undo && <button className="min-h-11 shrink-0 px-3 font-bold text-[#7fd6a6]" onClick={() => void back()}>Zurück</button>}
+        {toast.undo && <button className={`min-h-11 shrink-0 px-3 font-bold ${toast.tone === 'bad' ? 'text-white underline underline-offset-4' : 'text-[#7fd6a6]'}`} onClick={() => void back()}>Zurück</button>}
       </div>}
     </div>
   )

@@ -83,3 +83,15 @@ Der direkte Weg ist nicht offiziell zugesagt. Er kann sich ohne Ankündigung än
 
 Für den eigenen Haushalt gedacht. Ein öffentlicher Dienst nähme fremde Passwörter entgegen und fiele unter die DSGVO mit allen Pflichten. Davon rate ich ab.
 Konto und Haushalt lassen sich vollständig löschen. Die Bremse merkt sich je Anmeldeversuch höchstens einen Tag lang einen Fingerabdruck der Internetadresse, nie die Adresse selbst. Von Cookidoo werden nur Titel, Link, Portionen, Zeit und Zutaten gespeichert, gekocht wird in Cookidoo. Von anderen Seiten zusätzlich die Zubereitung, nur für den eigenen Haushalt. Bilder werden verlinkt, nicht kopiert.
+
+## Zweite Durchsicht vom 30.12.2026
+
+Alles, was seit der ersten dazukam, noch einmal unabhängig gelesen. Kein Weg für Fremde hinein, aber Fehler, die Daten verfälscht oder die App gestört hätten. Jeder hat jetzt einen Test, der vorher fehlschlug:
+
+1. Ging nur eine von zwei Listen durch oder die Antwort verloren, schickte der zweite Versuch alles doppelt. Ebenso, wenn zwei Handys zugleich dieselbe Grundzutat anhakten
+2. Räumten zwei Handys denselben Einkauf ein, stand er doppelt im Vorrat
+3. Wählten zwei beim Durchgehen zugleich etwas ab, blieb nur eins davon. Beides steht jetzt je Artikel in einem eigenen Feld
+4. Ein präparierter geteilter Text konnte die App über Sekunden anhalten oder leer machen. Text wird jetzt gekürzt, bevor er gelesen wird
+5. Beim Bearbeiten verloren Schritte wie „1.5 kg Kartoffeln“ ihre erste Zahl, und eine überlange Zutat verwarf alle Änderungen
+6. Ließ sich ein Teil der App nicht laden, blieb die Seite leer. Jetzt steht dort, was hilft
+7. Plan B: Cloudflares Werkzeug bringt ein Fenster in die Datenbank mit. Von außen war es zu, jetzt ist es ganz aus. Die Anleitung verwies außerdem auf Befehle, die die Geheimnisse bei Cloudflare ersetzt hätten

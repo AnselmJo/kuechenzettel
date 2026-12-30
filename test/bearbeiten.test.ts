@@ -23,4 +23,11 @@ describe('Rezept bearbeiten', () => {
   it('Schritte, Zeit, Schlagwörter, Schwierigkeit', () => expect(change({ steps: '1. Schneiden\n\n2) Kochen', minutes: '1 Std. 10 Min.', tags: 'schnell, Winter, schnell', difficulty: 'einfach' })).toEqual({ steps: ['Schneiden', 'Kochen'], minutes: 70, tags: ['schnell', 'Winter'], difficulty: 'einfach' }))
   it('geleert heißt gelöscht', () => expect(change({ steps: ' ', minutes: '', tags: '', url: '' })).toEqual({ steps: null, minutes: null, tags: null, url: null }))
   it('Unfug bei Zeit und Link ändert nichts', () => expect(change({ minutes: 'bald', url: 'javascript:alert(1)' })).toEqual({}))
+  it('nur Schrittnummern fallen weg, keine Mengen, und Unverändertes bleibt', () => {
+    expect(change({ steps: '1.500 ml Wasser kochen\n1.5 kg Kartoffeln schälen\n2. 500 g Mehl sieben\n3.Backen\nSchritt 4: Essen' }).steps).toEqual(['1.500 ml Wasser kochen', '1.5 kg Kartoffeln schälen', '500 g Mehl sieben', 'Backen', 'Essen'])
+    const own: Recipe = { ...r, steps: ['1. Gang: Suppe', 'Rühren'] }, form = toForm(own, 2); expect(editPatch(own, form, { ...form, steps: `${form.steps}\nEssen` }).steps).toEqual(['1. Gang: Suppe', 'Rühren', 'Essen'])
+  })
+  it('eine zu lange Zeile wird gekürzt und verwirft nicht alles', () => {
+    for (const line of ['x'.repeat(500), `2 kg Mehl, ${'sehr fein '.repeat(60)}`, `99999999999 g Mehl`, `Mehl (${'bio '.repeat(90)})`, 'a, '.repeat(900)]) expect((change({ ingredients: `${line}\nMilch` }).ingredients as Recipe['ingredients']).at(-1)!.name).toBe('Milch')
+  })
 })

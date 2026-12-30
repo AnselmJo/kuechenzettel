@@ -17,6 +17,8 @@ export type ImportResult =
 
 const URL_RE = /https?:\/\/[^\s<>()\[\]"']+[^\s<>()\[\]"'.,;:!?]/g
 const BULLET = /^\s*(?:(?:[-*•–—·▢☐☑✓✔□▪◦‣►➤→]|\[[ xX]?\])\s*)+|^\s*\d{1,2}[.)]\s+(?=\D)/
+// „1. Schneiden“ und „Schritt 2: Kochen“ ohne die Zahl. „1.500 ml Wasser“ und „1.5 kg“ sind keine Schrittnummern
+export const unnumbered = (s: string) => s.replace(/^(?:schritt\s*)?\d+[.):](?:\s+|(?=\p{L}))/iu, '')
 const EMOJI = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu
 
 const plain = (line: string) =>
@@ -236,7 +238,7 @@ function readRecipe(text: string): Recipe {
       if (/^#{1,6}\s|^[^\d|,;]{2,40}:$/.test(line)) continue // "Für die Sauce:"
       for (const p of splitItems(line)) { const item = parseLine(p); if (item) recipe.ingredients.push(item) }
     } else {
-      const step = line.replace(BULLET, '').replace(/^(?:schritt\s*)?\d+[.):]\s*/i, '').trim()
+      const step = unnumbered(line.replace(BULLET, '')).trim()
       if (step && !CHATTER.test(step)) steps.push(step)
     }
   }
@@ -289,7 +291,7 @@ export const weekdayOf = (iso: string) => (new Date(`${iso}T12:00:00Z`).getUTCDa
 export const mondayOf = (iso: string) => addDays(iso, -weekdayOf(iso))
 
 function readDay(line: string, start: string, after = start): { date: string; rest: string } | undefined {
-  const hit = DAY.exec(plain(line)), loose = hit ? null : DAY_LOOSE.exec(plain(line))
+  const text = plain(line).replace(/\s+/g, ' ').slice(0, 500), hit = DAY.exec(text), loose = hit ? null : DAY_LOOSE.exec(text)
   if (!hit && !(loose && (loose[1] || loose[2]))) return undefined
   const [, name, day, month, year, y, m, d, rest = ''] = hit ?? [loose![0], loose![1], loose![2], loose![3], loose![4], undefined, undefined, undefined, loose![5]]
   if (y) return { date: `${y}-${m}-${d}`, rest }
@@ -373,9 +375,10 @@ function parseJson(input: string): ImportList[] | undefined {
   let data: unknown
   try { data = JSON.parse(input) } catch { return undefined }
   const pick = (o: Record<string, unknown>, re: RegExp) => { const k = Object.keys(o).find((key) => re.test(key)); const v = k && o[k]; return typeof v === 'string' || typeof v === 'number' ? String(v) : '' }
-  const read = (node: unknown, target?: string): ImportList[] => {
+  const read = (node: unknown, target?: string, deep = 0): ImportList[] => {
+    if (deep > 8) return []
     if (Array.isArray(node)) {
-      const nested = node.flatMap((n) => (n && typeof n === 'object' && Object.values(n).some(Array.isArray) ? read(n) : []))
+      const nested = node.flatMap((n) => (n && typeof n === 'object' && Object.values(n).some(Array.isArray) ? read(n, undefined, deep + 1) : []))
       if (nested.length) return nested
       const items = node.flatMap((n): ParsedItem[] => {
         const line = typeof n === 'string' ? n : n && typeof n === 'object'
@@ -388,7 +391,7 @@ function parseJson(input: string): ImportList[] | undefined {
     if (!node || typeof node !== 'object') return []
     const o = node as Record<string, unknown>
     const list = Object.entries(o).filter(([, v]) => Array.isArray(v))
-    return list.flatMap(([key, v]) => read(v, pick(o, /^(name|liste|list|title)$/i) || (/^(items|artikel|zutaten|einkaufsliste|purchase)$/i.test(key) ? undefined : key)))
+    return list.flatMap(([key, v]) => read(v, pick(o, /^(name|liste|list|title)$/i) || (/^(items|artikel|zutaten|einkaufsliste|purchase)$/i.test(key) ? undefined : key), deep + 1))
   }
   const lists = read(data)
   return lists.length ? lists : undefined
@@ -404,13 +407,17 @@ const NOTHING = /^(?:<Medien ausgeschlossen>|(?:Bild|Video|Audio|Sticker|GIF|Dok
 // „Kannst du noch Milch und Brot mitbringen?“
 const PLEASE = /^(?:(?:kannst|könntest|magst|würdest) du(?: uns| mir)?|bringst? du|bring|wir brauchen|ich brauche|es fehl(?:t|en)|kauf(?:st du)?)\s+(?:(?:noch|bitte|auch|uns|mir)\s+)*(.+?)(?:\s+(?:mitbringen|mitnehmen|kaufen|besorgen|holen|mit))?\s*[?!.]*$/i
 
+const MAX_TEXT = 50_000, MAX_LINE = 4000 // ein geteilter Text darf das Handy nicht lahmlegen
 export function parseImport(text: string, options: ImportOptions): ImportResult {
-  const input = text.replace(SENDER, '').replace(NOTHING, '').replace(/^```[a-z]*\s*$/gim, '').split('\n').map((l) => (l.length < 300 ? PLEASE.exec(l.trim()) : null)?.[1]!.replace(/\s+und\s+/g, ', ') ?? l).join('\n').trim()
+  const tidy = text.slice(0, MAX_TEXT).replace(/\r\n?/g, '\n').replace(SENDER, '').replace(NOTHING, '').replace(/^```[a-z]*\s*$/gim, '').trim()
+  const structured = options.as ? undefined : parseJson(tidy)
+  if (structured) return { kind: 'list', lists: structured }
+  const rows = tidy.split('\n').map((l) => l.replace(/ {2,}/g, ' ').slice(0, MAX_LINE)), cooking = !options.as && rows.some((l) => INGREDIENTS.test(plain(l)) || RECIPE_START.test(plain(l)))
+  // In einem Rezept ist „Bring 2 l Wasser zum Kochen“ ein Schritt und keine Bitte
+  const input = (cooking ? rows : rows.map((l) => (l.length < 300 ? PLEASE.exec(l.trim()) : null)?.[1]!.replace(/\s+und\s+/g, ', ') ?? l)).join('\n').trim()
   if (!input) return { kind: 'empty' }
   if (options.as === 'dishes') return { kind: 'dishes', dishes: parseDishes(input) }
   if (options.as === 'list') { const lists = parseList(input); return lists.length ? { kind: 'list', lists } : { kind: 'empty' } }
-  const structured = parseJson(input)
-  if (structured) return { kind: 'list', lists: structured }
   const lines = input.split(/\r?\n/).map((l) => plain(l).trim()).filter(Boolean)
   const links = [...new Set((input.match(URL_RE) ?? []).filter((u) => URL.canParse(u)).map(normalizeUrl))]
   const hasIngredients = lines.some((l) => INGREDIENTS.test(l))
@@ -451,4 +458,6 @@ const splitAt = (text: string, start: RegExp): string[] => {
   return at.map((from, i) => lines.slice(from, at[i + 1]).join('\n'))
 }
 
-export const toIngredient = ({ raw, check: _check, ...rest }: ParsedItem): Ingredient => ({ ...rest, raw })
+// Nur so lang, wie es gespeichert werden darf (model.ts). Eine einzige zu lange Zeile ließe sonst das ganze Rezept scheitern
+export const toIngredient = ({ raw, check: _check, amount, note, prep, name, ...rest }: ParsedItem): Ingredient =>
+  ({ name: name.slice(0, 120), ...(amount && amount.value <= 1e7 && amount.unit.length <= 20 && { amount }), ...(note && { note: note.slice(0, 200) }), ...(prep && { prep: prep.slice(0, 200) }), ...rest, ...(raw && { raw: raw.slice(0, 400) }) })

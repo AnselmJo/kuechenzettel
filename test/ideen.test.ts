@@ -55,6 +55,6 @@ describe('Seitentitel', () => {
   })
   it('lässt weg, was der Server nicht annehmen würde, statt alles zu verlieren', () => {
     const url = 'https://www.kochseite.de/rezepte/1'
-    expect(linkPatch({ id: 'r1', title: 'kochseite.de', source: 'web', url, ingredients: [] }, { title: 'Gratin', source: 'web', url, minutes: 99_999, ingredients: [{ name: 'x'.repeat(500) }] }, [])).toEqual([{ type: 'recipe', id: 'r1', patch: { title: 'Gratin' } }])
+    expect(linkPatch({ id: 'r1', title: 'kochseite.de', source: 'web', url, ingredients: [] }, { title: 'Gratin', source: 'web', url, minutes: 99_999, ingredients: [{ name: 'x'.repeat(500) }] }, [])).toEqual([{ type: 'recipe', id: 'r1', patch: { title: 'Gratin', ingredients: [{ name: 'x'.repeat(120) }] } }]) // Zutaten werden gekürzt, die unmögliche Zeit fällt weg
   })
 })

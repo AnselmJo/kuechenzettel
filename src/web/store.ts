@@ -95,6 +95,7 @@ export class Store {
   private device: Partial<DeviceSettings> = readDevice()
   setDevice(patch: Partial<DeviceSettings>) { this.device = { ...this.device, ...patch }; try { localStorage.setItem('geraet', JSON.stringify(this.device)) } catch { /* gilt dann nur bis zum Schließen */ } this.changed() }
   get sentRows(): [string, SentRow[]][] { return this.view('sentRows', () => [...this.records.values()].filter((r) => r.type === 'sent' && r.data).map((r) => [r.id, this.sent(r.id).rows])) }
+  get sentWritten(): Written[] { return this.sentRows.flatMap(([id]) => this.sent(id).written) }
   sent(list: string): { rows: SentRow[]; written: Written[]; version: number; sendId?: string } {
     const r = this.records.get(`sent/${list}`)
     return { rows: [], written: [], ...(r?.data as object), version: r?.version ?? 0 }
@@ -188,6 +189,7 @@ export class Store {
       const items = await this.backend.readList(id)
       if (this.open) return void this.stale.add(id) // man ändert gerade selbst, der Stand wäre veraltet
       if (at !== this.writes) return this.loadList(id)
+      if ((this.loadedAt.get(id) ?? 0) > began) return // eine spätere Anfrage war schneller, die weiß es besser
       this.items.set(id, items); this.loadedAt.set(id, began); this.trouble = ''
     } catch (error) { this.failed(error) }
     this.changed()

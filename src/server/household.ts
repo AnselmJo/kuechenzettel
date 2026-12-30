@@ -4,7 +4,7 @@ import { DurableObject } from 'cloudflare:workers'
 import type { Area, HistoryRow } from '../core/bundles.ts'
 import { bookSent, type Need, type SentRow } from '../core/demand.ts'
 import { inverse, moveBooks, planChange, type ListPart } from '../core/lists.ts'
-import { MAX_RECORDS, problemWith } from '../core/model.ts'
+import { MAX_FIELDS, MAX_RECORDS, problemWith } from '../core/model.ts'
 import { reconcile, type Written } from '../core/reconcile.ts'
 import type { BringChange, BringItem } from '../core/types.ts'
 import type { Change, Member, RecordRow, ServerMessage } from '../core/sync.ts'
@@ -207,6 +207,7 @@ export class Household extends DurableObject<Env> {
     if (wrong) return wrong
     if (this.sql.exec('select 1 from changes where op_id = ?', change.opId).toArray().length) return undefined // kam schon an
     if (change.records.some((r) => r.patch !== null) && this.weight() + chars > MAX_DATA) return 'der Speicher ist voll'
+    if (change.records.some((r) => r.type === 'setting' && r.patch && Object.keys({ ...this.read(r.type, r.id), ...r.patch }).length > MAX_FIELDS)) return 'zu viele Einstellungen'
     if (!this.spend(who, change.records.length, chars)) return TOO_MUCH
     this.apply(who, change)
     return undefined
@@ -333,7 +334,8 @@ export class Household extends DurableObject<Env> {
   }
   // Ersetzte Fotos gehen erst, wenn der Platz fehlt und auch der Verlauf sie nicht mehr zurückholen könnte. Die letzten stehen vielleicht noch in keinem Rezept
   private sweepImages() {
-    const used = new Set(this.sql.exec<{ text: string }>("select data as text from records where type = 'recipe' and data like '%/api/bild/%' union all select records as text from changes where records like '%/api/bild/%'").toArray().flatMap(({ text }) => [...text.matchAll(/\/api\/bild\/([\w-]{8,64})/g)].map((m) => m[1]!)))
+    const used = new Set<string>() // Zeile für Zeile, der ganze Verlauf auf einmal wäre zu groß
+    for (const { text } of this.sql.exec<{ text: string }>("select data as text from records where type = 'recipe' and data like '%/api/bild/%' union all select records as text from changes where records like '%/api/bild/%'")) for (const m of text.matchAll(/\/api\/bild\/([\w-]{8,64})/g)) used.add(m[1]!)
     for (const { id } of this.sql.exec<{ id: string }>('select id from images order by rowid desc limit -1 offset 5').toArray()) if (!used.has(id)) this.sql.exec('delete from images where id = ?', id)
   }
   getImage(id: string) { return this.sql.exec<{ mime: string; bytes: ArrayBuffer }>('select mime, bytes from images where id = ?', id).toArray()[0] ?? null }

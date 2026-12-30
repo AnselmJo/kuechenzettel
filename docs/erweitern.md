@@ -4,7 +4,7 @@ Neues soll dazukommen können, ohne Bestehendes umzubauen. Jede Erweiterung nutz
 
 | Schritt | Datei | Was |
 |---|---|---|
-| 1 | `src/core/model.ts` | neuer Bereich mit erlaubten Feldern. Danach funktionieren Abgleich, Verlauf, Rückgängig, Offline und Sicherung von selbst |
+| 1 | `src/core/model.ts` | neuer Bereich mit erlaubten Feldern. Ändern mehrere zugleich dieselbe Sammlung, bekommt jeder Eintrag sein eigenes Feld, wie `have:Zwiebeln` in settings.ts. Danach funktionieren Abgleich, Verlauf, Rückgängig, Offline und Sicherung von selbst |
 | 2 | `src/core/<name>.ts` | die Logik, rein und mit Test |
 | 3 | `src/core/settings.ts` | falls nötig eine Einstellung, eine Zeile. Die Maske entsteht daraus |
 | 4 | `src/web/<Name>.tsx` | die Seite oder das Blatt, liest nur aus dem Speicher |

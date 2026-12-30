@@ -1,4 +1,5 @@
 // Vom Wochenplan zur Einkaufsliste: sammeln, zusammenfassen, Vorräte abziehen.
+import { addDays } from './import.ts'
 import { convert } from './stock.ts'
 import type { Amount, Ingredient, PantryItem, PlanEntry, Recipe } from './types.ts'
 import type { Catalog } from '../bring/catalog.ts'
@@ -31,6 +32,11 @@ export interface Need {
 export interface NeedSource { id: string; dish?: string; date?: string; factor?: number; ingredients: Ingredient[] }
 // Was beim Durchgehen abgewählt wurde: Artikel und bis zu welchem Tag das gilt. Eine Liste für die ganze Planung, nicht je Gericht
 export type Have = Record<string, string>
+// Es zählen nur Tage, die eine Planung erreichen kann. Alles andere wäre für immer abgewählt
+const lasting = (day: string, today: string) => /^\d{4}-\d\d-\d\d$/.test(day) && day >= today && day <= addDays(today, 60)
+export const stillHave = (have: Have, today: string): Have => Object.fromEntries(Object.entries(have).filter(([, day]) => lasting(day, today)))
+// „Pastinakenchip“ und „Pastinakenchips“ sind dasselbe
+export const haveUntil = (have: Have, itemId: string): string | undefined => { const key = nameKey(itemId); return Object.entries(have).filter(([k]) => nameKey(k) === key).map(([, day]) => day).sort().at(-1) }
 
 export function sourcesFromPlan(entries: PlanEntry[], recipes: Map<string, Recipe>, from: string, to: string): NeedSource[] {
   return entries.flatMap((e) => {
@@ -59,7 +65,7 @@ export function buildDemand({ sources, catalog, pantry = [], staples = [], sent:
   // Nur was zum gewählten Zeitraum gehört. Andere Tage bleiben unberührt.
   const gone = new Set(removed)
   const active = new Set(sources.map((s) => s.id)), dates = new Map(sources.map((s) => [s.id, s.date]))
-  const until = new Map(Object.entries(have).map(([item, day]) => [nameKey(item), day]))
+  const until = new Map(Object.entries(have).sort(([, a], [, b]) => (a < b ? -1 : 1)).map(([item, day]) => [nameKey(item), day]))
   const sent = allSent.filter((r) => active.has(r.source) || gone.has(r.source))
   const stapleKeys = new Set(staples.flatMap((s) => [nameKey(s), nameKey(catalog.find(s).name)]))
   const needs = new Map<string, Need>()
@@ -117,7 +123,7 @@ export function buildDemand({ sources, catalog, pantry = [], staples = [], sent:
       const unsentWithoutAmount = parts.some((p) => !p.amounts.length && !mine.some((r) => r.source === p.source))
       if (delta.length || unsentWithoutAmount) need.delta.push({ variant, amounts: delta })
     }
-    if (need.state === 'staple') return
+    if (need.state === 'staple') { if (!need.delta.length && rows.length) { need.state = 'sent'; need.hint = 'Schon gesendet' } return }
     const values = need.delta.flatMap((d) => d.amounts.map((a) => a.value))
     if (!need.delta.length) {
       need.checked = false
@@ -161,12 +167,18 @@ export function buildDemand({ sources, catalog, pantry = [], staples = [], sent:
   return [...needs.values()].sort((a, b) => rank[a.state] - rank[b.state] || a.name.localeCompare(b.name, 'de'))
 }
 
-// Merkt sich, was beim Durchgehen abgewählt wurde, bis zum letzten Tag der Planung. Wieder angehakt heißt: doch kaufen
-export function decide(have: Have, needs: Need[], to: string, today: string): Have {
-  const out = Object.fromEntries(Object.entries(have).filter(([, day]) => day >= today))
+// Merkt sich, was beim Durchgehen abgewählt wurde, bis zum letzten Tag der Planung. Wieder angehakt heißt: doch kaufen.
+// Heraus kommt nur, was sich ändert, null heißt vergessen
+export function decide(have: Have, needs: Need[], to: string, today: string): Record<string, string | null> {
+  const out: Record<string, string | null> = {}, now = stillHave(have, today)
+  for (const item of Object.keys(have)) if (!Object.hasOwn(now, item)) out[item] = null
   for (const { itemId, state, checked } of needs) {
-    if (checked) { if (state === 'home' || state === 'sent') delete out[itemId] }
-    else if (itemId.length <= 80 && (state === 'new' || state === 'more' || state === 'less')) out[itemId] = to > (out[itemId] ?? '') ? to : out[itemId]!
+    const key = nameKey(itemId), known = Object.keys(now).filter((k) => nameKey(k) === key), before = haveUntil(now, itemId) ?? ''
+    if (checked ? state === 'home' || state === 'sent' : itemId.length <= 80 && (state === 'new' || state === 'more' || state === 'less')) {
+      for (const k of known) out[k] = null
+      if (!checked && now[itemId] === (to > before ? to : before)) delete out[itemId]
+      else if (!checked) out[itemId] = to > before ? to : before
+    }
   }
   return out
 }

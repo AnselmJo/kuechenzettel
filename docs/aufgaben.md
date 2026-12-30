@@ -88,7 +88,7 @@ Alles in oberflaeche.md nachgetragen.
 
 ## Phase 5: Härten und veröffentlichen
 
-- [ ] **5.1 Sicherheit:** `/security-review`, Liste in sicherheit.md einzeln am echten Server nachprüfen.
+- [x] **5.1 Sicherheit:** `/security-review`, Liste in sicherheit.md einzeln am echten Server nachprüfen. Zwei unabhängige Durchsichten, alle Funde behoben (30.12.2026).
 - [x] **5.2 Bedienbarkeit:** Vorlesefunktion, große Schrift, Kontraste. Tempo auf dem Handy gegen die Ziele in bring-transfer.md. 26 Ansichten hell und dunkel mit axe geprüft: keine Fehler bei Kontrast und Vorlesen (30.12.2026). Tempo nachgestellt mit gebremstem Prozessor und 4G: erster Besuch 0,9 s, erneut 0,5 s, jedes Blatt unter 0,1 s (vorher 0,9 s beim ersten Mal).
 - [ ] **5.3 Anleitung für andere:** README mit Bildern, von jemandem ohne Vorwissen nachbauen lassen. README hat Bilder und den Ablauf (30.12.2026). Offen: der Versuch mit jemandem ohne Vorwissen.
 - [ ] **5.4 Plan B:** denselben Server auf dem Raspberry Pi starten, Sicherung einspielen. Anleitung in planb.md, auf dem Mac mit Caddy und https durchgespielt samt Sicherung. Auf dem Raspberry Pi selbst noch nicht.

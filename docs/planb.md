@@ -19,7 +19,13 @@ Geprüft am 30.12.2026 auf einem Mac mit echtem Caddy und https: anmelden, plane
    git clone https://github.com/AnselmJo/kuechenzettel && cd kuechenzettel && npm ci
    ```
 
-3. Datei `.dev.vars` anlegen, nur für dich lesbar (`chmod 600 .dev.vars`). Zwei Zeilen, `SECRET=…` und `HAUSCODE=…`, beide neu und zufällig erzeugt wie in der README. Sie bleibt auf dem Pi
+3. Die beiden Geheimnisse neu und zufällig erzeugen, nur auf dem Pi und nur für dich lesbar. **Nicht** die Befehle aus der README nehmen, die ändern die Fassung bei Cloudflare
+
+   ```bash
+   (umask 077; printf 'SECRET=%s\nHAUSCODE=%s\n' "$(openssl rand -base64 32)" "$(openssl rand -base64 18)" > .dev.vars)
+   ```
+
+   Den Hauscode zeigt `grep HAUSCODE .dev.vars`
 4. Starten, mit deiner Adresse:
 
    ```bash
@@ -30,13 +36,14 @@ Geprüft am 30.12.2026 auf einem Mac mit echtem Caddy und https: anmelden, plane
 
    ```
    kueche.example.org {
+     respond /cdn-cgi/* 404
      reverse_proxy 127.0.0.1:8787 {
        header_up CF-Connecting-IP {remote_host}
      }
    }
    ```
 
-   Die Zeile mit `header_up` ist wichtig: Daran zählt der Server falsche Hauscodes. Ohne sie könnte jeder eine andere Herkunft behaupten. Der Server selbst hört nur auf den Pi, nie direkt aufs Netz
+   Die Zeile mit `header_up` ist wichtig: Daran zählt der Server falsche Hauscodes. Ohne sie könnte jeder eine andere Herkunft behaupten. Der Server selbst hört nur auf den Pi, nie direkt aufs Netz. `/cdn-cgi/` gehört zu Cloudflares Werkzeug, nicht zur App. Dahinter läge ein Fenster in die Datenbank, das der Startbefehl abschaltet und das Werkzeug von außen abweist. Die Zeile mit `respond` hält es ein drittes Mal zu
 6. Neue Adresse öffnen, anmelden, Haushalt anlegen, Einstellungen, **Sicherung einspielen**
 7. Alle anderen neu einladen und die App auf den Handys neu ablegen
 

@@ -3,7 +3,7 @@
 // Alles andere weist der Server ab, damit nie Fremdes oder Riesiges in den Daten landet.
 import { COURSES } from './course.ts'
 import { MARKS } from './marks.ts'
-import { HOUSEHOLD_SETTINGS, valid } from './settings.ts'
+import { eachField, HOUSEHOLD_SETTINGS, valid } from './settings.ts'
 
 type Check = (v: unknown) => boolean
 const text = (max: number): Check => (v) => typeof v === 'string' && v.length <= max
@@ -32,6 +32,7 @@ export const MODEL: Record<string, Record<string, Check>> = {
   setting: Object.fromEntries(Object.entries(HOUSEHOLD_SETTINGS).map(([key, s]) => [key, (v: unknown) => valid(s, v)])),
 }
 export const MAX_RECORDS = 500 // je Änderung
+export const MAX_FIELDS = 1500 // je Datensatz, nur die Einstellungen haben Felder nach Bedarf
 
 // Gibt den Grund zurück, wenn etwas nicht passt
 export function problemWith(records: unknown): string | undefined {
@@ -42,7 +43,10 @@ export function problemWith(records: unknown): string | undefined {
     if (!id(r.id)) return 'Kennung'
     if (r.patch === null) continue
     if (typeof r.patch !== 'object' || Array.isArray(r.patch)) return 'Aufbau'
-    for (const [key, v] of Object.entries(r.patch as object)) if (!Object.hasOwn(fields, key) || (v !== null && !fields[key]!(v))) return `${r.type as string}.${key.slice(0, 40)}`
+    for (const [key, v] of Object.entries(r.patch as object)) {
+      const check = Object.hasOwn(fields, key) ? fields[key] : r.type === 'setting' ? eachField(HOUSEHOLD_SETTINGS, key) : undefined
+      if (!check || (v !== null && !check(v))) return `${r.type as string}.${key.slice(0, 40)}`
+    }
   }
   return undefined
 }
