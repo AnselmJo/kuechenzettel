@@ -3,7 +3,7 @@ import type { Catalog } from '../bring/catalog.ts'
 import { nameKey } from './names.ts'
 import { convert, onePack, stateOf } from './stock.ts'
 import type { Written } from './reconcile.ts'
-import type { BringItem, Ingredient, PantryItem, Recipe } from './types.ts'
+import type { Amount, BringItem, Ingredient, PantryItem, Recipe } from './types.ts'
 import { sameKind, scaleAmount } from './units.ts'
 
 const same = (catalog: Catalog, a: string, b: string) => nameKey(catalog.find(a).itemId) === nameKey(catalog.find(b).itemId)
@@ -46,8 +46,30 @@ export function consumption(recipe: Recipe, factor: number, items: PantryItem[],
   })
 }
 
-// Nach dem Einkauf: was wir auf die Liste gesetzt haben und dort jetzt fehlt, wurde gekauft.
-export const bought = (written: Written[], purchase: BringItem[]): Written[] => {
-  const open = new Set(purchase.map((i) => i.itemId))
-  return written.filter((w) => !open.has(w.itemId))
+// ── Nach dem Einkauf ────────────────────────────────────────────────────────
+// Gekauft wurde, was wir auf die Liste gesetzt haben und dort jetzt fehlt. Gerechnet in üblichen Packungen
+export interface ListBook { sendId?: string | undefined; written: Written[]; open: BringItem[] } // je Bring!-Liste
+export interface Bought { itemId: string; name: string; amount: Amount; sendId: string; item?: PantryItem }
+export type Stored = Record<string, string> // schon beantwortet: Artikel und die Übergabe, zu der die Antwort gehört
+
+const answered = (stored: Stored, itemId: string, sendId?: string) => itemId in stored && (!sendId || stored[itemId] === sendId)
+export function restock(books: ListBook[], items: PantryItem[], stored: Stored, catalog: Catalog): Bought[] {
+  return books.flatMap(({ sendId, written, open }) => {
+    const still = new Set(open.map((i) => nameKey(i.itemId)))
+    return written.filter((w) => !still.has(nameKey(w.itemId)) && !answered(stored, w.itemId, sendId)).flatMap((w): Bought[] => {
+      const name = catalog.label(w.itemId), item = items.find((p) => same(catalog, p.name, name)), pack = onePack(name), wanted = w.parts.flatMap((p) => p.amounts)[0], need = wanted && convert(name, wanted, pack)
+      if (item?.always) return []
+      return [{ itemId: w.itemId, name, amount: { ...pack, value: Math.max(1, Math.ceil((need && !wanted.spoon ? need.value : 0) / pack.value - 1e-9)) * pack.value }, sendId: sendId ?? '', ...(item && { item }) }]
+    })
+  })
+}
+// Merkt sich die Antwort, und vergisst, was keine Übergabe mehr kennt
+export const answer = (stored: Stored, shown: Bought[], books: ListBook[]): Stored => {
+  const known = new Set(books.flatMap((b) => b.written.map((w) => w.itemId)))
+  return Object.fromEntries([...Object.entries(stored), ...shown.map((b) => [b.itemId, b.sendId] as const)].filter(([id]) => known.has(id) && id.length <= 80).slice(-500))
+}
+// Dazulegen: gleiche Einheit wird addiert, sonst umgerechnet, sonst zählt das Neue
+export function stockUp(item: PantryItem | undefined, name: string, more: Amount): Pick<PantryItem, 'name' | 'state'> & { amount: Amount } {
+  const extra = item?.amount && convert(name, more, item.amount), amount = extra && item.amount ? { ...item.amount, value: item.amount.value + extra.value } : more
+  return { name: item?.name ?? name, amount, state: stateOf(amount, item?.minimum) }
 }

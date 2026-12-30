@@ -3,6 +3,7 @@ import { useCallback } from 'react'
 import { buildDemand, sourcesFromPlan, type Need } from '../core/demand.ts'
 import { bookedLists, splitByList } from '../core/lists.ts'
 import { fixedMarks, joinMarks } from '../core/marks.ts'
+import { restock, type Bought, type ListBook } from '../core/pantry.ts'
 import { reconcile } from '../core/reconcile.ts'
 import type { Ingredient } from '../core/types.ts'
 import { newId, store, today } from './store.ts'
@@ -18,6 +19,10 @@ export function needsForRange(from: string, to: string): { needs: Need[]; remove
 const athome = () => { const { pantry, settings: s } = store, now = today(); return { pantry: s.pantry ? pantry : [], staples: s.staples, have: Object.fromEntries(Object.entries(s.have).filter(([, day]) => day >= now)) } }
 // Ein Rezept, das nicht geplant ist
 export const needsForRecipe = (dish: string, ingredients: Ingredient[]): Need[] => buildDemand({ sources: [{ id: `import:${newId()}`, dish, date: today(), ingredients }], catalog: store.catalog, ...athome() })
+
+// Was nach dem Einkauf in den Vorrat könnte. Nur Listen, deren Stand da ist, sonst sähe alles gekauft aus
+export const listBooks = (): ListBook[] => store.lists.flatMap((l) => { const open = store.items.get(l.listUuid), { written, sendId } = store.sent(l.listUuid); return open && store.current(l.listUuid) ? [{ written, open, sendId }] : [] })
+export const justBought = (): Bought[] => (store.settings.pantry ? restock(listBooks(), store.pantry, store.settings.stored, store.catalog) : [])
 
 // Bewusst Eingetipptes nie wegen Vorrat oder Grundzutat verstecken
 export const needsForItems = (ingredients: Ingredient[]): Need[] => buildDemand({ sources: [{ id: `import:${newId()}`, ingredients }], catalog: store.catalog })

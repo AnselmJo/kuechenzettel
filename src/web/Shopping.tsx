@@ -8,7 +8,7 @@ import { shortSpec } from '../core/spec.ts'
 import type { BringItem } from '../core/types.ts'
 import { Pic } from './food.tsx'
 import type { Go } from './go.ts'
-import { needsForItems, needsForRange, useSend } from './shop.ts'
+import { justBought, needsForItems, needsForRange, useSend } from './shop.ts'
 import { newId, store as shared, today, useStore } from './store.ts'
 import { copy, Empty, Icon, IconButton, MarkPicker, MarkTags, reason, Sheet, Switch, usePress, useToast } from './ui.tsx'
 
@@ -47,6 +47,7 @@ export function Shopping({ go }: { go: Go }) {
       {typed ? <div className="pt-2"><MarkPicker marks={marks} onFlip={(m) => setMarks(flipMark(marks, m))} /></div>
         : <button className="link gap-2" onClick={() => go.paste('', id)}><Icon name="clipboard-text" size={22} />Ganze Liste schreiben</button>}
       <FromWeek go={go} />
+      <ToPantry go={go} />
 
       {store.trouble && <p className="card m-0 mt-3 flex items-center justify-between gap-3 px-4 py-2 text-bad" role="alert"><span>{store.trouble}</span><button className="link shrink-0" onClick={() => void (store.unlinked ? store.askBring() : Promise.resolve()).then(() => store.loadLists())}>{store.unlinked ? 'Verbinden' : 'Nochmal'}</button></p>}
       {items && items.length > 0 ? <>
@@ -85,6 +86,14 @@ function FromWeek({ go }: { go: Go }) {
   const needs = needsForRange(today(), addDays(today(), 6)).needs.filter((n) => n.checked || n.state === 'home'), count = needs.filter((n) => n.checked).length
   if (!needs.length) return null
   return <button className="card mt-3 flex min-h-12 w-full items-center gap-2 px-4" onClick={() => go.check({ days: 7 })}><span className="flex-1 font-semibold">Neu aus der Woche</span><span className={count ? 'rounded-full bg-go px-2.5 py-0.5 text-sm font-bold text-white tabular-nums' : 'text-sm text-mute'}>{count || 'nichts offen'}</span><Icon name="caret-right" size={18} className="text-mute" /></button>
+}
+
+// Nur fragen, wenn etwas dabei ist, das ihr im Vorrat führt
+function ToPantry({ go }: { go: Go }) {
+  useStore()
+  const bought = justBought()
+  if (!bought.some((b) => b.item)) return null
+  return <button className="card mt-2 flex min-h-12 w-full items-center gap-2 px-4" onClick={() => go.open('bought')}><span className="flex-1 font-semibold">{bought.length} gekauft, in den Vorrat?</span><Icon name="caret-right" size={18} className="text-mute" /></button>
 }
 
 // Lange gedrückt: alles zu einem Artikel, ein Knopf übernimmt es

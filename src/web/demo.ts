@@ -83,6 +83,7 @@ export function fillDemo(store: Store): Backend {
     },
     async lists() { return [{ listUuid: 'liste-1', name: 'Zuhause' }, { listUuid: 'liste-2', name: 'Drogerie' }, { listUuid: 'liste-3', name: 'Baumarkt' }] },
     async readList(id) { return bring.get(id) ?? [] },
+    async activity(id) { return id === 'liste-1' ? [{ type: 'removed', by: 'kim', at: ago(40), items: [{ itemId: 'Brot' }, { itemId: 'Bananen' }] }] : [] },
     async change({ label, items, parts, undoes }) {
       await wait()
       const { parts: work, back } = planChange(parts, (id) => bring.get(id) ?? [], undoes !== undefined)

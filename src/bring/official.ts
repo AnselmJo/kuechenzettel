@@ -8,12 +8,13 @@ export const deeplink = (pageUrl: string) =>
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 // Brings Leser verschluckt sich an Brüchen ("1 ¼ TL Pfeffer" wird zum Artikel
-// "¼ TL Pfeffer") und an "Prisen". Deshalb Dezimalzahlen und kein "Prise".
+// "¼ TL Pfeffer"), an "Prisen" und "Zehen" ("1 Zehe Knoblauch" wird zum Artikel "Zehe Knoblauch").
+// Deshalb Dezimalzahlen, und solche Einheiten hinter dem Namen. "1,5 l" liest er richtig (geprüft am 30.12.2026).
 export function officialLine(name: string, spec: string): string {
   const [amount = '', ...rest] = spec.split(' · ')
   const simple = amount
     .replace(/(\d+)?([½¼¾⅓⅔⅛])/g, (_all, whole: string | undefined, f: string) => String(Number(whole ?? 0) + { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 0.33, '⅔': 0.67, '⅛': 0.13 }[f]!).replace('.', ','))
-  const usable = /^\d+(?:,\d+)?(?: (?:g|kg|ml|l|TL|EL|Bund|Dosen?|Pck\.|Becher|Gläs?e?r?|Flaschen?|Zehen?))?$/.test(simple)
+  const usable = /^\d+(?:,\d+)?(?: (?:g|kg|ml|l|TL|EL|Bund|Dosen?|Pck\.|Becher|Gläs?e?r?|Flaschen?))?$/.test(simple)
   const notes = [usable ? '' : simple, ...rest].filter(Boolean).join(', ')
   return `${usable ? `${simple} ` : ''}${name}${notes ? `, ${notes}` : ''}`
 }

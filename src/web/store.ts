@@ -5,7 +5,7 @@ import { createCatalog, type Catalog } from '../bring/catalog.ts'
 import { FALLBACK_ARTICLES } from '../bring/catalog-fallback.ts'
 import type { Need, SentRow } from '../core/demand.ts'
 import type { Written } from '../core/reconcile.ts'
-import { bundle, type Area, type HistoryRow } from '../core/bundles.ts'
+import { bundle, withDirect, type Area, type Direct, type HistoryRow } from '../core/bundles.ts'
 import { applyChanges, inverse, type List, type ListPart } from '../core/lists.ts'
 import { DEVICE_SETTINGS, HOUSEHOLD_SETTINGS, withDefaults, type DeviceSettings, type HouseholdSettings } from '../core/settings.ts'
 import type { Change, Member, RecordRow } from '../core/sync.ts'
@@ -25,6 +25,7 @@ export interface Backend {
   me: { id: string; name: string }
   lists(): Promise<List[]>
   readList(id: string): Promise<BringItem[]>
+  activity(id: string): Promise<{ type: 'added' | 'changed' | 'removed'; by: string; at: number; items: { itemId: string }[] }[]> // was in Bring! geändert wurde, by: Kennung bei Bring!
   change(job: ListJob): Promise<number>
   send(job: SendJob): Promise<{ seq: number; note?: string }> // note: gesendet, aber etwas fehlt noch
   undoSend(listUuid: string, sendId: string): Promise<void>
@@ -94,7 +95,7 @@ export class Store {
   private device: Partial<DeviceSettings> = readDevice()
   setDevice(patch: Partial<DeviceSettings>) { this.device = { ...this.device, ...patch }; try { localStorage.setItem('geraet', JSON.stringify(this.device)) } catch { /* gilt dann nur bis zum Schließen */ } this.changed() }
   get sentRows(): [string, SentRow[]][] { return this.view('sentRows', () => [...this.records.values()].filter((r) => r.type === 'sent' && r.data).map((r) => [r.id, this.sent(r.id).rows])) }
-  sent(list: string): { rows: SentRow[]; written: Written[]; version: number } {
+  sent(list: string): { rows: SentRow[]; written: Written[]; version: number; sendId?: string } {
     const r = this.records.get(`sent/${list}`)
     return { rows: [], written: [], ...(r?.data as object), version: r?.version ?? 0 }
   }
@@ -118,7 +119,7 @@ export class Store {
   rebuild() { this.records = new Map(this.base); for (const p of this.pending) applyTo(this.records, p.records); this.changed() }
 
   // ── Vom Server ────────────────────────────────────────────────────────────
-  receive(rows: Rec[], fresh = false) { if (fresh) this.base.clear(); for (const r of rows) this.base.set(`${r.type}/${r.id}`, r); this.rebuild() }
+  receive(rows: Rec[], fresh = false) { for (const r of rows) if (r.type === 'sent' && this.base.get(`sent/${r.id}`)?.version !== r.version) this.bookAt.set(r.id, Date.now()); if (fresh) this.base.clear(); for (const r of rows) this.base.set(`${r.type}/${r.id}`, r); this.rebuild() }
   // Bestätigt. Ohne Nummer (Entwurf) gilt die eigene Änderung selbst als neuer Stand
   settle(opId: string, seq?: number) {
     const p = this.pending.find((x) => x.opId === opId)
@@ -167,7 +168,10 @@ export class Store {
   // ── Listen aus Bring! ─────────────────────────────────────────────────────
   lists: List[] = []
   items = new Map<string, BringItem[]>()
-  loadedAt = new Map<string, number>()
+  loadedAt = new Map<string, number>() // wann das Laden begann, so alt ist der Stand höchstens
+  private bookAt = new Map<string, number>()
+  // Kennt der Stand der Liste schon die letzte Übergabe? Sonst sähe frisch Gesendetes aus wie gekauft
+  current(id: string) { return this.items.has(id) && (this.loadedAt.get(id) ?? 0) >= (this.bookAt.get(id) ?? 0) }
   trouble = '' // warum Bring! gerade nicht antwortet
   unlinked = false // Bring! will neu verbunden werden
   private writes = 0; private open = 0; private stale = new Set<string>()
@@ -179,12 +183,12 @@ export class Store {
     if (!this.trouble) await Promise.all(this.lists.map((l) => this.loadList(l.listUuid)))
   }
   async loadList(id: string): Promise<void> {
-    const at = this.writes
+    const at = this.writes, began = Date.now()
     try {
       const items = await this.backend.readList(id)
       if (this.open) return void this.stale.add(id) // man ändert gerade selbst, der Stand wäre veraltet
       if (at !== this.writes) return this.loadList(id)
-      this.items.set(id, items); this.loadedAt.set(id, Date.now()); this.trouble = ''
+      this.items.set(id, items); this.loadedAt.set(id, began); this.trouble = ''
     } catch (error) { this.failed(error) }
     this.changed()
   }
@@ -206,7 +210,13 @@ export class Store {
   private answer: Promise<boolean> | undefined // fragen mehrere zugleich, teilen sie sich eine Antwort
   async linked<T>(work: () => Promise<T>): Promise<T> { try { return await work() } catch (error) { if ((error as { kind?: string }).kind !== 'expired' || !(await this.askBring())) throw error; return work() } }
 
-  get bundles() { return this.view('bundles', () => bundle(this.history)) }
+  // Dazu, was in Bring! direkt geändert wurde. Personen erkennt man dort nur am Profilbild
+  direct: Direct[] = []
+  async loadDirect(): Promise<void> {
+    const got = await Promise.all(this.lists.map((l) => this.backend.activity(l.listUuid).catch(() => []))), who = (by: string) => this.members.find((m) => m.photo?.endsWith(`/${by}`))?.id ?? ''
+    this.direct = got.flat().map((d) => ({ type: d.type, by: who(d.by), at: d.at, items: d.items.map((i) => this.catalog.label(i.itemId)) })); this.changed()
+  }
+  get bundles() { return this.view('bundles', () => bundle(withDirect(this.history, this.direct))) }
   member(id?: string) { return this.members.find((m) => m.id === id) }
 }
 

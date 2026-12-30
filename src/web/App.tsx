@@ -13,7 +13,7 @@ import { Icon, IconButton, ToastHost, useToast } from './ui.tsx'
 // Was nicht zum ersten Bild gehört, kommt direkt danach. Beim Antippen ist es dann schon da
 const sheets = () => import('./sheets.ts')
 const Settings = lazy(async () => ({ default: (await sheets()).Settings })), Lists = lazy(async () => ({ default: (await sheets()).Lists })), Season = lazy(async () => ({ default: (await sheets()).Season }))
-const History = lazy(async () => ({ default: (await sheets()).History })), Paste = lazy(async () => ({ default: (await sheets()).Paste })), Ideas = lazy(async () => ({ default: (await sheets()).Ideas })), Phone = lazy(async () => ({ default: (await sheets()).Phone })), Check = lazy(async () => ({ default: (await sheets()).Check })), Edit = lazy(async () => ({ default: (await sheets()).Edit }))
+const History = lazy(async () => ({ default: (await sheets()).History })), Paste = lazy(async () => ({ default: (await sheets()).Paste })), Ideas = lazy(async () => ({ default: (await sheets()).Ideas })), Phone = lazy(async () => ({ default: (await sheets()).Phone })), Check = lazy(async () => ({ default: (await sheets()).Check })), Edit = lazy(async () => ({ default: (await sheets()).Edit })), Bought = lazy(async () => ({ default: (await sheets()).Bought }))
 
 // Aus anderen Apps geteilt (Android: Teilen-Menü, iPhone: Kurzbefehl): /teilen?text=…
 // Ein einzelnes Rezept von Cookidoo kommt gleich auf den nächsten freien Tag, den Namen holt die App dort. Alles andere zeigt erst das Einfügen-Blatt:
@@ -79,6 +79,7 @@ export function App({ fresh = false, notice = '' }: { fresh?: boolean; notice?: 
       {open === 'history' && <History onClose={() => setOpen(undefined)} />}
       {open === 'lists' && <Lists onClose={() => setOpen(undefined)} />}
       {open === 'ideas' && <Ideas go={go} onClose={() => setOpen(undefined)} />}
+      {open === 'bought' && <Bought onClose={() => setOpen(undefined)} />}
       {open === 'phone' && <Phone onClose={() => setOpen(undefined)} />}
       {open === 'season' && <Season go={go} onClose={() => setOpen(undefined)} />}
       {dish && <Dish key={dish.entry ?? dish.recipe} of={dish} go={go} onClose={() => setDish(undefined)} />}

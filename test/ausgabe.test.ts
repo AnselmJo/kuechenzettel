@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { prompts } from '../src/core/ai.ts'
 import { exportLists, exportRecipe, exportWeek, type ExportList } from '../src/core/export.ts'
 import { parseImport } from '../src/core/import.ts'
-import { bought, consumption, expiring, expiryText, missing, shelves } from '../src/core/pantry.ts'
-import { bundle, type Area, type HistoryRow } from '../src/core/bundles.ts'
+import { consumption, expiring, expiryText, missing, restock, shelves, stockUp, type ListBook } from '../src/core/pantry.ts'
+import { bundle, withDirect, type Area, type HistoryRow } from '../src/core/bundles.ts'
 import { guessCourse } from '../src/core/course.ts'
 import { comingSoon, fromStore, inSeason, seasonal } from '../src/core/season.ts'
 import { onePack, showStock, step } from '../src/core/stock.ts'
 import { fillEmptyDays } from '../src/core/suggest.ts'
-import type { PantryItem } from '../src/core/types.ts'
+import type { Amount, PantryItem } from '../src/core/types.ts'
 import { formatAmount, makeAmount } from '../src/core/units.ts'
 import { catalog, recipe, text } from './helpers.ts'
 
@@ -69,10 +69,25 @@ describe('Vorräte', () => {
 })
 
 describe('Nach dem Einkauf und leere Tage', () => {
-  it('gekauft ist, was wir gesendet haben und nicht mehr offen ist', () => {
-    const row = (itemId: string) => ({ itemId, spec: '', parts: [], notes: [], dishes: [] })
-    expect(bought([row('Milch'), row('Eier')], [{ itemId: 'Eier', specification: '' }]).map((w) => w.itemId)).toEqual(['Milch'])
+  const sent = (itemId: string, amount?: Amount) => ({ itemId, spec: '', parts: amount ? [{ variant: '', amounts: [amount] }] : [], notes: [], dishes: [] })
+  const book = (more: Partial<ListBook> = {}): ListBook => ({ sendId: 's1', written: [sent('Milch', { value: 1200, unit: 'ml', dimension: 'volume' }), sent('Reis', { value: 300, unit: 'g', dimension: 'mass' }), sent('Seife'), sent('Eier')], open: [{ itemId: 'Eier', specification: '' }], ...more })
+  const stock: PantryItem[] = [{ id: 'm', name: 'Milch', state: 'low', amount: { value: 500, unit: 'ml', dimension: 'volume' } }, { id: 'e', name: 'Eier', state: 'have' }]
+  it('gekauft ist, was wir gesendet haben und nicht mehr offen ist, in ganzen Packungen', () => {
+    expect(restock([book()], stock, {}, catalog).map((b) => [b.name, formatAmount(b.amount), b.item?.id])).toEqual([['Milch', '2 l', 'm'], ['Reis', '1 kg', undefined], ['Seife', '1', undefined]])
   })
+  it('einmal beantwortet, nicht noch einmal gefragt. Erst nach der nächsten Übergabe wieder', () => {
+    const done = { Milch: 's1', Reis: 's1', Seife: 's1' }
+    expect(restock([book()], stock, done, catalog)).toEqual([])
+    expect(restock([book({ sendId: undefined })], stock, done, catalog)).toEqual([]) // ein Artikel zog auf eine andere Liste um
+    expect(restock([book({ sendId: 's2', written: [sent('Milch')] })], stock, done, catalog).map((b) => b.name)).toEqual(['Milch'])
+  })
+  it('dazulegen: addiert, rechnet um, legt neu an', () => {
+    const g = (value: number): Amount => ({ value, unit: 'g', dimension: 'mass' })
+    expect(stockUp(stock[0], 'Milch', { value: 1000, unit: 'ml', dimension: 'volume' })).toMatchObject({ amount: { value: 1500 }, state: 'have' })
+    expect(stockUp({ id: 'k', name: 'Kartoffeln', state: 'have', amount: g(500) }, 'Kartoffeln', { value: 5, unit: '', dimension: 'count' }).amount).toEqual(g(1000))
+    expect(stockUp(undefined, 'Reis', g(1000))).toEqual({ name: 'Reis', amount: g(1000), state: 'have' })
+  })
+  it('was immer da ist, braucht keinen Vorrat', () => expect(restock([book()], [{ ...stock[0]!, always: true }], {}, catalog).map((b) => b.name)).toEqual(['Reis', 'Seife']))
   it('füllt leere Tage: erst Ideen, dann lange nicht Gekochtes, nichts doppelt, Aussortiertes nie', () => {
     const r = (id: string, more = {}) => ({ id, title: id, source: 'own' as const, ingredients: [], ...more })
     const plan = [{ id: 'a', date: '2026-12-29', title: 'Pizza', recipeId: 'pizza' }, { id: 'i', date: null, title: 'Eintopf' }]
@@ -92,6 +107,7 @@ describe('Saison', () => {
     expect(fromStore(12, 'fruit').map((s) => s.name)).toEqual(['Äpfel', 'Birnen'])
   })
   it('jeder Monat hat etwas, über den Jahreswechsel hinweg', () => { for (let m = 1; m <= 12; m++) expect(names(m).length).toBeGreaterThan(5); expect(comingSoon(3).map((s) => s.name)).toEqual(expect.arrayContaining(['Spargel', 'Rhabarber'])) })
+  it('Kürbis und Rotkohl enden, wenn das Lager leer ist', () => { for (const [name, month] of [['Kürbis', 1], ['Rotkohl', 4]] as const) expect([...inSeason(month), ...fromStore(month)].map((s) => s.name)).not.toContain(name) })
   it('erkennt Zutaten, Dauerware zählt nicht als Saison', () => expect(seasonal([{ name: 'Möhre' }, { name: 'Tomaten' }, { name: 'Champignons' }], 8)).toEqual(['Möhren', 'Tomaten']))
 })
 
@@ -115,5 +131,15 @@ describe('Gänge', () => {
 
 describe('Verlauf gebündelt', () => {
   const row = (seq: number, minutesAgo: number, by: string, area: Area, items: string[]): HistoryRow => ({ seq, at: 1e9 - minutesAgo * 60_000, by, label: items.join(), area, items, undone: false, canUndo: true })
+  it('direkt in Bring! Geändertes steht dabei, was von uns kam nicht doppelt', () => {
+    const min = 60_000, T = 1_000_000_000, own = [{ ...row(9, 0, 'Kim', 'bring', ['Eier', 'Milch']), at: T }, { ...row(8, 0, 'Kim', 'bring', ['Brot']), at: T - 60 * min, undone: true }]
+    const got = withDirect(own, [
+      { type: 'added', by: 'Kim', at: T + min, items: ['Milch', 'Eier', 'Salz'] }, // Salz kam dazu, der Rest ist unsere Übergabe
+      { type: 'removed', by: 'Alex', at: T + 90 * min, items: ['Milch'] },
+      { type: 'removed', by: 'Kim', at: T - 20 * min, items: ['Brot'] }, // das war unser „Zurück“
+    ])
+    expect(got.map((r) => [r.by, r.area, r.label, r.items])).toEqual([['Alex', 'direct', 'abgehakt', ['Milch']], ['Kim', 'direct', 'dazugeschrieben', ['Salz']], ['Kim', 'bring', own[0]!.label, ['Eier', 'Milch']], ['Kim', 'bring', own[1]!.label, ['Brot']]])
+    expect(bundle(got)).toHaveLength(4)
+  })
   it('ein Rutsch ist ein Eintrag mit allen Dingen', () => expect(bundle([row(5, 1, 'Kim', 'bring', ['Eier']), row(4, 2, 'Kim', 'bring', ['Milch', 'Eier']), row(3, 3, 'Alex', 'bring', ['Brot']), row(2, 60, 'Alex', 'bring', ['Salz']), row(1, 61, 'Alex', 'plan', ['Dal'])]).map((b) => [b.by, b.items, b.rows.length])).toEqual([['Kim', ['Eier', 'Milch'], 2], ['Alex', ['Brot'], 1], ['Alex', ['Salz'], 1], ['Alex', ['Dal'], 1]]))
 })

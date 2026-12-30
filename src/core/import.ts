@@ -227,9 +227,11 @@ function readRecipe(text: string): Recipe {
     const field = FIELD.exec(line)
     if (field && (part === 'head' || /^(link|quelle|url|notiz|tipp|bild|kategorie|tags)/i.test(field[1]!))) { applyField(recipe, field[1]!.toLowerCase(), field[2]!.trim()); continue }
     if (part === 'head') {
-      const servings = /^(?:für\s+)?(\d+)\s*(?:portionen|personen)$/i.exec(line)
-      if (servings) recipe.servings = Number(servings[1])
-      else if (!recipe.title && !CHATTER.test(line)) recipe.title = line.replace(/^#{1,6}\s*/, '').replace(/:$/, '').trim()
+      const facts = line.split(/\s*[|·•,]\s*/), count = facts.map((f) => /^(?:für\s+)?(\d+)\s*(?:portionen|personen)$/i.exec(f)?.[1]).find(Boolean), time = facts.find((f) => /^(?:(?:ca\.|etwa|zeit:?|dauer:?)\s*)*\d[\d\s,.]*(?:min|std|stunde|h\b)[\p{L}.\s\d]*$/iu.test(f)) // „Für 4 Personen | ca. 35 Minuten“
+      if (count) recipe.servings = Number(count)
+      if (time) recipe.minutes = parseMinutes(time)!
+      if (count || time) continue
+      if (!recipe.title && !CHATTER.test(line)) recipe.title = line.replace(/^#{1,6}\s*/, '').replace(/:$/, '').trim()
     } else if (part === 'ingredients') {
       if (/^#{1,6}\s|^[^\d|,;]{2,40}:$/.test(line)) continue // "Für die Sauce:"
       for (const p of splitItems(line)) { const item = parseLine(p); if (item) recipe.ingredients.push(item) }
@@ -356,7 +358,8 @@ export function normalizeUrl(url: string): string {
   try {
     const u = new URL(url)
     for (const key of [...u.searchParams.keys()]) if (/^(utm_|fbclid|gclid|igsh|si$)/.test(key)) u.searchParams.delete(key)
-    return u.toString().replace(/\?$/, '')
+    u.hash = u.hash.replace(/:~:.*$/, '') // die im Browser markierte Stelle
+    return u.toString().replace(/[?#]+$/, '')
   } catch { return url }
 }
 // Genau die Adressen von Cookidoo, nicht was nur so anfängt. isCookidooRecipe: ein Rezept von dort, keine Sammlung und nichts selbst Angelegtes
@@ -395,8 +398,14 @@ function parseJson(input: string): ImportList[] | undefined {
 
 // from: von welcher Seite aus eingefügt wird. as: der Nutzer hat die Art selbst gewählt
 export interface ImportOptions { today: string; from?: 'week' | 'recipes' | 'shopping' | 'pantry'; as?: 'list' | 'dishes' }
+// WhatsApp stellt vor jede kopierte Nachricht Zeit und Namen: „[30.12.26, 18:02:11] Kim: Milch“ oder „30.12.26, 18:02 - Kim: Milch“
+const SENDER = /^[\u200e\u200f\s]*(?:\[\d{1,2}[./]\d{1,2}[./]\d{2,4},? \d{1,2}:\d{2}(?::\d{2})?\]|\d{1,2}[./]\d{1,2}[./]\d{2,4},? \d{1,2}:\d{2} -) [^:\n]{1,40}: [\u200e\u200f]*/gm
+const NOTHING = /^(?:<Medien ausgeschlossen>|(?:Bild|Video|Audio|Sticker|GIF|Dokument) weggelassen|Diese Nachricht wurde gelöscht\.?)\s*$/gim
+// „Kannst du noch Milch und Brot mitbringen?“
+const PLEASE = /^(?:(?:kannst|könntest|magst|würdest) du(?: uns| mir)?|bringst? du|bring|wir brauchen|ich brauche|es fehl(?:t|en)|kauf(?:st du)?)\s+(?:(?:noch|bitte|auch|uns|mir)\s+)*(.+?)(?:\s+(?:mitbringen|mitnehmen|kaufen|besorgen|holen|mit))?\s*[?!.]*$/i
+
 export function parseImport(text: string, options: ImportOptions): ImportResult {
-  const input = text.replace(/^```[a-z]*\s*$/gim, '').trim()
+  const input = text.replace(SENDER, '').replace(NOTHING, '').replace(/^```[a-z]*\s*$/gim, '').split('\n').map((l) => PLEASE.exec(l.trim())?.[1]!.replace(/\s+und\s+/g, ', ') ?? l).join('\n').trim()
   if (!input) return { kind: 'empty' }
   if (options.as === 'dishes') return { kind: 'dishes', dishes: parseDishes(input) }
   if (options.as === 'list') { const lists = parseList(input); return lists.length ? { kind: 'list', lists } : { kind: 'empty' } }

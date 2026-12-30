@@ -44,3 +44,23 @@ describe('den Namen gibt die Rezeptseite', () => {
     expect(pageFromHtml(`<meta property="og:title" content="${NAME}"/><title>${NAME} - Cookidoo® – das offizielle Thermomix®-Rezept-Portal</title>`, LINK)?.title).toBe(NAME)
   })
 })
+
+describe('Text aus ChatGPT, WhatsApp und Browser', () => {
+  const list = (text: string) => { const got = shared(text); return got.kind === 'list' ? got.lists.flatMap((l) => l.items).map((i) => [i.name, i.amount?.value].filter((x) => x !== undefined).join(' ')) : got.kind }
+  it('WhatsApp stellt Zeit und Namen vor jede Nachricht, iPhone und Android verschieden', () => {
+    expect(list('[30.12.26, 18:02:11] Kim: Milch\n[30.12.26, 18:02:20] ~ Kim M.: 6 Eier\n\u200e[30.12.26, 18:03:01] Kim: \u200eBild weggelassen\n[30.12.26, 18:03:09] Kim: Brot')).toEqual(['Milch', 'Eier 6', 'Brot'])
+    expect(list('30.12.26, 18:02 - Kim: Milch\n30.12.26, 18:03 - +49 170 000000: 6 Eier\n30.12.26, 18:04 - Kim: <Medien ausgeschlossen>')).toEqual(['Milch', 'Eier 6'])
+    expect(shared('30.12.26, 18:02 - Kim: Montag: Dal\n30.12.26, 18:03 - Kim: Dienstag: Pizza').kind).toBe('week')
+  })
+  it('eine Bitte als Satz', () => {
+    expect(list('Kannst du noch Milch, 6 Eier und Brot mitbringen?')).toEqual(['Milch', 'Eier 6', 'Brot'])
+    expect(list('Bringst du bitte Butter mit?')).toEqual(['Butter']); expect(list('Wir brauchen noch Mehl und 2 Zitronen')).toEqual(['Mehl', 'Zitronen 2'])
+  })
+  it('Daten: ein Artikel, der so ähnlich anfängt, bleibt', () => expect(list('Brauner Zucker 500 g\nMitbringsel\nKannenreiniger')).toEqual(['Brauner Zucker 500', 'Mitbringsel', 'Kannenreiniger']))
+  it('ChatGPT: Personen und Zeit in einer Zeile, Geplauder fällt weg', () => {
+    const got = shared('Klar! Hier ist ein leckeres Rezept für dich:\n\n# 🍝 Linsen-Bolognese\n\n**Für 4 Personen** | ca. 35 Minuten\n\n## Zutaten\n* 250 g rote Linsen\n* 1 Dose (400 g) gehackte Tomaten\n* Salz, Pfeffer\n\n## Zubereitung\n1. **Linsen** waschen.\n2. Alles köcheln.\n\nGuten Appetit! 😊 Soll ich dir noch eine Einkaufsliste machen?')
+    expect(got).toMatchObject({ kind: 'recipes', recipes: [{ title: 'Linsen-Bolognese', servings: 4, minutes: 35, steps: ['Linsen waschen.', 'Alles köcheln.'] }] })
+  })
+  it('ChatGPT: Wochenplan als Tabelle', () => expect(shared('Hier ist dein Plan:\n\n| Tag | Gericht |\n|---|---|\n| Montag | Linsensuppe |\n| Dienstag | Pizza |\n\nViel Spaß!')).toEqual({ kind: 'week', days: [{ date: '2027-01-04', title: 'Linsensuppe' }, { date: '2027-01-05', title: 'Pizza' }] }))
+  it('Browser: Titel und Adresse, auch mit markierter Stelle', () => expect(shared('Kürbisrisotto | Kochseite\nhttps://example.org/risotto#:~:text=Zutaten')).toMatchObject({ kind: 'links', links: ['https://example.org/risotto'] }))
+})

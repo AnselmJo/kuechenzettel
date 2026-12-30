@@ -1,5 +1,5 @@
 // Einfügen: ein Feld für alles. Darunter steht, was erkannt wurde, ein Tipp ändert es.
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { prompts } from '../core/ai.ts'
 import { courseName } from '../core/course.ts'
 import type { Need } from '../core/demand.ts'
@@ -114,14 +114,32 @@ function Line({ line, item, on, note, onToggle, onFix }: { line: string; item: P
 
 // Noch nichts eingefügt: Fragen für die KI, von der Woche aus auch der Weg hinaus
 function Empty({ from, fill, go }: { from: Tab | undefined; fill: (text: string) => void; go: Go }) {
+  const pick = useRef<HTMLInputElement>(null), [photo, setPhoto] = useState<File>(), [reading, setReading] = useState(false)
   const store = useStore(), toast = useToast(), { servings, weekStart } = store.settings, diet = store.settings.diet as Diet
   const days = weekDays(today(), 0, weekStart), week = store.plan.filter((e) => e.date && days.includes(e.date)).sort((a, b) => a.date!.localeCompare(b.date!)), stock = store.pantry.filter((p) => p.state !== 'out')
   const row = (label: string, text: string, said: string) => <button key={label} className="row" onClick={async () => toast({ text: (await copy(text)) ? said : 'Kopieren hat nicht geklappt' })}><span className="flex-1">{label}</span><Icon name="copy" size={20} className="text-blue" /></button>
   const ask = (label: string, prompt: string) => row(label, prompt, 'Kopiert. Jetzt in deine KI einfügen, die Antwort dann hier')
   const list = ask('Einkaufsliste aus Text oder Foto', prompts.list)
+  const open = async (file: File) => {
+    if (file.type.startsWith('image/')) return setPhoto(file)
+    setReading(true)
+    try { const text = await (await import('./pdf.ts')).readPdf(file); if (text) fill(text.slice(0, 50_000)); else toast({ text: 'In diesem PDF stehen nur Bilder. Mach ein Foto davon und schick es an deine KI', tone: 'bad' }) }
+    catch (error) { console.warn('PDF', error); toast({ text: error instanceof Error && /echte App/.test(error.message) ? error.message : 'Dieses PDF lässt sich nicht lesen. Kopiere den Text daraus und füge ihn hier ein', tone: 'bad' }) }
+    setReading(false)
+  }
+  // Erst kopieren, dann teilen: manche KI-Apps nehmen neben dem Foto keinen Text an
+  const share = async (file: File) => {
+    const copied = await copy(from === 'shopping' ? prompts.list : prompts.recipe), said = copied ? 'Frage kopiert. Füge sie bei deiner KI zum Foto ein' : 'Kopieren hat nicht geklappt'
+    if (!navigator.canShare?.({ files: [file] })) return toast({ text: copied ? 'Frage kopiert. Öffne deine KI und häng das Foto dort an' : said })
+    try { await navigator.share({ files: [file] }); toast({ text: said }) } catch (error) { if ((error as Error).name !== 'AbortError') toast({ text: 'Teilen hat nicht geklappt. Öffne deine KI und häng das Foto dort an', tone: 'bad' }) }
+  }
   return <>
     {from === 'shopping' && <p className="m-0 pt-3 text-mute">Je Zeile ein Artikel, gern mit Menge. Was schon auf der Liste steht, wird zusammengezählt.</p>}
     {from !== 'shopping' && <button className="link gap-2 pt-1" onClick={() => go.open('phone')}><Icon name="share" size={22} />Aus Cookidoo hierher teilen</button>}
+    <Heading>Aus PDF oder Foto</Heading>
+    <input ref={pick} type="file" accept="application/pdf,image/*" className="hidden" aria-label="PDF oder Foto wählen" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void open(file) }} />
+    {photo ? <div className="card p-4"><p className="m-0 pb-3">Texte auf Fotos liest deine KI. Schick ihr das Foto, füge die kopierte Frage dazu ein und hol die Antwort hierher.</p><button className="btn btn-go w-full" onClick={() => void share(photo)}><Icon name="share" size={22} />Foto an deine KI</button></div>
+      : <button className="btn w-full" disabled={reading} onClick={() => pick.current?.click()}><Icon name="image" size={22} className="text-blue" />{reading ? 'Wird gelesen …' : 'PDF oder Foto wählen'}</button>}
     <Heading>Frage für deine KI kopieren</Heading>
     <div className="card px-4">{from === 'shopping' ? list : <>
       {ask('Woche, nur Namen', prompts.ideas('', 7, diet))}

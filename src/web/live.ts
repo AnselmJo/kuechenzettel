@@ -111,7 +111,7 @@ export class Live implements Backend {
     removeEventListener('online', this.wake); document.removeEventListener('visibilitychange', this.wake)
     if (this.ws) { this.ws.onclose = null; this.ws.onmessage = null; this.ws.close() }
     keep('haushalt'); keep('ausstehend'); home = ''
-    store.pending = []; store.history = []; store.members = []; store.lists = []; store.items.clear(); store.loadedAt.clear(); store.offline = false; store.trouble = ''; store.unlinked = false
+    store.pending = []; store.history = []; store.direct = []; store.members = []; store.lists = []; store.items.clear(); store.loadedAt.clear(); store.offline = false; store.trouble = ''; store.unlinked = false
     store.receive([], true)
   }
   private async loadHistory() {
@@ -140,6 +140,7 @@ export class Live implements Backend {
   // ── Bring! ────────────────────────────────────────────────────────────────
   async lists() { return this.account.bring ? api<List[]>('GET', '/api/bring/listen') : [] }
   async readList(id: string) { return (await api<{ purchase: BringItem[] }>('GET', `/api/bring/liste?id=${encodeURIComponent(id)}`)).purchase }
+  activity(id: string) { return api<Awaited<ReturnType<Backend['activity']>>>('GET', `/api/bring/verlauf?id=${encodeURIComponent(id)}`) }
   async change({ label, items, parts, undoes }: ListJob) {
     const { seq, note } = await (undoes === undefined ? api<{ seq: number; note?: string }>('POST', '/api/bring/aendern', { opId: crypto.randomUUID(), label, items, parts }) : api<{ seq: number; note?: string }>('POST', '/api/bring/aendern/zurueck', { seq: undoes }))
     if (note) store.say(note, 'bad')

@@ -74,17 +74,17 @@ Alles in oberflaeche.md nachgetragen.
 
 - [ ] **3.1 Offline:** Stand in IndexedDB, Oberfläche per Service Worker. Beim Abmelden und bei `gone` alles löschen.
   Fertig, wenn die App im Flugmodus startet, die Woche zeigt und Änderungen später ankommen.
-- [ ] **3.2 Installieren:** Hinweis mit zwei Schritten, nur einmal.
-- [ ] **3.3 Teilen:** Android über das Teilen-Menü, iPhone über einen Kurzbefehl, Anleitung in der App. Gebaut und im Browser geprüft. Android mit Cookidoo klappt am echten Handy, wenn Chrome die App installiert hat (30.12.2026). Offen: iPhone, dazu ChatGPT, WhatsApp und Browser.
-- [ ] **3.4 PDF und Foto:** PDF-Text im Handy lesen (pdf.js erst bei Bedarf). Foto mit fertiger Anweisung an die KI-App teilen.
+- [x] **3.2 Installieren:** Hinweis mit zwei Schritten, nur einmal. Steht in der Woche, sobald etwas geplant ist, und nur im Browser. Führt zur Anleitung (30.12.2026).
+- [ ] **3.3 Teilen:** Android über das Teilen-Menü, iPhone über einen Kurzbefehl, Anleitung in der App. Gebaut und im Browser geprüft. Android mit Cookidoo klappt am echten Handy, wenn Chrome die App installiert hat (30.12.2026). Texte aus ChatGPT, WhatsApp und dem Browser sind im Test (30.12.2026). Offen: am echten iPhone probieren.
+- [x] **3.4 PDF und Foto:** PDF-Text im Handy lesen (pdf.js erst bei Bedarf). Foto mit fertiger Anweisung an die KI-App teilen. PDF.js lädt erst, wenn jemand ein PDF wählt. Zwei Spalten werden erkannt.
 
 ## Phase 4: Komplett
 
-- [ ] **4.1 Rezept bearbeiten:** ein Textfeld für Zutaten, Schlagwörter, Zeit, Gang, Foto (höchstens 300 KB).
-- [ ] **4.2 Nach dem Einkauf:** „5 gekauft, in den Vorrat?“ (`bought` in pantry.ts).
-- [ ] **4.3 Verlauf aus Bring!** mit dem eigenen mischen, eigene Übergaben nicht doppelt.
-- [ ] **4.4 Gäste senden** über den offiziellen Import. Mengen wie „1,5 kg“ mit Brings echtem Leser prüfen.
-- [ ] **4.5 Ernährungshinweis** bei neuen Rezepten.
+- [x] **4.1 Rezept bearbeiten:** ein Textfeld für Zutaten, Schlagwörter, Zeit, Gang, Foto (höchstens 300 KB). Blatt „Bearbeiten“ im Menü des Gerichts. Der Gang bleibt im Menü.
+- [x] **4.2 Nach dem Einkauf:** „5 gekauft, in den Vorrat?“ (`bought` in pantry.ts). Fragt nur, wenn etwas dabei ist, das im Vorrat geführt wird, und nur einmal je Übergabe.
+- [x] **4.3 Verlauf aus Bring!** mit dem eigenen mischen, eigene Übergaben nicht doppelt.
+- [x] **4.4 Gäste senden** über den offiziellen Import. Mengen wie „1,5 kg“ mit Brings echtem Leser prüfen. „1,5 l“ liest Bring! richtig, „1 Zehe Knoblauch“ nicht, deshalb steht die Zehe hinter dem Namen.
+- [x] **4.5 Ernährungshinweis** bei neuen Rezepten. Steht beim Einfügen und als Meldung, wenn ein Link seine Zutaten verrät.
 
 ## Phase 5: Härten und veröffentlichen
 
@@ -92,4 +92,4 @@ Alles in oberflaeche.md nachgetragen.
 - [ ] **5.2 Bedienbarkeit:** Vorlesefunktion, große Schrift, Kontraste. Tempo auf dem Handy gegen die Ziele in bring-transfer.md.
 - [ ] **5.3 Anleitung für andere:** README mit Bildern, von jemandem ohne Vorwissen nachbauen lassen.
 - [ ] **5.4 Plan B:** denselben Server auf dem Raspberry Pi starten, Sicherung einspielen.
-- [ ] **5.5 Saisondaten** gegen den Kalender des Bundeszentrums für Ernährung prüfen.
+- [x] **5.5 Saisondaten** gegen den Kalender des Bundeszentrums für Ernährung prüfen. Neun Einträge geändert. Übernommen ist nur, was dort und bei der Verbraucherzentrale gleich steht.

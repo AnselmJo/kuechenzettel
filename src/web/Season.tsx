@@ -1,4 +1,4 @@
-// Saison in Deutschland: Monat wählen, sehen was frisch vom Feld kommt und was aus dem Lager.
+// Saison in Deutschland: Monat wählen, sehen was frisch geerntet wird und was aus dem Lager.
 import { useState } from 'react'
 import { nameKey } from '../core/names.ts'
 import { availability, comingSoon, fromStore, inSeason, type Season as Item } from '../core/season.ts'
@@ -15,7 +15,7 @@ export function Season({ go, onClose }: { go: Go; onClose: () => void }) {
   return (
     <Sheet tall label="Saison" title={`Saison im ${MONTHS[month - 1]}`} onClose={onClose}>
       <div className="-mx-2 grid grid-cols-12" role="group" aria-label="Monat">{MONTHS.map((m, i) => <button key={m} aria-label={m} aria-pressed={month === i + 1} className={`grid h-11 place-items-center rounded-full font-semibold ${month === i + 1 ? 'bg-plate text-white' : i + 1 === thisMonth() ? 'text-blue' : 'text-mute'}`} onClick={() => setMonth(i + 1)}>{m[0]}</button>)}</div>
-      {block('Gemüse, frisch vom Feld', inSeason(month, 'veg'))}
+      {block('Gemüse, frisch geerntet', inSeason(month, 'veg'))}
       {block('Obst, frisch geerntet', inSeason(month, 'fruit'))}
       {block('Aus deutschem Lager', fromStore(month))}
       {block(`Neu im ${MONTHS[month % 12]}`, comingSoon(month))}

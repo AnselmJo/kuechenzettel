@@ -12,7 +12,7 @@ export interface Go {
   edit: (recipe: string) => void
   dish: (of: { entry?: string; recipe?: string }) => void
   paste: (text?: string, list?: string) => void // list: diese Liste ist gerade offen
-  open: (sheet: 'season' | 'ideas' | 'history' | 'settings' | 'lists' | 'phone' | undefined) => void
+  open: (sheet: 'season' | 'ideas' | 'history' | 'settings' | 'lists' | 'phone' | 'bought' | undefined) => void
   day?: string | undefined // diesen Tag zeigt die Woche zuerst
   place: (what: Placing | undefined) => void
   placing?: Placing | undefined

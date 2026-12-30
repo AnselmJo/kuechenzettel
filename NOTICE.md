@@ -13,8 +13,9 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## Bilder, Symbole und Schriften
+## Bilder, Symbole, Schriften und Bibliotheken
 
+- PDF lesen: PDF.js (`pdfjs-dist`), Copyright Mozilla Foundation, Apache-Lizenz 2.0. https://github.com/mozilla/pdf.js
 - Lebensmittelbilder in `src/web/bilder.svg` (erster Teil) und Beispielgesichter in `src/web/demo-faces.ts`: Fluent Emoji, Copyright (c) Microsoft Corporation, MIT-Lizenz
 - Symbole in `src/web/symbols.ts`: Phosphor Icons, Copyright (c) 2023 Phosphor Icons, MIT-Lizenz
 - Schriften Figtree und Oleo Script: SIL Open Font License 1.1

@@ -1,11 +1,13 @@
 // Baut den klickbaren Entwurf als eine einzige HTML-Datei: npm run demo
 import { readFileSync, writeFileSync, rmSync, readdirSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import tailwind from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
   mode: 'entwurf',
+  resolve: { alias: [{ find: /^\.\/pdf\.ts$/, replacement: fileURLToPath(new URL('./src/web/pdf-entwurf.ts', import.meta.url)) }] }, // das Lesegerät für PDFs wäre doppelt so groß wie der ganze Entwurf
   plugins: [react(), tailwind(), {
     name: 'eine-datei',
     closeBundle() {

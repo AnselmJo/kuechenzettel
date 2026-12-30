@@ -185,6 +185,8 @@ describe('offizieller Weg als Ersatz', () => {
     expect(officialLine('Muskat', '2 Prisen')).toBe('Muskat, 2 Prisen')
     expect(officialLine('Zwiebeln', '2 + 1 rot')).toBe('Zwiebeln, 2 + 1 rot')
     expect(officialLine('Butter', '')).toBe('Butter')
+    expect(officialLine('Knoblauch', '3 Zehen')).toBe('Knoblauch, 3 Zehen')
+    expect(officialLine('Kartoffeln', '1,5 kg')).toBe('1,5 kg Kartoffeln')
   })
   it('Seite ist gegen eingeschleusten Code sicher', () => {
     const html = importPage('Woche <1>', [{ name: '</script><img src=x onerror=alert(1)>', spec: '' }], 'https://x.example/t/abc')

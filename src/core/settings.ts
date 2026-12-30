@@ -25,6 +25,7 @@ export const HOUSEHOLD_SETTINGS = {
   assign: { group: 'einkauf', kind: 'map', label: 'Artikel mit fester Liste', hidden: true, fallback: {} },
   marks: { group: 'einkauf', kind: 'map', label: 'Artikel mit fester Markierung', hidden: true, fallback: {} },
   have: { group: 'einkauf', kind: 'map', label: 'Haben wir noch', hidden: true, fallback: {} }, // Artikel: bis zu diesem Tag, siehe demand.ts
+  stored: { group: 'vorrat', kind: 'map', label: 'Nach dem Einkauf beantwortet', hidden: true, fallback: {} }, // siehe restock in pantry.ts
   showDishes: { group: 'einkauf', kind: 'switch', label: 'Gericht im Untertitel', hint: '400 ml · Lasagne', fallback: true },
   staples: { group: 'einkauf', kind: 'words', label: 'Nie einkaufen', fallback: ['Salz', 'Pfeffer', 'Zucker', 'Öl', 'Olivenöl', 'Essig', 'Wasser', 'Mehl', 'Zimt', 'Muskat', 'Currypulver', 'Paprikapulver'] },
   pantry: { group: 'vorrat', kind: 'switch', label: 'Vorräte nutzen', fallback: true },
