@@ -20,6 +20,7 @@
     "tempo": "node scripts/tempo.ts",
     "bring-attrappe": "node scripts/bring-attrappe.ts",
     "vorabtest": "node scripts/vorabtest.ts",
+    "planb": "npm run build && wrangler dev --port 8787 --host \"$ADRESSE\" --upstream-protocol https --persist-to daten --log-level warn --show-interactive-dev-session=false",
     "demo": "vite build --config vite.demo.config.ts"
   },
   "dependencies": {

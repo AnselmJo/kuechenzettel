@@ -19,7 +19,7 @@ export function History({ onClose }: { onClose: () => void }) {
         const who = store.member(b.by), one = b.rows.length === 1, { label } = b.rows[0]!, what = b.area === 'direct' ? few(b.items) : b.area === 'other' && !label.includes(':') && b.items.some((i) => !label.includes(i)) ? `${label}: ${few(b.items)}` : one || !b.items.length ? label : few(b.items)
         return (
           <li key={b.key} className="row !items-start py-3">
-            <Avatar who={who} size={32} />
+            <Avatar who={who} size={32} quiet />
             <div className="min-w-0 flex-1 leading-snug">
               <span className={`${b.undone ? 'text-mute line-through' : ''}`}>{what}</span>
               {one && b.area !== 'direct' && b.area !== 'other' && b.items.some((i) => !label.includes(i)) && <span className="block text-sm text-mute">{few(b.items)}</span>}

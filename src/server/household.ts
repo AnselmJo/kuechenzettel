@@ -323,9 +323,18 @@ export class Household extends DurableObject<Env> {
 
   // ── Bilder, Import-Seiten, Sicherung ────────────────────────────────────
   putImage(who: Who, id: string, mime: string, bytes: ArrayBuffer): boolean {
-    if (!this.spend(who, 20) || this.sql.exec<{ n: number }>('select count(*) as n from images where id <> ?', id).one().n >= 500) return false
-    this.sql.exec('insert or replace into images (id, mime, bytes) values (?, ?, ?)', id, mime, bytes)
+    if (!this.spend(who, 20)) return false
+    if (this.getImage(id)) return true // Bilder ändern sich nie, ein neues Foto bekommt eine neue Kennung. Sonst ließe sich eins unbemerkt austauschen
+    const full = () => this.sql.exec<{ n: number }>('select count(*) as n from images').one().n >= 500
+    if (full()) this.sweepImages()
+    if (full()) return false
+    this.sql.exec('insert into images (id, mime, bytes) values (?, ?, ?)', id, mime, bytes)
     return true
+  }
+  // Ersetzte Fotos gehen erst, wenn der Platz fehlt und auch der Verlauf sie nicht mehr zurückholen könnte. Die letzten stehen vielleicht noch in keinem Rezept
+  private sweepImages() {
+    const used = new Set(this.sql.exec<{ text: string }>("select data as text from records where type = 'recipe' and data like '%/api/bild/%' union all select records as text from changes where records like '%/api/bild/%'").toArray().flatMap(({ text }) => [...text.matchAll(/\/api\/bild\/([\w-]{8,64})/g)].map((m) => m[1]!)))
+    for (const { id } of this.sql.exec<{ id: string }>('select id from images order by rowid desc limit -1 offset 5').toArray()) if (!used.has(id)) this.sql.exec('delete from images where id = ?', id)
   }
   getImage(id: string) { return this.sql.exec<{ mime: string; bytes: ArrayBuffer }>('select mime, bytes from images where id = ?', id).toArray()[0] ?? null }
   putPage(who: Who, html: string): string | null {

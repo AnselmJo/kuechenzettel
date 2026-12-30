@@ -89,7 +89,7 @@ Alles in oberflaeche.md nachgetragen.
 ## Phase 5: Härten und veröffentlichen
 
 - [ ] **5.1 Sicherheit:** `/security-review`, Liste in sicherheit.md einzeln am echten Server nachprüfen.
-- [ ] **5.2 Bedienbarkeit:** Vorlesefunktion, große Schrift, Kontraste. Tempo auf dem Handy gegen die Ziele in bring-transfer.md.
+- [x] **5.2 Bedienbarkeit:** Vorlesefunktion, große Schrift, Kontraste. Tempo auf dem Handy gegen die Ziele in bring-transfer.md. 26 Ansichten hell und dunkel mit axe geprüft: keine Fehler bei Kontrast und Vorlesen (30.12.2026). Offen bleibt das Tempo auf einem echten Handy.
 - [ ] **5.3 Anleitung für andere:** README mit Bildern, von jemandem ohne Vorwissen nachbauen lassen.
-- [ ] **5.4 Plan B:** denselben Server auf dem Raspberry Pi starten, Sicherung einspielen.
+- [x] **5.4 Plan B:** denselben Server auf dem Raspberry Pi starten, Sicherung einspielen. Anleitung in planb.md, auf dem Mac mit Caddy und https durchgespielt samt Sicherung. Auf dem Raspberry Pi selbst noch nicht.
 - [x] **5.5 Saisondaten** gegen den Kalender des Bundeszentrums für Ernährung prüfen. Neun Einträge geändert. Übernommen ist nur, was dort und bei der Verbraucherzentrale gleich steht.

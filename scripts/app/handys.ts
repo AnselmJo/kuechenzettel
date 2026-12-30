@@ -12,7 +12,8 @@ export const button = (p: Page, name: string | RegExp) => p.getByRole('button', 
 export const signIn = async (p: Page, email: string, password = 'geheim') => { await p.getByLabel('E-Mail bei Bring!').fill(email); await p.getByLabel('Passwort bei Bring!').fill(password) }
 export const dish = (p: Page, name: string) => p.getByRole('main').getByRole('button', { name, exact: true })
 
-export async function start(PORT: number) {
+export async function start(port: number) {
+  const PORT = Number(process.env.PORT ?? port) // PORT=8831 node scripts/app/ablauf.ts: mehrere gleichzeitig, um Wackler zu finden
   const BASE = `http://localhost:${PORT}`
   const fake = await startFakeBring(), state = mkdtempSync(join(tmpdir(), 'kz-app-'))
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/proxy/i.test(k)))

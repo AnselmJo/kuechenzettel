@@ -399,13 +399,13 @@ function parseJson(input: string): ImportList[] | undefined {
 // from: von welcher Seite aus eingefügt wird. as: der Nutzer hat die Art selbst gewählt
 export interface ImportOptions { today: string; from?: 'week' | 'recipes' | 'shopping' | 'pantry'; as?: 'list' | 'dishes' }
 // WhatsApp stellt vor jede kopierte Nachricht Zeit und Namen: „[30.12.26, 18:02:11] Kim: Milch“ oder „30.12.26, 18:02 - Kim: Milch“
-const SENDER = /^[\u200e\u200f\s]*(?:\[\d{1,2}[./]\d{1,2}[./]\d{2,4},? \d{1,2}:\d{2}(?::\d{2})?\]|\d{1,2}[./]\d{1,2}[./]\d{2,4},? \d{1,2}:\d{2} -) [^:\n]{1,40}: [\u200e\u200f]*/gm
+const SENDER = /^[\u200e\u200f ]{0,4}(?:\[\d{1,2}[./]\d{1,2}[./]\d{2,4},? \d{1,2}:\d{2}(?::\d{2})?\]|\d{1,2}[./]\d{1,2}[./]\d{2,4},? \d{1,2}:\d{2} -) [^:\n]{1,40}: [\u200e\u200f]*/gm
 const NOTHING = /^(?:<Medien ausgeschlossen>|(?:Bild|Video|Audio|Sticker|GIF|Dokument) weggelassen|Diese Nachricht wurde gelöscht\.?)\s*$/gim
 // „Kannst du noch Milch und Brot mitbringen?“
 const PLEASE = /^(?:(?:kannst|könntest|magst|würdest) du(?: uns| mir)?|bringst? du|bring|wir brauchen|ich brauche|es fehl(?:t|en)|kauf(?:st du)?)\s+(?:(?:noch|bitte|auch|uns|mir)\s+)*(.+?)(?:\s+(?:mitbringen|mitnehmen|kaufen|besorgen|holen|mit))?\s*[?!.]*$/i
 
 export function parseImport(text: string, options: ImportOptions): ImportResult {
-  const input = text.replace(SENDER, '').replace(NOTHING, '').replace(/^```[a-z]*\s*$/gim, '').split('\n').map((l) => PLEASE.exec(l.trim())?.[1]!.replace(/\s+und\s+/g, ', ') ?? l).join('\n').trim()
+  const input = text.replace(SENDER, '').replace(NOTHING, '').replace(/^```[a-z]*\s*$/gim, '').split('\n').map((l) => (l.length < 300 ? PLEASE.exec(l.trim()) : null)?.[1]!.replace(/\s+und\s+/g, ', ') ?? l).join('\n').trim()
   if (!input) return { kind: 'empty' }
   if (options.as === 'dishes') return { kind: 'dishes', dishes: parseDishes(input) }
   if (options.as === 'list') { const lists = parseList(input); return lists.length ? { kind: 'list', lists } : { kind: 'empty' } }

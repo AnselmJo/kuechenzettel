@@ -1,6 +1,7 @@
 // Was die Durchsicht vom 30.12.2026 gefunden hat und ohne echten Server prüfbar ist
 import { describe, expect, it, vi } from 'vitest'
 import { isCookidoo, parseImport } from '../src/core/import.ts'
+import { pageText } from '../src/core/pdf.ts'
 import { linkTitle } from '../src/core/plan.ts'
 import { pageFromHtml, recipeFromHtml } from '../src/core/schema-org.ts'
 import { memory } from './datenbank.ts'
@@ -8,6 +9,14 @@ import { memory } from './datenbank.ts'
 vi.mock('cloudflare:workers', () => ({ DurableObject: class { ctx: unknown; env: unknown; constructor(ctx: unknown, env: unknown) { this.ctx = ctx; this.env = env } } }))
 vi.stubGlobal('WebSocketRequestResponsePair', class {})
 const { Guard } = await import('../src/server/guard.ts'), { Household } = await import('../src/server/household.ts')
+
+describe('Geteilter Text, der das Handy lahmlegen soll', () => {
+  const n = 40_000
+  it.each([['leere Zeilen', '\n'.repeat(n)], ['Leerzeichen', `Bring ${' '.repeat(n)}x`], ['Bitten', `kannst du ${'noch '.repeat(n)}`], ['Uhrzeiten', '[30.12.26, 18:02:11] '.repeat(n / 10)], ['Mengen', `Rezept: x\n${'1 min '.repeat(n)}\nZutaten:\nMehl`], ['Kommas', '1,'.repeat(n)], ['Punkte', `wir brauchen ${'?!. '.repeat(n)}`], ['Sterne', '*'.repeat(n)]])('%s', (_name, text) => {
+    const t = performance.now(); parseImport(text, { today: '2026-12-30' }); expect(performance.now() - t).toBeLessThan(1500)
+  })
+  it('ein PDF aus lauter Schnipseln', () => { const t = performance.now(); pageText(Array.from({ length: 20_000 }, (_, i) => ({ str: 'x', x: (i * 37) % 600, y: (i * 91) % 800, width: 3, size: 8 }))); expect(performance.now() - t).toBeLessThan(1500) })
+})
 
 describe('Bremse', () => {
   const sql = memory()
@@ -74,4 +83,21 @@ describe('bösartige Webseiten', () => {
     recipeFromHtml(`<script type="application/ld+json">${JSON.stringify({ '@type': 'Recipe', name: '<'.repeat(100_000), recipeIngredient: ['1 '.repeat(50_000), ' '.repeat(100_000) + 'x'], recipeInstructions: `.${' '.repeat(100_000)}x` })}</script>`, 'https://example.org/')
     expect(performance.now() - start).toBeLessThan(1500)
   }, 60_000)
+})
+
+describe('Fotos', () => {
+  const sql = memory(), who = { id: 'chef', name: 'Chef' }, bytes = (n: number) => new Uint8Array([n]).buffer
+  const home = new Household({ storage: { sql, transactionSync: (f: () => unknown) => f() }, getWebSockets: () => [], setWebSocketAutoResponse: () => {} } as never, {} as never)
+  home.found('Test', null, who)
+  const id = (n: number) => `bild-${String(n).padStart(6, '0')}`, put = (n: number, b = n) => home.putImage({ id: `p${n % 9}`, name: 'x' }, id(n), 'image/jpeg', bytes(b % 250))
+  let op = 0
+  const use = (recipe: string, imageUrl: string) => home.change(who, { opId: `foto-${++op}`, label: 'x', records: [{ type: 'recipe', id: recipe, patch: { title: 'x', imageUrl } }] } as never, 100)
+  it('ein Bild bleibt, wie es ist: niemand tauscht es unbemerkt aus', () => {
+    expect(put(1, 1)).toBe(true); expect(put(1, 2)).toBe(true); expect(new Uint8Array(home.getImage(id(1))!.bytes)[0]).toBe(1)
+  })
+  it('ist es voll, gehen Fotos, die kein Rezept und kein Verlauf mehr kennt. Benutzte bleiben', () => {
+    use('r1', `/api/bild/${id(1)}`); put(2); use('r2', `/api/bild/${id(2)}`); use('r2', 'https://example.org/x.jpg') // 2 steht nur noch im Verlauf
+    for (let n = 3; n <= 500; n++) if (!put(n)) throw new Error(`Bild ${n} abgelehnt`)
+    expect(put(501)).toBe(true); expect([1, 2, 3, 400, 495, 500, 501].map((n) => Boolean(home.getImage(id(n))))).toEqual([true, true, false, false, false, true, true]) // 496 bis 500: die letzten könnten gerade erst hochgeladen sein
+  })
 })

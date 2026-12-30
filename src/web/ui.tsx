@@ -51,10 +51,11 @@ export function Swipe({ onAway, children }: { onAway: () => void; children: Reac
   )
 }
 
-export function Avatar({ who, size = 32 }: { who?: Member | undefined; size?: number }) {
+// quiet: der Name steht schon daneben, Vorlesen würde ihn doppelt sagen
+export function Avatar({ who, size = 32, quiet = false }: { who?: Member | undefined; size?: number; quiet?: boolean }) {
   const [broken, setBroken] = useState(false)
-  if (who?.photo && !broken) return <img src={who.photo} alt={who.name} width={size} height={size} referrerPolicy="no-referrer" onError={() => setBroken(true)} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />
-  return <span role="img" aria-label={who?.name ?? 'Unbekannt'} className="grid shrink-0 place-items-center rounded-full bg-plate font-bold text-white" style={{ width: size, height: size, fontSize: size * 0.42 }}>{who?.name[0] ?? '?'}</span>
+  if (who?.photo && !broken) return <img src={who.photo} alt={quiet ? '' : who.name} width={size} height={size} referrerPolicy="no-referrer" onError={() => setBroken(true)} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />
+  return <span {...(quiet ? { 'aria-hidden': true } : { role: 'img', 'aria-label': who?.name ?? 'Unbekannt' })} className="grid shrink-0 place-items-center rounded-full bg-plate font-bold text-white" style={{ width: size, height: size, fontSize: size * 0.42 }}>{who?.name[0] ?? '?'}</span>
 }
 
 // Blatt von unten. tall: volle Höhe
